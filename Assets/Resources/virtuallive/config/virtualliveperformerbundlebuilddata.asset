@@ -1,0 +1,2146 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &1
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b85f6e4eb4f72c865d17a90c4340adbf, type: 3}
+  m_Name: "VirtualLivePerformerBundleBuildData"
+  m_EditorClassIdentifier: ""
+  performerStandingPositionDatas:
+  - positionKey: "A0"
+    position: {x: -5, y: 0, z: -5}
+  - positionKey: "A1"
+    position: {x: -4.17, y: 0, z: -5}
+  - positionKey: "A2"
+    position: {x: -3.3400002, y: 0, z: -5}
+  - positionKey: "A3"
+    position: {x: -2.5100002, y: 0, z: -5}
+  - positionKey: "A4"
+    position: {x: -1.6800003, y: 0, z: -5}
+  - positionKey: "A5"
+    position: {x: -0.8500003, y: 0, z: -5}
+  - positionKey: "A6"
+    position: {x: 0, y: 0, z: -5}
+  - positionKey: "A7"
+    position: {x: 0.83, y: 0, z: -5}
+  - positionKey: "A8"
+    position: {x: 1.66, y: 0, z: -5}
+  - positionKey: "A9"
+    position: {x: 2.49, y: 0, z: -5}
+  - positionKey: "A10"
+    position: {x: 3.32, y: 0, z: -5}
+  - positionKey: "A11"
+    position: {x: 4.15, y: 0, z: -5}
+  - positionKey: "A12"
+    position: {x: 5, y: 0, z: -5}
+  - positionKey: "B0"
+    position: {x: -5, y: 0, z: -3}
+  - positionKey: "B1"
+    position: {x: -3, y: 0, z: -3}
+  - positionKey: "B2"
+    position: {x: -2.4, y: 0, z: -3}
+  - positionKey: "B3"
+    position: {x: -1.8000001, y: 0, z: -3}
+  - positionKey: "B4"
+    position: {x: -1.2, y: 0, z: -3}
+  - positionKey: "B5"
+    position: {x: -0.6, y: 0, z: -3}
+  - positionKey: "B6"
+    position: {x: 0, y: 0, z: -3}
+  - positionKey: "B7"
+    position: {x: 0.6, y: 0, z: -3}
+  - positionKey: "B8"
+    position: {x: 1.2, y: 0, z: -3}
+  - positionKey: "B9"
+    position: {x: 1.8000001, y: 0, z: -3}
+  - positionKey: "B10"
+    position: {x: 2.4, y: 0, z: -3}
+  - positionKey: "B11"
+    position: {x: 3, y: 0, z: -3}
+  - positionKey: "B12"
+    position: {x: 5, y: 0, z: -3}
+  - positionKey: "C0"
+    position: {x: -5, y: 0, z: -2}
+  - positionKey: "C1"
+    position: {x: -3, y: 0, z: -2}
+  - positionKey: "C2"
+    position: {x: -2.4, y: 0, z: -2}
+  - positionKey: "C3"
+    position: {x: -1.8000001, y: 0, z: -2}
+  - positionKey: "C4"
+    position: {x: -1.2, y: 0, z: -2}
+  - positionKey: "C5"
+    position: {x: -0.6, y: 0, z: -2}
+  - positionKey: "C6"
+    position: {x: 0, y: 0, z: -2}
+  - positionKey: "C7"
+    position: {x: 0.6, y: 0, z: -2}
+  - positionKey: "C8"
+    position: {x: 1.2, y: 0, z: -2}
+  - positionKey: "C9"
+    position: {x: 1.8000001, y: 0, z: -2}
+  - positionKey: "C10"
+    position: {x: 2.4, y: 0, z: -2}
+  - positionKey: "C11"
+    position: {x: 3, y: 0, z: -2}
+  - positionKey: "C12"
+    position: {x: 5, y: 0, z: -2}
+  - positionKey: "D0"
+    position: {x: -5, y: 0, z: -1}
+  - positionKey: "D1"
+    position: {x: -3, y: 0, z: -1}
+  - positionKey: "D2"
+    position: {x: -2.4, y: 0, z: -1}
+  - positionKey: "D3"
+    position: {x: -1.8000001, y: 0, z: -1}
+  - positionKey: "D4"
+    position: {x: -1.2, y: 0, z: -1}
+  - positionKey: "D5"
+    position: {x: -0.6, y: 0, z: -1}
+  - positionKey: "D6"
+    position: {x: 0, y: 0, z: -1}
+  - positionKey: "D7"
+    position: {x: 0.6, y: 0, z: -1}
+  - positionKey: "D8"
+    position: {x: 1.2, y: 0, z: -1}
+  - positionKey: "D9"
+    position: {x: 1.8000001, y: 0, z: -1}
+  - positionKey: "D10"
+    position: {x: 2.4, y: 0, z: -1}
+  - positionKey: "D11"
+    position: {x: 3, y: 0, z: -1}
+  - positionKey: "D12"
+    position: {x: 5, y: 0, z: -1}
+  - positionKey: "E0"
+    position: {x: -5, y: 0, z: 0}
+  - positionKey: "E1"
+    position: {x: -3, y: 0, z: 0}
+  - positionKey: "E2"
+    position: {x: -2.4, y: 0, z: 0}
+  - positionKey: "E3"
+    position: {x: -1.8000001, y: 0, z: 0}
+  - positionKey: "E4"
+    position: {x: -1.2, y: 0, z: 0}
+  - positionKey: "E5"
+    position: {x: -0.6, y: 0, z: 0}
+  - positionKey: "E6"
+    position: {x: 0, y: 0, z: 0}
+  - positionKey: "E7"
+    position: {x: 0.6, y: 0, z: 0}
+  - positionKey: "E8"
+    position: {x: 1.2, y: 0, z: 0}
+  - positionKey: "E9"
+    position: {x: 1.8000001, y: 0, z: 0}
+  - positionKey: "E10"
+    position: {x: 2.4, y: 0, z: 0}
+  - positionKey: "E11"
+    position: {x: 3, y: 0, z: 0}
+  - positionKey: "E12"
+    position: {x: 5, y: 0, z: 0}
+  - positionKey: "F0"
+    position: {x: -5, y: 0, z: 1}
+  - positionKey: "F1"
+    position: {x: -3, y: 0, z: 1}
+  - positionKey: "F2"
+    position: {x: -2.4, y: 0, z: 1}
+  - positionKey: "F3"
+    position: {x: -1.8000001, y: 0, z: 1}
+  - positionKey: "F4"
+    position: {x: -1.2, y: 0, z: 1}
+  - positionKey: "F5"
+    position: {x: -0.6, y: 0, z: 1}
+  - positionKey: "F6"
+    position: {x: 0, y: 0, z: 1}
+  - positionKey: "F7"
+    position: {x: 0.6, y: 0, z: 1}
+  - positionKey: "F8"
+    position: {x: 1.2, y: 0, z: 1}
+  - positionKey: "F9"
+    position: {x: 1.8000001, y: 0, z: 1}
+  - positionKey: "F10"
+    position: {x: 2.4, y: 0, z: 1}
+  - positionKey: "F11"
+    position: {x: 3, y: 0, z: 1}
+  - positionKey: "F12"
+    position: {x: 5, y: 0, z: 1}
+  - positionKey: "G0"
+    position: {x: -5, y: 0, z: 2}
+  - positionKey: "G1"
+    position: {x: -3, y: 0, z: 2}
+  - positionKey: "G2"
+    position: {x: -2.4, y: 0, z: 2}
+  - positionKey: "G3"
+    position: {x: -1.8000001, y: 0, z: 2}
+  - positionKey: "G4"
+    position: {x: -1.2, y: 0, z: 2}
+  - positionKey: "G5"
+    position: {x: -0.6, y: 0, z: 2}
+  - positionKey: "G6"
+    position: {x: 0, y: 0, z: 2}
+  - positionKey: "G7"
+    position: {x: 0.6, y: 0, z: 2}
+  - positionKey: "G8"
+    position: {x: 1.2, y: 0, z: 2}
+  - positionKey: "G9"
+    position: {x: 1.8000001, y: 0, z: 2}
+  - positionKey: "G10"
+    position: {x: 2.4, y: 0, z: 2}
+  - positionKey: "G11"
+    position: {x: 3, y: 0, z: 2}
+  - positionKey: "G12"
+    position: {x: 5, y: 0, z: 2}
+  - positionKey: "H0"
+    position: {x: -5, y: 0, z: 3}
+  - positionKey: "H1"
+    position: {x: -3, y: 0, z: 3}
+  - positionKey: "H2"
+    position: {x: -2.4, y: 0, z: 3}
+  - positionKey: "H3"
+    position: {x: -1.8000001, y: 0, z: 3}
+  - positionKey: "H4"
+    position: {x: -1.2, y: 0, z: 3}
+  - positionKey: "H5"
+    position: {x: -0.6, y: 0, z: 3}
+  - positionKey: "H6"
+    position: {x: 0, y: 0, z: 3}
+  - positionKey: "H7"
+    position: {x: 0.6, y: 0, z: 3}
+  - positionKey: "H8"
+    position: {x: 1.2, y: 0, z: 3}
+  - positionKey: "H9"
+    position: {x: 1.8000001, y: 0, z: 3}
+  - positionKey: "H10"
+    position: {x: 2.4, y: 0, z: 3}
+  - positionKey: "H11"
+    position: {x: 3, y: 0, z: 3}
+  - positionKey: "H12"
+    position: {x: 5, y: 0, z: 3}
+  standingPositionList:
+  - positionKey: "P0:0"
+    position: {x: 0, y: 0, z: 0}
+  - positionKey: "P0:-1"
+    position: {x: 0, y: 0, z: -0.8}
+  - positionKey: "P0:1"
+    position: {x: 0, y: 0, z: 0.8}
+  - positionKey: "P0:-2"
+    position: {x: 0, y: 0, z: -1.6}
+  - positionKey: "P0:2"
+    position: {x: 0, y: 0, z: 1.6}
+  - positionKey: "P0:-3"
+    position: {x: 0, y: 0, z: -2.4}
+  - positionKey: "P0:3"
+    position: {x: 0, y: 0, z: 2.4}
+  - positionKey: "P0:-4"
+    position: {x: 0, y: 0, z: -3.2}
+  - positionKey: "P0:4"
+    position: {x: 0, y: 0, z: 3.2}
+  - positionKey: "P0:-5"
+    position: {x: 0, y: 0, z: -4}
+  - positionKey: "P0:5"
+    position: {x: 0, y: 0, z: 4}
+  - positionKey: "P0:-6"
+    position: {x: 0, y: 0, z: -4.8}
+  - positionKey: "P0:6"
+    position: {x: 0, y: 0, z: 4.8}
+  - positionKey: "P0:-7"
+    position: {x: 0, y: 0, z: -5.6}
+  - positionKey: "P0:7"
+    position: {x: 0, y: 0, z: 5.6}
+  - positionKey: "P0:-8"
+    position: {x: 0, y: 0, z: -6.4}
+  - positionKey: "P0:8"
+    position: {x: 0, y: 0, z: 6.4}
+  - positionKey: "P0:-9"
+    position: {x: 0, y: 0, z: -7.2000003}
+  - positionKey: "P0:9"
+    position: {x: 0, y: 0, z: 7.2000003}
+  - positionKey: "P0:-10"
+    position: {x: 0, y: 0, z: -8}
+  - positionKey: "P0:10"
+    position: {x: 0, y: 0, z: 8}
+  - positionKey: "P0:-11"
+    position: {x: 0, y: 0, z: -8.8}
+  - positionKey: "P0:11"
+    position: {x: 0, y: 0, z: 8.8}
+  - positionKey: "P0:-12"
+    position: {x: 0, y: 0, z: -9.6}
+  - positionKey: "P0:12"
+    position: {x: 0, y: 0, z: 9.6}
+  - positionKey: "P0:-13"
+    position: {x: 0, y: 0, z: -10.400001}
+  - positionKey: "P0:13"
+    position: {x: 0, y: 0, z: 10.400001}
+  - positionKey: "P0:-14"
+    position: {x: 0, y: 0, z: -11.2}
+  - positionKey: "P0:14"
+    position: {x: 0, y: 0, z: 11.2}
+  - positionKey: "P0:-15"
+    position: {x: 0, y: 0, z: -12}
+  - positionKey: "P0:15"
+    position: {x: 0, y: 0, z: 12}
+  - positionKey: "P-1:0"
+    position: {x: -0.8, y: 0, z: 0}
+  - positionKey: "P-1:-1"
+    position: {x: -0.8, y: 0, z: -0.8}
+  - positionKey: "P-1:1"
+    position: {x: -0.8, y: 0, z: 0.8}
+  - positionKey: "P-1:-2"
+    position: {x: -0.8, y: 0, z: -1.6}
+  - positionKey: "P-1:2"
+    position: {x: -0.8, y: 0, z: 1.6}
+  - positionKey: "P-1:-3"
+    position: {x: -0.8, y: 0, z: -2.4}
+  - positionKey: "P-1:3"
+    position: {x: -0.8, y: 0, z: 2.4}
+  - positionKey: "P-1:-4"
+    position: {x: -0.8, y: 0, z: -3.2}
+  - positionKey: "P-1:4"
+    position: {x: -0.8, y: 0, z: 3.2}
+  - positionKey: "P-1:-5"
+    position: {x: -0.8, y: 0, z: -4}
+  - positionKey: "P-1:5"
+    position: {x: -0.8, y: 0, z: 4}
+  - positionKey: "P-1:-6"
+    position: {x: -0.8, y: 0, z: -4.8}
+  - positionKey: "P-1:6"
+    position: {x: -0.8, y: 0, z: 4.8}
+  - positionKey: "P-1:-7"
+    position: {x: -0.8, y: 0, z: -5.6}
+  - positionKey: "P-1:7"
+    position: {x: -0.8, y: 0, z: 5.6}
+  - positionKey: "P-1:-8"
+    position: {x: -0.8, y: 0, z: -6.4}
+  - positionKey: "P-1:8"
+    position: {x: -0.8, y: 0, z: 6.4}
+  - positionKey: "P-1:-9"
+    position: {x: -0.8, y: 0, z: -7.2000003}
+  - positionKey: "P-1:9"
+    position: {x: -0.8, y: 0, z: 7.2000003}
+  - positionKey: "P-1:-10"
+    position: {x: -0.8, y: 0, z: -8}
+  - positionKey: "P-1:10"
+    position: {x: -0.8, y: 0, z: 8}
+  - positionKey: "P-1:-11"
+    position: {x: -0.8, y: 0, z: -8.8}
+  - positionKey: "P-1:11"
+    position: {x: -0.8, y: 0, z: 8.8}
+  - positionKey: "P-1:-12"
+    position: {x: -0.8, y: 0, z: -9.6}
+  - positionKey: "P-1:12"
+    position: {x: -0.8, y: 0, z: 9.6}
+  - positionKey: "P-1:-13"
+    position: {x: -0.8, y: 0, z: -10.400001}
+  - positionKey: "P-1:13"
+    position: {x: -0.8, y: 0, z: 10.400001}
+  - positionKey: "P-1:-14"
+    position: {x: -0.8, y: 0, z: -11.2}
+  - positionKey: "P-1:14"
+    position: {x: -0.8, y: 0, z: 11.2}
+  - positionKey: "P-1:-15"
+    position: {x: -0.8, y: 0, z: -12}
+  - positionKey: "P-1:15"
+    position: {x: -0.8, y: 0, z: 12}
+  - positionKey: "P1:0"
+    position: {x: 0.8, y: 0, z: 0}
+  - positionKey: "P1:-1"
+    position: {x: 0.8, y: 0, z: -0.8}
+  - positionKey: "P1:1"
+    position: {x: 0.8, y: 0, z: 0.8}
+  - positionKey: "P1:-2"
+    position: {x: 0.8, y: 0, z: -1.6}
+  - positionKey: "P1:2"
+    position: {x: 0.8, y: 0, z: 1.6}
+  - positionKey: "P1:-3"
+    position: {x: 0.8, y: 0, z: -2.4}
+  - positionKey: "P1:3"
+    position: {x: 0.8, y: 0, z: 2.4}
+  - positionKey: "P1:-4"
+    position: {x: 0.8, y: 0, z: -3.2}
+  - positionKey: "P1:4"
+    position: {x: 0.8, y: 0, z: 3.2}
+  - positionKey: "P1:-5"
+    position: {x: 0.8, y: 0, z: -4}
+  - positionKey: "P1:5"
+    position: {x: 0.8, y: 0, z: 4}
+  - positionKey: "P1:-6"
+    position: {x: 0.8, y: 0, z: -4.8}
+  - positionKey: "P1:6"
+    position: {x: 0.8, y: 0, z: 4.8}
+  - positionKey: "P1:-7"
+    position: {x: 0.8, y: 0, z: -5.6}
+  - positionKey: "P1:7"
+    position: {x: 0.8, y: 0, z: 5.6}
+  - positionKey: "P1:-8"
+    position: {x: 0.8, y: 0, z: -6.4}
+  - positionKey: "P1:8"
+    position: {x: 0.8, y: 0, z: 6.4}
+  - positionKey: "P1:-9"
+    position: {x: 0.8, y: 0, z: -7.2000003}
+  - positionKey: "P1:9"
+    position: {x: 0.8, y: 0, z: 7.2000003}
+  - positionKey: "P1:-10"
+    position: {x: 0.8, y: 0, z: -8}
+  - positionKey: "P1:10"
+    position: {x: 0.8, y: 0, z: 8}
+  - positionKey: "P1:-11"
+    position: {x: 0.8, y: 0, z: -8.8}
+  - positionKey: "P1:11"
+    position: {x: 0.8, y: 0, z: 8.8}
+  - positionKey: "P1:-12"
+    position: {x: 0.8, y: 0, z: -9.6}
+  - positionKey: "P1:12"
+    position: {x: 0.8, y: 0, z: 9.6}
+  - positionKey: "P1:-13"
+    position: {x: 0.8, y: 0, z: -10.400001}
+  - positionKey: "P1:13"
+    position: {x: 0.8, y: 0, z: 10.400001}
+  - positionKey: "P1:-14"
+    position: {x: 0.8, y: 0, z: -11.2}
+  - positionKey: "P1:14"
+    position: {x: 0.8, y: 0, z: 11.2}
+  - positionKey: "P1:-15"
+    position: {x: 0.8, y: 0, z: -12}
+  - positionKey: "P1:15"
+    position: {x: 0.8, y: 0, z: 12}
+  - positionKey: "P-2:0"
+    position: {x: -1.6, y: 0, z: 0}
+  - positionKey: "P-2:-1"
+    position: {x: -1.6, y: 0, z: -0.8}
+  - positionKey: "P-2:1"
+    position: {x: -1.6, y: 0, z: 0.8}
+  - positionKey: "P-2:-2"
+    position: {x: -1.6, y: 0, z: -1.6}
+  - positionKey: "P-2:2"
+    position: {x: -1.6, y: 0, z: 1.6}
+  - positionKey: "P-2:-3"
+    position: {x: -1.6, y: 0, z: -2.4}
+  - positionKey: "P-2:3"
+    position: {x: -1.6, y: 0, z: 2.4}
+  - positionKey: "P-2:-4"
+    position: {x: -1.6, y: 0, z: -3.2}
+  - positionKey: "P-2:4"
+    position: {x: -1.6, y: 0, z: 3.2}
+  - positionKey: "P-2:-5"
+    position: {x: -1.6, y: 0, z: -4}
+  - positionKey: "P-2:5"
+    position: {x: -1.6, y: 0, z: 4}
+  - positionKey: "P-2:-6"
+    position: {x: -1.6, y: 0, z: -4.8}
+  - positionKey: "P-2:6"
+    position: {x: -1.6, y: 0, z: 4.8}
+  - positionKey: "P-2:-7"
+    position: {x: -1.6, y: 0, z: -5.6}
+  - positionKey: "P-2:7"
+    position: {x: -1.6, y: 0, z: 5.6}
+  - positionKey: "P-2:-8"
+    position: {x: -1.6, y: 0, z: -6.4}
+  - positionKey: "P-2:8"
+    position: {x: -1.6, y: 0, z: 6.4}
+  - positionKey: "P-2:-9"
+    position: {x: -1.6, y: 0, z: -7.2000003}
+  - positionKey: "P-2:9"
+    position: {x: -1.6, y: 0, z: 7.2000003}
+  - positionKey: "P-2:-10"
+    position: {x: -1.6, y: 0, z: -8}
+  - positionKey: "P-2:10"
+    position: {x: -1.6, y: 0, z: 8}
+  - positionKey: "P-2:-11"
+    position: {x: -1.6, y: 0, z: -8.8}
+  - positionKey: "P-2:11"
+    position: {x: -1.6, y: 0, z: 8.8}
+  - positionKey: "P-2:-12"
+    position: {x: -1.6, y: 0, z: -9.6}
+  - positionKey: "P-2:12"
+    position: {x: -1.6, y: 0, z: 9.6}
+  - positionKey: "P-2:-13"
+    position: {x: -1.6, y: 0, z: -10.400001}
+  - positionKey: "P-2:13"
+    position: {x: -1.6, y: 0, z: 10.400001}
+  - positionKey: "P-2:-14"
+    position: {x: -1.6, y: 0, z: -11.2}
+  - positionKey: "P-2:14"
+    position: {x: -1.6, y: 0, z: 11.2}
+  - positionKey: "P-2:-15"
+    position: {x: -1.6, y: 0, z: -12}
+  - positionKey: "P-2:15"
+    position: {x: -1.6, y: 0, z: 12}
+  - positionKey: "P2:0"
+    position: {x: 1.6, y: 0, z: 0}
+  - positionKey: "P2:-1"
+    position: {x: 1.6, y: 0, z: -0.8}
+  - positionKey: "P2:1"
+    position: {x: 1.6, y: 0, z: 0.8}
+  - positionKey: "P2:-2"
+    position: {x: 1.6, y: 0, z: -1.6}
+  - positionKey: "P2:2"
+    position: {x: 1.6, y: 0, z: 1.6}
+  - positionKey: "P2:-3"
+    position: {x: 1.6, y: 0, z: -2.4}
+  - positionKey: "P2:3"
+    position: {x: 1.6, y: 0, z: 2.4}
+  - positionKey: "P2:-4"
+    position: {x: 1.6, y: 0, z: -3.2}
+  - positionKey: "P2:4"
+    position: {x: 1.6, y: 0, z: 3.2}
+  - positionKey: "P2:-5"
+    position: {x: 1.6, y: 0, z: -4}
+  - positionKey: "P2:5"
+    position: {x: 1.6, y: 0, z: 4}
+  - positionKey: "P2:-6"
+    position: {x: 1.6, y: 0, z: -4.8}
+  - positionKey: "P2:6"
+    position: {x: 1.6, y: 0, z: 4.8}
+  - positionKey: "P2:-7"
+    position: {x: 1.6, y: 0, z: -5.6}
+  - positionKey: "P2:7"
+    position: {x: 1.6, y: 0, z: 5.6}
+  - positionKey: "P2:-8"
+    position: {x: 1.6, y: 0, z: -6.4}
+  - positionKey: "P2:8"
+    position: {x: 1.6, y: 0, z: 6.4}
+  - positionKey: "P2:-9"
+    position: {x: 1.6, y: 0, z: -7.2000003}
+  - positionKey: "P2:9"
+    position: {x: 1.6, y: 0, z: 7.2000003}
+  - positionKey: "P2:-10"
+    position: {x: 1.6, y: 0, z: -8}
+  - positionKey: "P2:10"
+    position: {x: 1.6, y: 0, z: 8}
+  - positionKey: "P2:-11"
+    position: {x: 1.6, y: 0, z: -8.8}
+  - positionKey: "P2:11"
+    position: {x: 1.6, y: 0, z: 8.8}
+  - positionKey: "P2:-12"
+    position: {x: 1.6, y: 0, z: -9.6}
+  - positionKey: "P2:12"
+    position: {x: 1.6, y: 0, z: 9.6}
+  - positionKey: "P2:-13"
+    position: {x: 1.6, y: 0, z: -10.400001}
+  - positionKey: "P2:13"
+    position: {x: 1.6, y: 0, z: 10.400001}
+  - positionKey: "P2:-14"
+    position: {x: 1.6, y: 0, z: -11.2}
+  - positionKey: "P2:14"
+    position: {x: 1.6, y: 0, z: 11.2}
+  - positionKey: "P2:-15"
+    position: {x: 1.6, y: 0, z: -12}
+  - positionKey: "P2:15"
+    position: {x: 1.6, y: 0, z: 12}
+  - positionKey: "P-3:0"
+    position: {x: -2.4, y: 0, z: 0}
+  - positionKey: "P-3:-1"
+    position: {x: -2.4, y: 0, z: -0.8}
+  - positionKey: "P-3:1"
+    position: {x: -2.4, y: 0, z: 0.8}
+  - positionKey: "P-3:-2"
+    position: {x: -2.4, y: 0, z: -1.6}
+  - positionKey: "P-3:2"
+    position: {x: -2.4, y: 0, z: 1.6}
+  - positionKey: "P-3:-3"
+    position: {x: -2.4, y: 0, z: -2.4}
+  - positionKey: "P-3:3"
+    position: {x: -2.4, y: 0, z: 2.4}
+  - positionKey: "P-3:-4"
+    position: {x: -2.4, y: 0, z: -3.2}
+  - positionKey: "P-3:4"
+    position: {x: -2.4, y: 0, z: 3.2}
+  - positionKey: "P-3:-5"
+    position: {x: -2.4, y: 0, z: -4}
+  - positionKey: "P-3:5"
+    position: {x: -2.4, y: 0, z: 4}
+  - positionKey: "P-3:-6"
+    position: {x: -2.4, y: 0, z: -4.8}
+  - positionKey: "P-3:6"
+    position: {x: -2.4, y: 0, z: 4.8}
+  - positionKey: "P-3:-7"
+    position: {x: -2.4, y: 0, z: -5.6}
+  - positionKey: "P-3:7"
+    position: {x: -2.4, y: 0, z: 5.6}
+  - positionKey: "P-3:-8"
+    position: {x: -2.4, y: 0, z: -6.4}
+  - positionKey: "P-3:8"
+    position: {x: -2.4, y: 0, z: 6.4}
+  - positionKey: "P-3:-9"
+    position: {x: -2.4, y: 0, z: -7.2000003}
+  - positionKey: "P-3:9"
+    position: {x: -2.4, y: 0, z: 7.2000003}
+  - positionKey: "P-3:-10"
+    position: {x: -2.4, y: 0, z: -8}
+  - positionKey: "P-3:10"
+    position: {x: -2.4, y: 0, z: 8}
+  - positionKey: "P-3:-11"
+    position: {x: -2.4, y: 0, z: -8.8}
+  - positionKey: "P-3:11"
+    position: {x: -2.4, y: 0, z: 8.8}
+  - positionKey: "P-3:-12"
+    position: {x: -2.4, y: 0, z: -9.6}
+  - positionKey: "P-3:12"
+    position: {x: -2.4, y: 0, z: 9.6}
+  - positionKey: "P-3:-13"
+    position: {x: -2.4, y: 0, z: -10.400001}
+  - positionKey: "P-3:13"
+    position: {x: -2.4, y: 0, z: 10.400001}
+  - positionKey: "P-3:-14"
+    position: {x: -2.4, y: 0, z: -11.2}
+  - positionKey: "P-3:14"
+    position: {x: -2.4, y: 0, z: 11.2}
+  - positionKey: "P-3:-15"
+    position: {x: -2.4, y: 0, z: -12}
+  - positionKey: "P-3:15"
+    position: {x: -2.4, y: 0, z: 12}
+  - positionKey: "P3:0"
+    position: {x: 2.4, y: 0, z: 0}
+  - positionKey: "P3:-1"
+    position: {x: 2.4, y: 0, z: -0.8}
+  - positionKey: "P3:1"
+    position: {x: 2.4, y: 0, z: 0.8}
+  - positionKey: "P3:-2"
+    position: {x: 2.4, y: 0, z: -1.6}
+  - positionKey: "P3:2"
+    position: {x: 2.4, y: 0, z: 1.6}
+  - positionKey: "P3:-3"
+    position: {x: 2.4, y: 0, z: -2.4}
+  - positionKey: "P3:3"
+    position: {x: 2.4, y: 0, z: 2.4}
+  - positionKey: "P3:-4"
+    position: {x: 2.4, y: 0, z: -3.2}
+  - positionKey: "P3:4"
+    position: {x: 2.4, y: 0, z: 3.2}
+  - positionKey: "P3:-5"
+    position: {x: 2.4, y: 0, z: -4}
+  - positionKey: "P3:5"
+    position: {x: 2.4, y: 0, z: 4}
+  - positionKey: "P3:-6"
+    position: {x: 2.4, y: 0, z: -4.8}
+  - positionKey: "P3:6"
+    position: {x: 2.4, y: 0, z: 4.8}
+  - positionKey: "P3:-7"
+    position: {x: 2.4, y: 0, z: -5.6}
+  - positionKey: "P3:7"
+    position: {x: 2.4, y: 0, z: 5.6}
+  - positionKey: "P3:-8"
+    position: {x: 2.4, y: 0, z: -6.4}
+  - positionKey: "P3:8"
+    position: {x: 2.4, y: 0, z: 6.4}
+  - positionKey: "P3:-9"
+    position: {x: 2.4, y: 0, z: -7.2000003}
+  - positionKey: "P3:9"
+    position: {x: 2.4, y: 0, z: 7.2000003}
+  - positionKey: "P3:-10"
+    position: {x: 2.4, y: 0, z: -8}
+  - positionKey: "P3:10"
+    position: {x: 2.4, y: 0, z: 8}
+  - positionKey: "P3:-11"
+    position: {x: 2.4, y: 0, z: -8.8}
+  - positionKey: "P3:11"
+    position: {x: 2.4, y: 0, z: 8.8}
+  - positionKey: "P3:-12"
+    position: {x: 2.4, y: 0, z: -9.6}
+  - positionKey: "P3:12"
+    position: {x: 2.4, y: 0, z: 9.6}
+  - positionKey: "P3:-13"
+    position: {x: 2.4, y: 0, z: -10.400001}
+  - positionKey: "P3:13"
+    position: {x: 2.4, y: 0, z: 10.400001}
+  - positionKey: "P3:-14"
+    position: {x: 2.4, y: 0, z: -11.2}
+  - positionKey: "P3:14"
+    position: {x: 2.4, y: 0, z: 11.2}
+  - positionKey: "P3:-15"
+    position: {x: 2.4, y: 0, z: -12}
+  - positionKey: "P3:15"
+    position: {x: 2.4, y: 0, z: 12}
+  - positionKey: "P-4:0"
+    position: {x: -3.2, y: 0, z: 0}
+  - positionKey: "P-4:-1"
+    position: {x: -3.2, y: 0, z: -0.8}
+  - positionKey: "P-4:1"
+    position: {x: -3.2, y: 0, z: 0.8}
+  - positionKey: "P-4:-2"
+    position: {x: -3.2, y: 0, z: -1.6}
+  - positionKey: "P-4:2"
+    position: {x: -3.2, y: 0, z: 1.6}
+  - positionKey: "P-4:-3"
+    position: {x: -3.2, y: 0, z: -2.4}
+  - positionKey: "P-4:3"
+    position: {x: -3.2, y: 0, z: 2.4}
+  - positionKey: "P-4:-4"
+    position: {x: -3.2, y: 0, z: -3.2}
+  - positionKey: "P-4:4"
+    position: {x: -3.2, y: 0, z: 3.2}
+  - positionKey: "P-4:-5"
+    position: {x: -3.2, y: 0, z: -4}
+  - positionKey: "P-4:5"
+    position: {x: -3.2, y: 0, z: 4}
+  - positionKey: "P-4:-6"
+    position: {x: -3.2, y: 0, z: -4.8}
+  - positionKey: "P-4:6"
+    position: {x: -3.2, y: 0, z: 4.8}
+  - positionKey: "P-4:-7"
+    position: {x: -3.2, y: 0, z: -5.6}
+  - positionKey: "P-4:7"
+    position: {x: -3.2, y: 0, z: 5.6}
+  - positionKey: "P-4:-8"
+    position: {x: -3.2, y: 0, z: -6.4}
+  - positionKey: "P-4:8"
+    position: {x: -3.2, y: 0, z: 6.4}
+  - positionKey: "P-4:-9"
+    position: {x: -3.2, y: 0, z: -7.2000003}
+  - positionKey: "P-4:9"
+    position: {x: -3.2, y: 0, z: 7.2000003}
+  - positionKey: "P-4:-10"
+    position: {x: -3.2, y: 0, z: -8}
+  - positionKey: "P-4:10"
+    position: {x: -3.2, y: 0, z: 8}
+  - positionKey: "P-4:-11"
+    position: {x: -3.2, y: 0, z: -8.8}
+  - positionKey: "P-4:11"
+    position: {x: -3.2, y: 0, z: 8.8}
+  - positionKey: "P-4:-12"
+    position: {x: -3.2, y: 0, z: -9.6}
+  - positionKey: "P-4:12"
+    position: {x: -3.2, y: 0, z: 9.6}
+  - positionKey: "P-4:-13"
+    position: {x: -3.2, y: 0, z: -10.400001}
+  - positionKey: "P-4:13"
+    position: {x: -3.2, y: 0, z: 10.400001}
+  - positionKey: "P-4:-14"
+    position: {x: -3.2, y: 0, z: -11.2}
+  - positionKey: "P-4:14"
+    position: {x: -3.2, y: 0, z: 11.2}
+  - positionKey: "P-4:-15"
+    position: {x: -3.2, y: 0, z: -12}
+  - positionKey: "P-4:15"
+    position: {x: -3.2, y: 0, z: 12}
+  - positionKey: "P4:0"
+    position: {x: 3.2, y: 0, z: 0}
+  - positionKey: "P4:-1"
+    position: {x: 3.2, y: 0, z: -0.8}
+  - positionKey: "P4:1"
+    position: {x: 3.2, y: 0, z: 0.8}
+  - positionKey: "P4:-2"
+    position: {x: 3.2, y: 0, z: -1.6}
+  - positionKey: "P4:2"
+    position: {x: 3.2, y: 0, z: 1.6}
+  - positionKey: "P4:-3"
+    position: {x: 3.2, y: 0, z: -2.4}
+  - positionKey: "P4:3"
+    position: {x: 3.2, y: 0, z: 2.4}
+  - positionKey: "P4:-4"
+    position: {x: 3.2, y: 0, z: -3.2}
+  - positionKey: "P4:4"
+    position: {x: 3.2, y: 0, z: 3.2}
+  - positionKey: "P4:-5"
+    position: {x: 3.2, y: 0, z: -4}
+  - positionKey: "P4:5"
+    position: {x: 3.2, y: 0, z: 4}
+  - positionKey: "P4:-6"
+    position: {x: 3.2, y: 0, z: -4.8}
+  - positionKey: "P4:6"
+    position: {x: 3.2, y: 0, z: 4.8}
+  - positionKey: "P4:-7"
+    position: {x: 3.2, y: 0, z: -5.6}
+  - positionKey: "P4:7"
+    position: {x: 3.2, y: 0, z: 5.6}
+  - positionKey: "P4:-8"
+    position: {x: 3.2, y: 0, z: -6.4}
+  - positionKey: "P4:8"
+    position: {x: 3.2, y: 0, z: 6.4}
+  - positionKey: "P4:-9"
+    position: {x: 3.2, y: 0, z: -7.2000003}
+  - positionKey: "P4:9"
+    position: {x: 3.2, y: 0, z: 7.2000003}
+  - positionKey: "P4:-10"
+    position: {x: 3.2, y: 0, z: -8}
+  - positionKey: "P4:10"
+    position: {x: 3.2, y: 0, z: 8}
+  - positionKey: "P4:-11"
+    position: {x: 3.2, y: 0, z: -8.8}
+  - positionKey: "P4:11"
+    position: {x: 3.2, y: 0, z: 8.8}
+  - positionKey: "P4:-12"
+    position: {x: 3.2, y: 0, z: -9.6}
+  - positionKey: "P4:12"
+    position: {x: 3.2, y: 0, z: 9.6}
+  - positionKey: "P4:-13"
+    position: {x: 3.2, y: 0, z: -10.400001}
+  - positionKey: "P4:13"
+    position: {x: 3.2, y: 0, z: 10.400001}
+  - positionKey: "P4:-14"
+    position: {x: 3.2, y: 0, z: -11.2}
+  - positionKey: "P4:14"
+    position: {x: 3.2, y: 0, z: 11.2}
+  - positionKey: "P4:-15"
+    position: {x: 3.2, y: 0, z: -12}
+  - positionKey: "P4:15"
+    position: {x: 3.2, y: 0, z: 12}
+  - positionKey: "P-5:0"
+    position: {x: -4, y: 0, z: 0}
+  - positionKey: "P-5:-1"
+    position: {x: -4, y: 0, z: -0.8}
+  - positionKey: "P-5:1"
+    position: {x: -4, y: 0, z: 0.8}
+  - positionKey: "P-5:-2"
+    position: {x: -4, y: 0, z: -1.6}
+  - positionKey: "P-5:2"
+    position: {x: -4, y: 0, z: 1.6}
+  - positionKey: "P-5:-3"
+    position: {x: -4, y: 0, z: -2.4}
+  - positionKey: "P-5:3"
+    position: {x: -4, y: 0, z: 2.4}
+  - positionKey: "P-5:-4"
+    position: {x: -4, y: 0, z: -3.2}
+  - positionKey: "P-5:4"
+    position: {x: -4, y: 0, z: 3.2}
+  - positionKey: "P-5:-5"
+    position: {x: -4, y: 0, z: -4}
+  - positionKey: "P-5:5"
+    position: {x: -4, y: 0, z: 4}
+  - positionKey: "P-5:-6"
+    position: {x: -4, y: 0, z: -4.8}
+  - positionKey: "P-5:6"
+    position: {x: -4, y: 0, z: 4.8}
+  - positionKey: "P-5:-7"
+    position: {x: -4, y: 0, z: -5.6}
+  - positionKey: "P-5:7"
+    position: {x: -4, y: 0, z: 5.6}
+  - positionKey: "P-5:-8"
+    position: {x: -4, y: 0, z: -6.4}
+  - positionKey: "P-5:8"
+    position: {x: -4, y: 0, z: 6.4}
+  - positionKey: "P-5:-9"
+    position: {x: -4, y: 0, z: -7.2000003}
+  - positionKey: "P-5:9"
+    position: {x: -4, y: 0, z: 7.2000003}
+  - positionKey: "P-5:-10"
+    position: {x: -4, y: 0, z: -8}
+  - positionKey: "P-5:10"
+    position: {x: -4, y: 0, z: 8}
+  - positionKey: "P-5:-11"
+    position: {x: -4, y: 0, z: -8.8}
+  - positionKey: "P-5:11"
+    position: {x: -4, y: 0, z: 8.8}
+  - positionKey: "P-5:-12"
+    position: {x: -4, y: 0, z: -9.6}
+  - positionKey: "P-5:12"
+    position: {x: -4, y: 0, z: 9.6}
+  - positionKey: "P-5:-13"
+    position: {x: -4, y: 0, z: -10.400001}
+  - positionKey: "P-5:13"
+    position: {x: -4, y: 0, z: 10.400001}
+  - positionKey: "P-5:-14"
+    position: {x: -4, y: 0, z: -11.2}
+  - positionKey: "P-5:14"
+    position: {x: -4, y: 0, z: 11.2}
+  - positionKey: "P-5:-15"
+    position: {x: -4, y: 0, z: -12}
+  - positionKey: "P-5:15"
+    position: {x: -4, y: 0, z: 12}
+  - positionKey: "P5:0"
+    position: {x: 4, y: 0, z: 0}
+  - positionKey: "P5:-1"
+    position: {x: 4, y: 0, z: -0.8}
+  - positionKey: "P5:1"
+    position: {x: 4, y: 0, z: 0.8}
+  - positionKey: "P5:-2"
+    position: {x: 4, y: 0, z: -1.6}
+  - positionKey: "P5:2"
+    position: {x: 4, y: 0, z: 1.6}
+  - positionKey: "P5:-3"
+    position: {x: 4, y: 0, z: -2.4}
+  - positionKey: "P5:3"
+    position: {x: 4, y: 0, z: 2.4}
+  - positionKey: "P5:-4"
+    position: {x: 4, y: 0, z: -3.2}
+  - positionKey: "P5:4"
+    position: {x: 4, y: 0, z: 3.2}
+  - positionKey: "P5:-5"
+    position: {x: 4, y: 0, z: -4}
+  - positionKey: "P5:5"
+    position: {x: 4, y: 0, z: 4}
+  - positionKey: "P5:-6"
+    position: {x: 4, y: 0, z: -4.8}
+  - positionKey: "P5:6"
+    position: {x: 4, y: 0, z: 4.8}
+  - positionKey: "P5:-7"
+    position: {x: 4, y: 0, z: -5.6}
+  - positionKey: "P5:7"
+    position: {x: 4, y: 0, z: 5.6}
+  - positionKey: "P5:-8"
+    position: {x: 4, y: 0, z: -6.4}
+  - positionKey: "P5:8"
+    position: {x: 4, y: 0, z: 6.4}
+  - positionKey: "P5:-9"
+    position: {x: 4, y: 0, z: -7.2000003}
+  - positionKey: "P5:9"
+    position: {x: 4, y: 0, z: 7.2000003}
+  - positionKey: "P5:-10"
+    position: {x: 4, y: 0, z: -8}
+  - positionKey: "P5:10"
+    position: {x: 4, y: 0, z: 8}
+  - positionKey: "P5:-11"
+    position: {x: 4, y: 0, z: -8.8}
+  - positionKey: "P5:11"
+    position: {x: 4, y: 0, z: 8.8}
+  - positionKey: "P5:-12"
+    position: {x: 4, y: 0, z: -9.6}
+  - positionKey: "P5:12"
+    position: {x: 4, y: 0, z: 9.6}
+  - positionKey: "P5:-13"
+    position: {x: 4, y: 0, z: -10.400001}
+  - positionKey: "P5:13"
+    position: {x: 4, y: 0, z: 10.400001}
+  - positionKey: "P5:-14"
+    position: {x: 4, y: 0, z: -11.2}
+  - positionKey: "P5:14"
+    position: {x: 4, y: 0, z: 11.2}
+  - positionKey: "P5:-15"
+    position: {x: 4, y: 0, z: -12}
+  - positionKey: "P5:15"
+    position: {x: 4, y: 0, z: 12}
+  - positionKey: "P-6:0"
+    position: {x: -4.8, y: 0, z: 0}
+  - positionKey: "P-6:-1"
+    position: {x: -4.8, y: 0, z: -0.8}
+  - positionKey: "P-6:1"
+    position: {x: -4.8, y: 0, z: 0.8}
+  - positionKey: "P-6:-2"
+    position: {x: -4.8, y: 0, z: -1.6}
+  - positionKey: "P-6:2"
+    position: {x: -4.8, y: 0, z: 1.6}
+  - positionKey: "P-6:-3"
+    position: {x: -4.8, y: 0, z: -2.4}
+  - positionKey: "P-6:3"
+    position: {x: -4.8, y: 0, z: 2.4}
+  - positionKey: "P-6:-4"
+    position: {x: -4.8, y: 0, z: -3.2}
+  - positionKey: "P-6:4"
+    position: {x: -4.8, y: 0, z: 3.2}
+  - positionKey: "P-6:-5"
+    position: {x: -4.8, y: 0, z: -4}
+  - positionKey: "P-6:5"
+    position: {x: -4.8, y: 0, z: 4}
+  - positionKey: "P-6:-6"
+    position: {x: -4.8, y: 0, z: -4.8}
+  - positionKey: "P-6:6"
+    position: {x: -4.8, y: 0, z: 4.8}
+  - positionKey: "P-6:-7"
+    position: {x: -4.8, y: 0, z: -5.6}
+  - positionKey: "P-6:7"
+    position: {x: -4.8, y: 0, z: 5.6}
+  - positionKey: "P-6:-8"
+    position: {x: -4.8, y: 0, z: -6.4}
+  - positionKey: "P-6:8"
+    position: {x: -4.8, y: 0, z: 6.4}
+  - positionKey: "P-6:-9"
+    position: {x: -4.8, y: 0, z: -7.2000003}
+  - positionKey: "P-6:9"
+    position: {x: -4.8, y: 0, z: 7.2000003}
+  - positionKey: "P-6:-10"
+    position: {x: -4.8, y: 0, z: -8}
+  - positionKey: "P-6:10"
+    position: {x: -4.8, y: 0, z: 8}
+  - positionKey: "P-6:-11"
+    position: {x: -4.8, y: 0, z: -8.8}
+  - positionKey: "P-6:11"
+    position: {x: -4.8, y: 0, z: 8.8}
+  - positionKey: "P-6:-12"
+    position: {x: -4.8, y: 0, z: -9.6}
+  - positionKey: "P-6:12"
+    position: {x: -4.8, y: 0, z: 9.6}
+  - positionKey: "P-6:-13"
+    position: {x: -4.8, y: 0, z: -10.400001}
+  - positionKey: "P-6:13"
+    position: {x: -4.8, y: 0, z: 10.400001}
+  - positionKey: "P-6:-14"
+    position: {x: -4.8, y: 0, z: -11.2}
+  - positionKey: "P-6:14"
+    position: {x: -4.8, y: 0, z: 11.2}
+  - positionKey: "P-6:-15"
+    position: {x: -4.8, y: 0, z: -12}
+  - positionKey: "P-6:15"
+    position: {x: -4.8, y: 0, z: 12}
+  - positionKey: "P6:0"
+    position: {x: 4.8, y: 0, z: 0}
+  - positionKey: "P6:-1"
+    position: {x: 4.8, y: 0, z: -0.8}
+  - positionKey: "P6:1"
+    position: {x: 4.8, y: 0, z: 0.8}
+  - positionKey: "P6:-2"
+    position: {x: 4.8, y: 0, z: -1.6}
+  - positionKey: "P6:2"
+    position: {x: 4.8, y: 0, z: 1.6}
+  - positionKey: "P6:-3"
+    position: {x: 4.8, y: 0, z: -2.4}
+  - positionKey: "P6:3"
+    position: {x: 4.8, y: 0, z: 2.4}
+  - positionKey: "P6:-4"
+    position: {x: 4.8, y: 0, z: -3.2}
+  - positionKey: "P6:4"
+    position: {x: 4.8, y: 0, z: 3.2}
+  - positionKey: "P6:-5"
+    position: {x: 4.8, y: 0, z: -4}
+  - positionKey: "P6:5"
+    position: {x: 4.8, y: 0, z: 4}
+  - positionKey: "P6:-6"
+    position: {x: 4.8, y: 0, z: -4.8}
+  - positionKey: "P6:6"
+    position: {x: 4.8, y: 0, z: 4.8}
+  - positionKey: "P6:-7"
+    position: {x: 4.8, y: 0, z: -5.6}
+  - positionKey: "P6:7"
+    position: {x: 4.8, y: 0, z: 5.6}
+  - positionKey: "P6:-8"
+    position: {x: 4.8, y: 0, z: -6.4}
+  - positionKey: "P6:8"
+    position: {x: 4.8, y: 0, z: 6.4}
+  - positionKey: "P6:-9"
+    position: {x: 4.8, y: 0, z: -7.2000003}
+  - positionKey: "P6:9"
+    position: {x: 4.8, y: 0, z: 7.2000003}
+  - positionKey: "P6:-10"
+    position: {x: 4.8, y: 0, z: -8}
+  - positionKey: "P6:10"
+    position: {x: 4.8, y: 0, z: 8}
+  - positionKey: "P6:-11"
+    position: {x: 4.8, y: 0, z: -8.8}
+  - positionKey: "P6:11"
+    position: {x: 4.8, y: 0, z: 8.8}
+  - positionKey: "P6:-12"
+    position: {x: 4.8, y: 0, z: -9.6}
+  - positionKey: "P6:12"
+    position: {x: 4.8, y: 0, z: 9.6}
+  - positionKey: "P6:-13"
+    position: {x: 4.8, y: 0, z: -10.400001}
+  - positionKey: "P6:13"
+    position: {x: 4.8, y: 0, z: 10.400001}
+  - positionKey: "P6:-14"
+    position: {x: 4.8, y: 0, z: -11.2}
+  - positionKey: "P6:14"
+    position: {x: 4.8, y: 0, z: 11.2}
+  - positionKey: "P6:-15"
+    position: {x: 4.8, y: 0, z: -12}
+  - positionKey: "P6:15"
+    position: {x: 4.8, y: 0, z: 12}
+  - positionKey: "P-7:0"
+    position: {x: -5.6, y: 0, z: 0}
+  - positionKey: "P-7:-1"
+    position: {x: -5.6, y: 0, z: -0.8}
+  - positionKey: "P-7:1"
+    position: {x: -5.6, y: 0, z: 0.8}
+  - positionKey: "P-7:-2"
+    position: {x: -5.6, y: 0, z: -1.6}
+  - positionKey: "P-7:2"
+    position: {x: -5.6, y: 0, z: 1.6}
+  - positionKey: "P-7:-3"
+    position: {x: -5.6, y: 0, z: -2.4}
+  - positionKey: "P-7:3"
+    position: {x: -5.6, y: 0, z: 2.4}
+  - positionKey: "P-7:-4"
+    position: {x: -5.6, y: 0, z: -3.2}
+  - positionKey: "P-7:4"
+    position: {x: -5.6, y: 0, z: 3.2}
+  - positionKey: "P-7:-5"
+    position: {x: -5.6, y: 0, z: -4}
+  - positionKey: "P-7:5"
+    position: {x: -5.6, y: 0, z: 4}
+  - positionKey: "P-7:-6"
+    position: {x: -5.6, y: 0, z: -4.8}
+  - positionKey: "P-7:6"
+    position: {x: -5.6, y: 0, z: 4.8}
+  - positionKey: "P-7:-7"
+    position: {x: -5.6, y: 0, z: -5.6}
+  - positionKey: "P-7:7"
+    position: {x: -5.6, y: 0, z: 5.6}
+  - positionKey: "P-7:-8"
+    position: {x: -5.6, y: 0, z: -6.4}
+  - positionKey: "P-7:8"
+    position: {x: -5.6, y: 0, z: 6.4}
+  - positionKey: "P-7:-9"
+    position: {x: -5.6, y: 0, z: -7.2000003}
+  - positionKey: "P-7:9"
+    position: {x: -5.6, y: 0, z: 7.2000003}
+  - positionKey: "P-7:-10"
+    position: {x: -5.6, y: 0, z: -8}
+  - positionKey: "P-7:10"
+    position: {x: -5.6, y: 0, z: 8}
+  - positionKey: "P-7:-11"
+    position: {x: -5.6, y: 0, z: -8.8}
+  - positionKey: "P-7:11"
+    position: {x: -5.6, y: 0, z: 8.8}
+  - positionKey: "P-7:-12"
+    position: {x: -5.6, y: 0, z: -9.6}
+  - positionKey: "P-7:12"
+    position: {x: -5.6, y: 0, z: 9.6}
+  - positionKey: "P-7:-13"
+    position: {x: -5.6, y: 0, z: -10.400001}
+  - positionKey: "P-7:13"
+    position: {x: -5.6, y: 0, z: 10.400001}
+  - positionKey: "P-7:-14"
+    position: {x: -5.6, y: 0, z: -11.2}
+  - positionKey: "P-7:14"
+    position: {x: -5.6, y: 0, z: 11.2}
+  - positionKey: "P-7:-15"
+    position: {x: -5.6, y: 0, z: -12}
+  - positionKey: "P-7:15"
+    position: {x: -5.6, y: 0, z: 12}
+  - positionKey: "P7:0"
+    position: {x: 5.6, y: 0, z: 0}
+  - positionKey: "P7:-1"
+    position: {x: 5.6, y: 0, z: -0.8}
+  - positionKey: "P7:1"
+    position: {x: 5.6, y: 0, z: 0.8}
+  - positionKey: "P7:-2"
+    position: {x: 5.6, y: 0, z: -1.6}
+  - positionKey: "P7:2"
+    position: {x: 5.6, y: 0, z: 1.6}
+  - positionKey: "P7:-3"
+    position: {x: 5.6, y: 0, z: -2.4}
+  - positionKey: "P7:3"
+    position: {x: 5.6, y: 0, z: 2.4}
+  - positionKey: "P7:-4"
+    position: {x: 5.6, y: 0, z: -3.2}
+  - positionKey: "P7:4"
+    position: {x: 5.6, y: 0, z: 3.2}
+  - positionKey: "P7:-5"
+    position: {x: 5.6, y: 0, z: -4}
+  - positionKey: "P7:5"
+    position: {x: 5.6, y: 0, z: 4}
+  - positionKey: "P7:-6"
+    position: {x: 5.6, y: 0, z: -4.8}
+  - positionKey: "P7:6"
+    position: {x: 5.6, y: 0, z: 4.8}
+  - positionKey: "P7:-7"
+    position: {x: 5.6, y: 0, z: -5.6}
+  - positionKey: "P7:7"
+    position: {x: 5.6, y: 0, z: 5.6}
+  - positionKey: "P7:-8"
+    position: {x: 5.6, y: 0, z: -6.4}
+  - positionKey: "P7:8"
+    position: {x: 5.6, y: 0, z: 6.4}
+  - positionKey: "P7:-9"
+    position: {x: 5.6, y: 0, z: -7.2000003}
+  - positionKey: "P7:9"
+    position: {x: 5.6, y: 0, z: 7.2000003}
+  - positionKey: "P7:-10"
+    position: {x: 5.6, y: 0, z: -8}
+  - positionKey: "P7:10"
+    position: {x: 5.6, y: 0, z: 8}
+  - positionKey: "P7:-11"
+    position: {x: 5.6, y: 0, z: -8.8}
+  - positionKey: "P7:11"
+    position: {x: 5.6, y: 0, z: 8.8}
+  - positionKey: "P7:-12"
+    position: {x: 5.6, y: 0, z: -9.6}
+  - positionKey: "P7:12"
+    position: {x: 5.6, y: 0, z: 9.6}
+  - positionKey: "P7:-13"
+    position: {x: 5.6, y: 0, z: -10.400001}
+  - positionKey: "P7:13"
+    position: {x: 5.6, y: 0, z: 10.400001}
+  - positionKey: "P7:-14"
+    position: {x: 5.6, y: 0, z: -11.2}
+  - positionKey: "P7:14"
+    position: {x: 5.6, y: 0, z: 11.2}
+  - positionKey: "P7:-15"
+    position: {x: 5.6, y: 0, z: -12}
+  - positionKey: "P7:15"
+    position: {x: 5.6, y: 0, z: 12}
+  - positionKey: "P-8:0"
+    position: {x: -6.4, y: 0, z: 0}
+  - positionKey: "P-8:-1"
+    position: {x: -6.4, y: 0, z: -0.8}
+  - positionKey: "P-8:1"
+    position: {x: -6.4, y: 0, z: 0.8}
+  - positionKey: "P-8:-2"
+    position: {x: -6.4, y: 0, z: -1.6}
+  - positionKey: "P-8:2"
+    position: {x: -6.4, y: 0, z: 1.6}
+  - positionKey: "P-8:-3"
+    position: {x: -6.4, y: 0, z: -2.4}
+  - positionKey: "P-8:3"
+    position: {x: -6.4, y: 0, z: 2.4}
+  - positionKey: "P-8:-4"
+    position: {x: -6.4, y: 0, z: -3.2}
+  - positionKey: "P-8:4"
+    position: {x: -6.4, y: 0, z: 3.2}
+  - positionKey: "P-8:-5"
+    position: {x: -6.4, y: 0, z: -4}
+  - positionKey: "P-8:5"
+    position: {x: -6.4, y: 0, z: 4}
+  - positionKey: "P-8:-6"
+    position: {x: -6.4, y: 0, z: -4.8}
+  - positionKey: "P-8:6"
+    position: {x: -6.4, y: 0, z: 4.8}
+  - positionKey: "P-8:-7"
+    position: {x: -6.4, y: 0, z: -5.6}
+  - positionKey: "P-8:7"
+    position: {x: -6.4, y: 0, z: 5.6}
+  - positionKey: "P-8:-8"
+    position: {x: -6.4, y: 0, z: -6.4}
+  - positionKey: "P-8:8"
+    position: {x: -6.4, y: 0, z: 6.4}
+  - positionKey: "P-8:-9"
+    position: {x: -6.4, y: 0, z: -7.2000003}
+  - positionKey: "P-8:9"
+    position: {x: -6.4, y: 0, z: 7.2000003}
+  - positionKey: "P-8:-10"
+    position: {x: -6.4, y: 0, z: -8}
+  - positionKey: "P-8:10"
+    position: {x: -6.4, y: 0, z: 8}
+  - positionKey: "P-8:-11"
+    position: {x: -6.4, y: 0, z: -8.8}
+  - positionKey: "P-8:11"
+    position: {x: -6.4, y: 0, z: 8.8}
+  - positionKey: "P-8:-12"
+    position: {x: -6.4, y: 0, z: -9.6}
+  - positionKey: "P-8:12"
+    position: {x: -6.4, y: 0, z: 9.6}
+  - positionKey: "P-8:-13"
+    position: {x: -6.4, y: 0, z: -10.400001}
+  - positionKey: "P-8:13"
+    position: {x: -6.4, y: 0, z: 10.400001}
+  - positionKey: "P-8:-14"
+    position: {x: -6.4, y: 0, z: -11.2}
+  - positionKey: "P-8:14"
+    position: {x: -6.4, y: 0, z: 11.2}
+  - positionKey: "P-8:-15"
+    position: {x: -6.4, y: 0, z: -12}
+  - positionKey: "P-8:15"
+    position: {x: -6.4, y: 0, z: 12}
+  - positionKey: "P8:0"
+    position: {x: 6.4, y: 0, z: 0}
+  - positionKey: "P8:-1"
+    position: {x: 6.4, y: 0, z: -0.8}
+  - positionKey: "P8:1"
+    position: {x: 6.4, y: 0, z: 0.8}
+  - positionKey: "P8:-2"
+    position: {x: 6.4, y: 0, z: -1.6}
+  - positionKey: "P8:2"
+    position: {x: 6.4, y: 0, z: 1.6}
+  - positionKey: "P8:-3"
+    position: {x: 6.4, y: 0, z: -2.4}
+  - positionKey: "P8:3"
+    position: {x: 6.4, y: 0, z: 2.4}
+  - positionKey: "P8:-4"
+    position: {x: 6.4, y: 0, z: -3.2}
+  - positionKey: "P8:4"
+    position: {x: 6.4, y: 0, z: 3.2}
+  - positionKey: "P8:-5"
+    position: {x: 6.4, y: 0, z: -4}
+  - positionKey: "P8:5"
+    position: {x: 6.4, y: 0, z: 4}
+  - positionKey: "P8:-6"
+    position: {x: 6.4, y: 0, z: -4.8}
+  - positionKey: "P8:6"
+    position: {x: 6.4, y: 0, z: 4.8}
+  - positionKey: "P8:-7"
+    position: {x: 6.4, y: 0, z: -5.6}
+  - positionKey: "P8:7"
+    position: {x: 6.4, y: 0, z: 5.6}
+  - positionKey: "P8:-8"
+    position: {x: 6.4, y: 0, z: -6.4}
+  - positionKey: "P8:8"
+    position: {x: 6.4, y: 0, z: 6.4}
+  - positionKey: "P8:-9"
+    position: {x: 6.4, y: 0, z: -7.2000003}
+  - positionKey: "P8:9"
+    position: {x: 6.4, y: 0, z: 7.2000003}
+  - positionKey: "P8:-10"
+    position: {x: 6.4, y: 0, z: -8}
+  - positionKey: "P8:10"
+    position: {x: 6.4, y: 0, z: 8}
+  - positionKey: "P8:-11"
+    position: {x: 6.4, y: 0, z: -8.8}
+  - positionKey: "P8:11"
+    position: {x: 6.4, y: 0, z: 8.8}
+  - positionKey: "P8:-12"
+    position: {x: 6.4, y: 0, z: -9.6}
+  - positionKey: "P8:12"
+    position: {x: 6.4, y: 0, z: 9.6}
+  - positionKey: "P8:-13"
+    position: {x: 6.4, y: 0, z: -10.400001}
+  - positionKey: "P8:13"
+    position: {x: 6.4, y: 0, z: 10.400001}
+  - positionKey: "P8:-14"
+    position: {x: 6.4, y: 0, z: -11.2}
+  - positionKey: "P8:14"
+    position: {x: 6.4, y: 0, z: 11.2}
+  - positionKey: "P8:-15"
+    position: {x: 6.4, y: 0, z: -12}
+  - positionKey: "P8:15"
+    position: {x: 6.4, y: 0, z: 12}
+  - positionKey: "P-9:0"
+    position: {x: -7.2000003, y: 0, z: 0}
+  - positionKey: "P-9:-1"
+    position: {x: -7.2000003, y: 0, z: -0.8}
+  - positionKey: "P-9:1"
+    position: {x: -7.2000003, y: 0, z: 0.8}
+  - positionKey: "P-9:-2"
+    position: {x: -7.2000003, y: 0, z: -1.6}
+  - positionKey: "P-9:2"
+    position: {x: -7.2000003, y: 0, z: 1.6}
+  - positionKey: "P-9:-3"
+    position: {x: -7.2000003, y: 0, z: -2.4}
+  - positionKey: "P-9:3"
+    position: {x: -7.2000003, y: 0, z: 2.4}
+  - positionKey: "P-9:-4"
+    position: {x: -7.2000003, y: 0, z: -3.2}
+  - positionKey: "P-9:4"
+    position: {x: -7.2000003, y: 0, z: 3.2}
+  - positionKey: "P-9:-5"
+    position: {x: -7.2000003, y: 0, z: -4}
+  - positionKey: "P-9:5"
+    position: {x: -7.2000003, y: 0, z: 4}
+  - positionKey: "P-9:-6"
+    position: {x: -7.2000003, y: 0, z: -4.8}
+  - positionKey: "P-9:6"
+    position: {x: -7.2000003, y: 0, z: 4.8}
+  - positionKey: "P-9:-7"
+    position: {x: -7.2000003, y: 0, z: -5.6}
+  - positionKey: "P-9:7"
+    position: {x: -7.2000003, y: 0, z: 5.6}
+  - positionKey: "P-9:-8"
+    position: {x: -7.2000003, y: 0, z: -6.4}
+  - positionKey: "P-9:8"
+    position: {x: -7.2000003, y: 0, z: 6.4}
+  - positionKey: "P-9:-9"
+    position: {x: -7.2000003, y: 0, z: -7.2000003}
+  - positionKey: "P-9:9"
+    position: {x: -7.2000003, y: 0, z: 7.2000003}
+  - positionKey: "P-9:-10"
+    position: {x: -7.2000003, y: 0, z: -8}
+  - positionKey: "P-9:10"
+    position: {x: -7.2000003, y: 0, z: 8}
+  - positionKey: "P-9:-11"
+    position: {x: -7.2000003, y: 0, z: -8.8}
+  - positionKey: "P-9:11"
+    position: {x: -7.2000003, y: 0, z: 8.8}
+  - positionKey: "P-9:-12"
+    position: {x: -7.2000003, y: 0, z: -9.6}
+  - positionKey: "P-9:12"
+    position: {x: -7.2000003, y: 0, z: 9.6}
+  - positionKey: "P-9:-13"
+    position: {x: -7.2000003, y: 0, z: -10.400001}
+  - positionKey: "P-9:13"
+    position: {x: -7.2000003, y: 0, z: 10.400001}
+  - positionKey: "P-9:-14"
+    position: {x: -7.2000003, y: 0, z: -11.2}
+  - positionKey: "P-9:14"
+    position: {x: -7.2000003, y: 0, z: 11.2}
+  - positionKey: "P-9:-15"
+    position: {x: -7.2000003, y: 0, z: -12}
+  - positionKey: "P-9:15"
+    position: {x: -7.2000003, y: 0, z: 12}
+  - positionKey: "P9:0"
+    position: {x: 7.2000003, y: 0, z: 0}
+  - positionKey: "P9:-1"
+    position: {x: 7.2000003, y: 0, z: -0.8}
+  - positionKey: "P9:1"
+    position: {x: 7.2000003, y: 0, z: 0.8}
+  - positionKey: "P9:-2"
+    position: {x: 7.2000003, y: 0, z: -1.6}
+  - positionKey: "P9:2"
+    position: {x: 7.2000003, y: 0, z: 1.6}
+  - positionKey: "P9:-3"
+    position: {x: 7.2000003, y: 0, z: -2.4}
+  - positionKey: "P9:3"
+    position: {x: 7.2000003, y: 0, z: 2.4}
+  - positionKey: "P9:-4"
+    position: {x: 7.2000003, y: 0, z: -3.2}
+  - positionKey: "P9:4"
+    position: {x: 7.2000003, y: 0, z: 3.2}
+  - positionKey: "P9:-5"
+    position: {x: 7.2000003, y: 0, z: -4}
+  - positionKey: "P9:5"
+    position: {x: 7.2000003, y: 0, z: 4}
+  - positionKey: "P9:-6"
+    position: {x: 7.2000003, y: 0, z: -4.8}
+  - positionKey: "P9:6"
+    position: {x: 7.2000003, y: 0, z: 4.8}
+  - positionKey: "P9:-7"
+    position: {x: 7.2000003, y: 0, z: -5.6}
+  - positionKey: "P9:7"
+    position: {x: 7.2000003, y: 0, z: 5.6}
+  - positionKey: "P9:-8"
+    position: {x: 7.2000003, y: 0, z: -6.4}
+  - positionKey: "P9:8"
+    position: {x: 7.2000003, y: 0, z: 6.4}
+  - positionKey: "P9:-9"
+    position: {x: 7.2000003, y: 0, z: -7.2000003}
+  - positionKey: "P9:9"
+    position: {x: 7.2000003, y: 0, z: 7.2000003}
+  - positionKey: "P9:-10"
+    position: {x: 7.2000003, y: 0, z: -8}
+  - positionKey: "P9:10"
+    position: {x: 7.2000003, y: 0, z: 8}
+  - positionKey: "P9:-11"
+    position: {x: 7.2000003, y: 0, z: -8.8}
+  - positionKey: "P9:11"
+    position: {x: 7.2000003, y: 0, z: 8.8}
+  - positionKey: "P9:-12"
+    position: {x: 7.2000003, y: 0, z: -9.6}
+  - positionKey: "P9:12"
+    position: {x: 7.2000003, y: 0, z: 9.6}
+  - positionKey: "P9:-13"
+    position: {x: 7.2000003, y: 0, z: -10.400001}
+  - positionKey: "P9:13"
+    position: {x: 7.2000003, y: 0, z: 10.400001}
+  - positionKey: "P9:-14"
+    position: {x: 7.2000003, y: 0, z: -11.2}
+  - positionKey: "P9:14"
+    position: {x: 7.2000003, y: 0, z: 11.2}
+  - positionKey: "P9:-15"
+    position: {x: 7.2000003, y: 0, z: -12}
+  - positionKey: "P9:15"
+    position: {x: 7.2000003, y: 0, z: 12}
+  - positionKey: "P-10:0"
+    position: {x: -8, y: 0, z: 0}
+  - positionKey: "P-10:-1"
+    position: {x: -8, y: 0, z: -0.8}
+  - positionKey: "P-10:1"
+    position: {x: -8, y: 0, z: 0.8}
+  - positionKey: "P-10:-2"
+    position: {x: -8, y: 0, z: -1.6}
+  - positionKey: "P-10:2"
+    position: {x: -8, y: 0, z: 1.6}
+  - positionKey: "P-10:-3"
+    position: {x: -8, y: 0, z: -2.4}
+  - positionKey: "P-10:3"
+    position: {x: -8, y: 0, z: 2.4}
+  - positionKey: "P-10:-4"
+    position: {x: -8, y: 0, z: -3.2}
+  - positionKey: "P-10:4"
+    position: {x: -8, y: 0, z: 3.2}
+  - positionKey: "P-10:-5"
+    position: {x: -8, y: 0, z: -4}
+  - positionKey: "P-10:5"
+    position: {x: -8, y: 0, z: 4}
+  - positionKey: "P-10:-6"
+    position: {x: -8, y: 0, z: -4.8}
+  - positionKey: "P-10:6"
+    position: {x: -8, y: 0, z: 4.8}
+  - positionKey: "P-10:-7"
+    position: {x: -8, y: 0, z: -5.6}
+  - positionKey: "P-10:7"
+    position: {x: -8, y: 0, z: 5.6}
+  - positionKey: "P-10:-8"
+    position: {x: -8, y: 0, z: -6.4}
+  - positionKey: "P-10:8"
+    position: {x: -8, y: 0, z: 6.4}
+  - positionKey: "P-10:-9"
+    position: {x: -8, y: 0, z: -7.2000003}
+  - positionKey: "P-10:9"
+    position: {x: -8, y: 0, z: 7.2000003}
+  - positionKey: "P-10:-10"
+    position: {x: -8, y: 0, z: -8}
+  - positionKey: "P-10:10"
+    position: {x: -8, y: 0, z: 8}
+  - positionKey: "P-10:-11"
+    position: {x: -8, y: 0, z: -8.8}
+  - positionKey: "P-10:11"
+    position: {x: -8, y: 0, z: 8.8}
+  - positionKey: "P-10:-12"
+    position: {x: -8, y: 0, z: -9.6}
+  - positionKey: "P-10:12"
+    position: {x: -8, y: 0, z: 9.6}
+  - positionKey: "P-10:-13"
+    position: {x: -8, y: 0, z: -10.400001}
+  - positionKey: "P-10:13"
+    position: {x: -8, y: 0, z: 10.400001}
+  - positionKey: "P-10:-14"
+    position: {x: -8, y: 0, z: -11.2}
+  - positionKey: "P-10:14"
+    position: {x: -8, y: 0, z: 11.2}
+  - positionKey: "P-10:-15"
+    position: {x: -8, y: 0, z: -12}
+  - positionKey: "P-10:15"
+    position: {x: -8, y: 0, z: 12}
+  - positionKey: "P10:0"
+    position: {x: 8, y: 0, z: 0}
+  - positionKey: "P10:-1"
+    position: {x: 8, y: 0, z: -0.8}
+  - positionKey: "P10:1"
+    position: {x: 8, y: 0, z: 0.8}
+  - positionKey: "P10:-2"
+    position: {x: 8, y: 0, z: -1.6}
+  - positionKey: "P10:2"
+    position: {x: 8, y: 0, z: 1.6}
+  - positionKey: "P10:-3"
+    position: {x: 8, y: 0, z: -2.4}
+  - positionKey: "P10:3"
+    position: {x: 8, y: 0, z: 2.4}
+  - positionKey: "P10:-4"
+    position: {x: 8, y: 0, z: -3.2}
+  - positionKey: "P10:4"
+    position: {x: 8, y: 0, z: 3.2}
+  - positionKey: "P10:-5"
+    position: {x: 8, y: 0, z: -4}
+  - positionKey: "P10:5"
+    position: {x: 8, y: 0, z: 4}
+  - positionKey: "P10:-6"
+    position: {x: 8, y: 0, z: -4.8}
+  - positionKey: "P10:6"
+    position: {x: 8, y: 0, z: 4.8}
+  - positionKey: "P10:-7"
+    position: {x: 8, y: 0, z: -5.6}
+  - positionKey: "P10:7"
+    position: {x: 8, y: 0, z: 5.6}
+  - positionKey: "P10:-8"
+    position: {x: 8, y: 0, z: -6.4}
+  - positionKey: "P10:8"
+    position: {x: 8, y: 0, z: 6.4}
+  - positionKey: "P10:-9"
+    position: {x: 8, y: 0, z: -7.2000003}
+  - positionKey: "P10:9"
+    position: {x: 8, y: 0, z: 7.2000003}
+  - positionKey: "P10:-10"
+    position: {x: 8, y: 0, z: -8}
+  - positionKey: "P10:10"
+    position: {x: 8, y: 0, z: 8}
+  - positionKey: "P10:-11"
+    position: {x: 8, y: 0, z: -8.8}
+  - positionKey: "P10:11"
+    position: {x: 8, y: 0, z: 8.8}
+  - positionKey: "P10:-12"
+    position: {x: 8, y: 0, z: -9.6}
+  - positionKey: "P10:12"
+    position: {x: 8, y: 0, z: 9.6}
+  - positionKey: "P10:-13"
+    position: {x: 8, y: 0, z: -10.400001}
+  - positionKey: "P10:13"
+    position: {x: 8, y: 0, z: 10.400001}
+  - positionKey: "P10:-14"
+    position: {x: 8, y: 0, z: -11.2}
+  - positionKey: "P10:14"
+    position: {x: 8, y: 0, z: 11.2}
+  - positionKey: "P10:-15"
+    position: {x: 8, y: 0, z: -12}
+  - positionKey: "P10:15"
+    position: {x: 8, y: 0, z: 12}
+  - positionKey: "P-11:0"
+    position: {x: -8.8, y: 0, z: 0}
+  - positionKey: "P-11:-1"
+    position: {x: -8.8, y: 0, z: -0.8}
+  - positionKey: "P-11:1"
+    position: {x: -8.8, y: 0, z: 0.8}
+  - positionKey: "P-11:-2"
+    position: {x: -8.8, y: 0, z: -1.6}
+  - positionKey: "P-11:2"
+    position: {x: -8.8, y: 0, z: 1.6}
+  - positionKey: "P-11:-3"
+    position: {x: -8.8, y: 0, z: -2.4}
+  - positionKey: "P-11:3"
+    position: {x: -8.8, y: 0, z: 2.4}
+  - positionKey: "P-11:-4"
+    position: {x: -8.8, y: 0, z: -3.2}
+  - positionKey: "P-11:4"
+    position: {x: -8.8, y: 0, z: 3.2}
+  - positionKey: "P-11:-5"
+    position: {x: -8.8, y: 0, z: -4}
+  - positionKey: "P-11:5"
+    position: {x: -8.8, y: 0, z: 4}
+  - positionKey: "P-11:-6"
+    position: {x: -8.8, y: 0, z: -4.8}
+  - positionKey: "P-11:6"
+    position: {x: -8.8, y: 0, z: 4.8}
+  - positionKey: "P-11:-7"
+    position: {x: -8.8, y: 0, z: -5.6}
+  - positionKey: "P-11:7"
+    position: {x: -8.8, y: 0, z: 5.6}
+  - positionKey: "P-11:-8"
+    position: {x: -8.8, y: 0, z: -6.4}
+  - positionKey: "P-11:8"
+    position: {x: -8.8, y: 0, z: 6.4}
+  - positionKey: "P-11:-9"
+    position: {x: -8.8, y: 0, z: -7.2000003}
+  - positionKey: "P-11:9"
+    position: {x: -8.8, y: 0, z: 7.2000003}
+  - positionKey: "P-11:-10"
+    position: {x: -8.8, y: 0, z: -8}
+  - positionKey: "P-11:10"
+    position: {x: -8.8, y: 0, z: 8}
+  - positionKey: "P-11:-11"
+    position: {x: -8.8, y: 0, z: -8.8}
+  - positionKey: "P-11:11"
+    position: {x: -8.8, y: 0, z: 8.8}
+  - positionKey: "P-11:-12"
+    position: {x: -8.8, y: 0, z: -9.6}
+  - positionKey: "P-11:12"
+    position: {x: -8.8, y: 0, z: 9.6}
+  - positionKey: "P-11:-13"
+    position: {x: -8.8, y: 0, z: -10.400001}
+  - positionKey: "P-11:13"
+    position: {x: -8.8, y: 0, z: 10.400001}
+  - positionKey: "P-11:-14"
+    position: {x: -8.8, y: 0, z: -11.2}
+  - positionKey: "P-11:14"
+    position: {x: -8.8, y: 0, z: 11.2}
+  - positionKey: "P-11:-15"
+    position: {x: -8.8, y: 0, z: -12}
+  - positionKey: "P-11:15"
+    position: {x: -8.8, y: 0, z: 12}
+  - positionKey: "P11:0"
+    position: {x: 8.8, y: 0, z: 0}
+  - positionKey: "P11:-1"
+    position: {x: 8.8, y: 0, z: -0.8}
+  - positionKey: "P11:1"
+    position: {x: 8.8, y: 0, z: 0.8}
+  - positionKey: "P11:-2"
+    position: {x: 8.8, y: 0, z: -1.6}
+  - positionKey: "P11:2"
+    position: {x: 8.8, y: 0, z: 1.6}
+  - positionKey: "P11:-3"
+    position: {x: 8.8, y: 0, z: -2.4}
+  - positionKey: "P11:3"
+    position: {x: 8.8, y: 0, z: 2.4}
+  - positionKey: "P11:-4"
+    position: {x: 8.8, y: 0, z: -3.2}
+  - positionKey: "P11:4"
+    position: {x: 8.8, y: 0, z: 3.2}
+  - positionKey: "P11:-5"
+    position: {x: 8.8, y: 0, z: -4}
+  - positionKey: "P11:5"
+    position: {x: 8.8, y: 0, z: 4}
+  - positionKey: "P11:-6"
+    position: {x: 8.8, y: 0, z: -4.8}
+  - positionKey: "P11:6"
+    position: {x: 8.8, y: 0, z: 4.8}
+  - positionKey: "P11:-7"
+    position: {x: 8.8, y: 0, z: -5.6}
+  - positionKey: "P11:7"
+    position: {x: 8.8, y: 0, z: 5.6}
+  - positionKey: "P11:-8"
+    position: {x: 8.8, y: 0, z: -6.4}
+  - positionKey: "P11:8"
+    position: {x: 8.8, y: 0, z: 6.4}
+  - positionKey: "P11:-9"
+    position: {x: 8.8, y: 0, z: -7.2000003}
+  - positionKey: "P11:9"
+    position: {x: 8.8, y: 0, z: 7.2000003}
+  - positionKey: "P11:-10"
+    position: {x: 8.8, y: 0, z: -8}
+  - positionKey: "P11:10"
+    position: {x: 8.8, y: 0, z: 8}
+  - positionKey: "P11:-11"
+    position: {x: 8.8, y: 0, z: -8.8}
+  - positionKey: "P11:11"
+    position: {x: 8.8, y: 0, z: 8.8}
+  - positionKey: "P11:-12"
+    position: {x: 8.8, y: 0, z: -9.6}
+  - positionKey: "P11:12"
+    position: {x: 8.8, y: 0, z: 9.6}
+  - positionKey: "P11:-13"
+    position: {x: 8.8, y: 0, z: -10.400001}
+  - positionKey: "P11:13"
+    position: {x: 8.8, y: 0, z: 10.400001}
+  - positionKey: "P11:-14"
+    position: {x: 8.8, y: 0, z: -11.2}
+  - positionKey: "P11:14"
+    position: {x: 8.8, y: 0, z: 11.2}
+  - positionKey: "P11:-15"
+    position: {x: 8.8, y: 0, z: -12}
+  - positionKey: "P11:15"
+    position: {x: 8.8, y: 0, z: 12}
+  - positionKey: "P-12:0"
+    position: {x: -9.6, y: 0, z: 0}
+  - positionKey: "P-12:-1"
+    position: {x: -9.6, y: 0, z: -0.8}
+  - positionKey: "P-12:1"
+    position: {x: -9.6, y: 0, z: 0.8}
+  - positionKey: "P-12:-2"
+    position: {x: -9.6, y: 0, z: -1.6}
+  - positionKey: "P-12:2"
+    position: {x: -9.6, y: 0, z: 1.6}
+  - positionKey: "P-12:-3"
+    position: {x: -9.6, y: 0, z: -2.4}
+  - positionKey: "P-12:3"
+    position: {x: -9.6, y: 0, z: 2.4}
+  - positionKey: "P-12:-4"
+    position: {x: -9.6, y: 0, z: -3.2}
+  - positionKey: "P-12:4"
+    position: {x: -9.6, y: 0, z: 3.2}
+  - positionKey: "P-12:-5"
+    position: {x: -9.6, y: 0, z: -4}
+  - positionKey: "P-12:5"
+    position: {x: -9.6, y: 0, z: 4}
+  - positionKey: "P-12:-6"
+    position: {x: -9.6, y: 0, z: -4.8}
+  - positionKey: "P-12:6"
+    position: {x: -9.6, y: 0, z: 4.8}
+  - positionKey: "P-12:-7"
+    position: {x: -9.6, y: 0, z: -5.6}
+  - positionKey: "P-12:7"
+    position: {x: -9.6, y: 0, z: 5.6}
+  - positionKey: "P-12:-8"
+    position: {x: -9.6, y: 0, z: -6.4}
+  - positionKey: "P-12:8"
+    position: {x: -9.6, y: 0, z: 6.4}
+  - positionKey: "P-12:-9"
+    position: {x: -9.6, y: 0, z: -7.2000003}
+  - positionKey: "P-12:9"
+    position: {x: -9.6, y: 0, z: 7.2000003}
+  - positionKey: "P-12:-10"
+    position: {x: -9.6, y: 0, z: -8}
+  - positionKey: "P-12:10"
+    position: {x: -9.6, y: 0, z: 8}
+  - positionKey: "P-12:-11"
+    position: {x: -9.6, y: 0, z: -8.8}
+  - positionKey: "P-12:11"
+    position: {x: -9.6, y: 0, z: 8.8}
+  - positionKey: "P-12:-12"
+    position: {x: -9.6, y: 0, z: -9.6}
+  - positionKey: "P-12:12"
+    position: {x: -9.6, y: 0, z: 9.6}
+  - positionKey: "P-12:-13"
+    position: {x: -9.6, y: 0, z: -10.400001}
+  - positionKey: "P-12:13"
+    position: {x: -9.6, y: 0, z: 10.400001}
+  - positionKey: "P-12:-14"
+    position: {x: -9.6, y: 0, z: -11.2}
+  - positionKey: "P-12:14"
+    position: {x: -9.6, y: 0, z: 11.2}
+  - positionKey: "P-12:-15"
+    position: {x: -9.6, y: 0, z: -12}
+  - positionKey: "P-12:15"
+    position: {x: -9.6, y: 0, z: 12}
+  - positionKey: "P12:0"
+    position: {x: 9.6, y: 0, z: 0}
+  - positionKey: "P12:-1"
+    position: {x: 9.6, y: 0, z: -0.8}
+  - positionKey: "P12:1"
+    position: {x: 9.6, y: 0, z: 0.8}
+  - positionKey: "P12:-2"
+    position: {x: 9.6, y: 0, z: -1.6}
+  - positionKey: "P12:2"
+    position: {x: 9.6, y: 0, z: 1.6}
+  - positionKey: "P12:-3"
+    position: {x: 9.6, y: 0, z: -2.4}
+  - positionKey: "P12:3"
+    position: {x: 9.6, y: 0, z: 2.4}
+  - positionKey: "P12:-4"
+    position: {x: 9.6, y: 0, z: -3.2}
+  - positionKey: "P12:4"
+    position: {x: 9.6, y: 0, z: 3.2}
+  - positionKey: "P12:-5"
+    position: {x: 9.6, y: 0, z: -4}
+  - positionKey: "P12:5"
+    position: {x: 9.6, y: 0, z: 4}
+  - positionKey: "P12:-6"
+    position: {x: 9.6, y: 0, z: -4.8}
+  - positionKey: "P12:6"
+    position: {x: 9.6, y: 0, z: 4.8}
+  - positionKey: "P12:-7"
+    position: {x: 9.6, y: 0, z: -5.6}
+  - positionKey: "P12:7"
+    position: {x: 9.6, y: 0, z: 5.6}
+  - positionKey: "P12:-8"
+    position: {x: 9.6, y: 0, z: -6.4}
+  - positionKey: "P12:8"
+    position: {x: 9.6, y: 0, z: 6.4}
+  - positionKey: "P12:-9"
+    position: {x: 9.6, y: 0, z: -7.2000003}
+  - positionKey: "P12:9"
+    position: {x: 9.6, y: 0, z: 7.2000003}
+  - positionKey: "P12:-10"
+    position: {x: 9.6, y: 0, z: -8}
+  - positionKey: "P12:10"
+    position: {x: 9.6, y: 0, z: 8}
+  - positionKey: "P12:-11"
+    position: {x: 9.6, y: 0, z: -8.8}
+  - positionKey: "P12:11"
+    position: {x: 9.6, y: 0, z: 8.8}
+  - positionKey: "P12:-12"
+    position: {x: 9.6, y: 0, z: -9.6}
+  - positionKey: "P12:12"
+    position: {x: 9.6, y: 0, z: 9.6}
+  - positionKey: "P12:-13"
+    position: {x: 9.6, y: 0, z: -10.400001}
+  - positionKey: "P12:13"
+    position: {x: 9.6, y: 0, z: 10.400001}
+  - positionKey: "P12:-14"
+    position: {x: 9.6, y: 0, z: -11.2}
+  - positionKey: "P12:14"
+    position: {x: 9.6, y: 0, z: 11.2}
+  - positionKey: "P12:-15"
+    position: {x: 9.6, y: 0, z: -12}
+  - positionKey: "P12:15"
+    position: {x: 9.6, y: 0, z: 12}
+  - positionKey: "P-13:0"
+    position: {x: -10.400001, y: 0, z: 0}
+  - positionKey: "P-13:-1"
+    position: {x: -10.400001, y: 0, z: -0.8}
+  - positionKey: "P-13:1"
+    position: {x: -10.400001, y: 0, z: 0.8}
+  - positionKey: "P-13:-2"
+    position: {x: -10.400001, y: 0, z: -1.6}
+  - positionKey: "P-13:2"
+    position: {x: -10.400001, y: 0, z: 1.6}
+  - positionKey: "P-13:-3"
+    position: {x: -10.400001, y: 0, z: -2.4}
+  - positionKey: "P-13:3"
+    position: {x: -10.400001, y: 0, z: 2.4}
+  - positionKey: "P-13:-4"
+    position: {x: -10.400001, y: 0, z: -3.2}
+  - positionKey: "P-13:4"
+    position: {x: -10.400001, y: 0, z: 3.2}
+  - positionKey: "P-13:-5"
+    position: {x: -10.400001, y: 0, z: -4}
+  - positionKey: "P-13:5"
+    position: {x: -10.400001, y: 0, z: 4}
+  - positionKey: "P-13:-6"
+    position: {x: -10.400001, y: 0, z: -4.8}
+  - positionKey: "P-13:6"
+    position: {x: -10.400001, y: 0, z: 4.8}
+  - positionKey: "P-13:-7"
+    position: {x: -10.400001, y: 0, z: -5.6}
+  - positionKey: "P-13:7"
+    position: {x: -10.400001, y: 0, z: 5.6}
+  - positionKey: "P-13:-8"
+    position: {x: -10.400001, y: 0, z: -6.4}
+  - positionKey: "P-13:8"
+    position: {x: -10.400001, y: 0, z: 6.4}
+  - positionKey: "P-13:-9"
+    position: {x: -10.400001, y: 0, z: -7.2000003}
+  - positionKey: "P-13:9"
+    position: {x: -10.400001, y: 0, z: 7.2000003}
+  - positionKey: "P-13:-10"
+    position: {x: -10.400001, y: 0, z: -8}
+  - positionKey: "P-13:10"
+    position: {x: -10.400001, y: 0, z: 8}
+  - positionKey: "P-13:-11"
+    position: {x: -10.400001, y: 0, z: -8.8}
+  - positionKey: "P-13:11"
+    position: {x: -10.400001, y: 0, z: 8.8}
+  - positionKey: "P-13:-12"
+    position: {x: -10.400001, y: 0, z: -9.6}
+  - positionKey: "P-13:12"
+    position: {x: -10.400001, y: 0, z: 9.6}
+  - positionKey: "P-13:-13"
+    position: {x: -10.400001, y: 0, z: -10.400001}
+  - positionKey: "P-13:13"
+    position: {x: -10.400001, y: 0, z: 10.400001}
+  - positionKey: "P-13:-14"
+    position: {x: -10.400001, y: 0, z: -11.2}
+  - positionKey: "P-13:14"
+    position: {x: -10.400001, y: 0, z: 11.2}
+  - positionKey: "P-13:-15"
+    position: {x: -10.400001, y: 0, z: -12}
+  - positionKey: "P-13:15"
+    position: {x: -10.400001, y: 0, z: 12}
+  - positionKey: "P13:0"
+    position: {x: 10.400001, y: 0, z: 0}
+  - positionKey: "P13:-1"
+    position: {x: 10.400001, y: 0, z: -0.8}
+  - positionKey: "P13:1"
+    position: {x: 10.400001, y: 0, z: 0.8}
+  - positionKey: "P13:-2"
+    position: {x: 10.400001, y: 0, z: -1.6}
+  - positionKey: "P13:2"
+    position: {x: 10.400001, y: 0, z: 1.6}
+  - positionKey: "P13:-3"
+    position: {x: 10.400001, y: 0, z: -2.4}
+  - positionKey: "P13:3"
+    position: {x: 10.400001, y: 0, z: 2.4}
+  - positionKey: "P13:-4"
+    position: {x: 10.400001, y: 0, z: -3.2}
+  - positionKey: "P13:4"
+    position: {x: 10.400001, y: 0, z: 3.2}
+  - positionKey: "P13:-5"
+    position: {x: 10.400001, y: 0, z: -4}
+  - positionKey: "P13:5"
+    position: {x: 10.400001, y: 0, z: 4}
+  - positionKey: "P13:-6"
+    position: {x: 10.400001, y: 0, z: -4.8}
+  - positionKey: "P13:6"
+    position: {x: 10.400001, y: 0, z: 4.8}
+  - positionKey: "P13:-7"
+    position: {x: 10.400001, y: 0, z: -5.6}
+  - positionKey: "P13:7"
+    position: {x: 10.400001, y: 0, z: 5.6}
+  - positionKey: "P13:-8"
+    position: {x: 10.400001, y: 0, z: -6.4}
+  - positionKey: "P13:8"
+    position: {x: 10.400001, y: 0, z: 6.4}
+  - positionKey: "P13:-9"
+    position: {x: 10.400001, y: 0, z: -7.2000003}
+  - positionKey: "P13:9"
+    position: {x: 10.400001, y: 0, z: 7.2000003}
+  - positionKey: "P13:-10"
+    position: {x: 10.400001, y: 0, z: -8}
+  - positionKey: "P13:10"
+    position: {x: 10.400001, y: 0, z: 8}
+  - positionKey: "P13:-11"
+    position: {x: 10.400001, y: 0, z: -8.8}
+  - positionKey: "P13:11"
+    position: {x: 10.400001, y: 0, z: 8.8}
+  - positionKey: "P13:-12"
+    position: {x: 10.400001, y: 0, z: -9.6}
+  - positionKey: "P13:12"
+    position: {x: 10.400001, y: 0, z: 9.6}
+  - positionKey: "P13:-13"
+    position: {x: 10.400001, y: 0, z: -10.400001}
+  - positionKey: "P13:13"
+    position: {x: 10.400001, y: 0, z: 10.400001}
+  - positionKey: "P13:-14"
+    position: {x: 10.400001, y: 0, z: -11.2}
+  - positionKey: "P13:14"
+    position: {x: 10.400001, y: 0, z: 11.2}
+  - positionKey: "P13:-15"
+    position: {x: 10.400001, y: 0, z: -12}
+  - positionKey: "P13:15"
+    position: {x: 10.400001, y: 0, z: 12}
+  - positionKey: "P-14:0"
+    position: {x: -11.2, y: 0, z: 0}
+  - positionKey: "P-14:-1"
+    position: {x: -11.2, y: 0, z: -0.8}
+  - positionKey: "P-14:1"
+    position: {x: -11.2, y: 0, z: 0.8}
+  - positionKey: "P-14:-2"
+    position: {x: -11.2, y: 0, z: -1.6}
+  - positionKey: "P-14:2"
+    position: {x: -11.2, y: 0, z: 1.6}
+  - positionKey: "P-14:-3"
+    position: {x: -11.2, y: 0, z: -2.4}
+  - positionKey: "P-14:3"
+    position: {x: -11.2, y: 0, z: 2.4}
+  - positionKey: "P-14:-4"
+    position: {x: -11.2, y: 0, z: -3.2}
+  - positionKey: "P-14:4"
+    position: {x: -11.2, y: 0, z: 3.2}
+  - positionKey: "P-14:-5"
+    position: {x: -11.2, y: 0, z: -4}
+  - positionKey: "P-14:5"
+    position: {x: -11.2, y: 0, z: 4}
+  - positionKey: "P-14:-6"
+    position: {x: -11.2, y: 0, z: -4.8}
+  - positionKey: "P-14:6"
+    position: {x: -11.2, y: 0, z: 4.8}
+  - positionKey: "P-14:-7"
+    position: {x: -11.2, y: 0, z: -5.6}
+  - positionKey: "P-14:7"
+    position: {x: -11.2, y: 0, z: 5.6}
+  - positionKey: "P-14:-8"
+    position: {x: -11.2, y: 0, z: -6.4}
+  - positionKey: "P-14:8"
+    position: {x: -11.2, y: 0, z: 6.4}
+  - positionKey: "P-14:-9"
+    position: {x: -11.2, y: 0, z: -7.2000003}
+  - positionKey: "P-14:9"
+    position: {x: -11.2, y: 0, z: 7.2000003}
+  - positionKey: "P-14:-10"
+    position: {x: -11.2, y: 0, z: -8}
+  - positionKey: "P-14:10"
+    position: {x: -11.2, y: 0, z: 8}
+  - positionKey: "P-14:-11"
+    position: {x: -11.2, y: 0, z: -8.8}
+  - positionKey: "P-14:11"
+    position: {x: -11.2, y: 0, z: 8.8}
+  - positionKey: "P-14:-12"
+    position: {x: -11.2, y: 0, z: -9.6}
+  - positionKey: "P-14:12"
+    position: {x: -11.2, y: 0, z: 9.6}
+  - positionKey: "P-14:-13"
+    position: {x: -11.2, y: 0, z: -10.400001}
+  - positionKey: "P-14:13"
+    position: {x: -11.2, y: 0, z: 10.400001}
+  - positionKey: "P-14:-14"
+    position: {x: -11.2, y: 0, z: -11.2}
+  - positionKey: "P-14:14"
+    position: {x: -11.2, y: 0, z: 11.2}
+  - positionKey: "P-14:-15"
+    position: {x: -11.2, y: 0, z: -12}
+  - positionKey: "P-14:15"
+    position: {x: -11.2, y: 0, z: 12}
+  - positionKey: "P14:0"
+    position: {x: 11.2, y: 0, z: 0}
+  - positionKey: "P14:-1"
+    position: {x: 11.2, y: 0, z: -0.8}
+  - positionKey: "P14:1"
+    position: {x: 11.2, y: 0, z: 0.8}
+  - positionKey: "P14:-2"
+    position: {x: 11.2, y: 0, z: -1.6}
+  - positionKey: "P14:2"
+    position: {x: 11.2, y: 0, z: 1.6}
+  - positionKey: "P14:-3"
+    position: {x: 11.2, y: 0, z: -2.4}
+  - positionKey: "P14:3"
+    position: {x: 11.2, y: 0, z: 2.4}
+  - positionKey: "P14:-4"
+    position: {x: 11.2, y: 0, z: -3.2}
+  - positionKey: "P14:4"
+    position: {x: 11.2, y: 0, z: 3.2}
+  - positionKey: "P14:-5"
+    position: {x: 11.2, y: 0, z: -4}
+  - positionKey: "P14:5"
+    position: {x: 11.2, y: 0, z: 4}
+  - positionKey: "P14:-6"
+    position: {x: 11.2, y: 0, z: -4.8}
+  - positionKey: "P14:6"
+    position: {x: 11.2, y: 0, z: 4.8}
+  - positionKey: "P14:-7"
+    position: {x: 11.2, y: 0, z: -5.6}
+  - positionKey: "P14:7"
+    position: {x: 11.2, y: 0, z: 5.6}
+  - positionKey: "P14:-8"
+    position: {x: 11.2, y: 0, z: -6.4}
+  - positionKey: "P14:8"
+    position: {x: 11.2, y: 0, z: 6.4}
+  - positionKey: "P14:-9"
+    position: {x: 11.2, y: 0, z: -7.2000003}
+  - positionKey: "P14:9"
+    position: {x: 11.2, y: 0, z: 7.2000003}
+  - positionKey: "P14:-10"
+    position: {x: 11.2, y: 0, z: -8}
+  - positionKey: "P14:10"
+    position: {x: 11.2, y: 0, z: 8}
+  - positionKey: "P14:-11"
+    position: {x: 11.2, y: 0, z: -8.8}
+  - positionKey: "P14:11"
+    position: {x: 11.2, y: 0, z: 8.8}
+  - positionKey: "P14:-12"
+    position: {x: 11.2, y: 0, z: -9.6}
+  - positionKey: "P14:12"
+    position: {x: 11.2, y: 0, z: 9.6}
+  - positionKey: "P14:-13"
+    position: {x: 11.2, y: 0, z: -10.400001}
+  - positionKey: "P14:13"
+    position: {x: 11.2, y: 0, z: 10.400001}
+  - positionKey: "P14:-14"
+    position: {x: 11.2, y: 0, z: -11.2}
+  - positionKey: "P14:14"
+    position: {x: 11.2, y: 0, z: 11.2}
+  - positionKey: "P14:-15"
+    position: {x: 11.2, y: 0, z: -12}
+  - positionKey: "P14:15"
+    position: {x: 11.2, y: 0, z: 12}
+  - positionKey: "P-15:0"
+    position: {x: -12, y: 0, z: 0}
+  - positionKey: "P-15:-1"
+    position: {x: -12, y: 0, z: -0.8}
+  - positionKey: "P-15:1"
+    position: {x: -12, y: 0, z: 0.8}
+  - positionKey: "P-15:-2"
+    position: {x: -12, y: 0, z: -1.6}
+  - positionKey: "P-15:2"
+    position: {x: -12, y: 0, z: 1.6}
+  - positionKey: "P-15:-3"
+    position: {x: -12, y: 0, z: -2.4}
+  - positionKey: "P-15:3"
+    position: {x: -12, y: 0, z: 2.4}
+  - positionKey: "P-15:-4"
+    position: {x: -12, y: 0, z: -3.2}
+  - positionKey: "P-15:4"
+    position: {x: -12, y: 0, z: 3.2}
+  - positionKey: "P-15:-5"
+    position: {x: -12, y: 0, z: -4}
+  - positionKey: "P-15:5"
+    position: {x: -12, y: 0, z: 4}
+  - positionKey: "P-15:-6"
+    position: {x: -12, y: 0, z: -4.8}
+  - positionKey: "P-15:6"
+    position: {x: -12, y: 0, z: 4.8}
+  - positionKey: "P-15:-7"
+    position: {x: -12, y: 0, z: -5.6}
+  - positionKey: "P-15:7"
+    position: {x: -12, y: 0, z: 5.6}
+  - positionKey: "P-15:-8"
+    position: {x: -12, y: 0, z: -6.4}
+  - positionKey: "P-15:8"
+    position: {x: -12, y: 0, z: 6.4}
+  - positionKey: "P-15:-9"
+    position: {x: -12, y: 0, z: -7.2000003}
+  - positionKey: "P-15:9"
+    position: {x: -12, y: 0, z: 7.2000003}
+  - positionKey: "P-15:-10"
+    position: {x: -12, y: 0, z: -8}
+  - positionKey: "P-15:10"
+    position: {x: -12, y: 0, z: 8}
+  - positionKey: "P-15:-11"
+    position: {x: -12, y: 0, z: -8.8}
+  - positionKey: "P-15:11"
+    position: {x: -12, y: 0, z: 8.8}
+  - positionKey: "P-15:-12"
+    position: {x: -12, y: 0, z: -9.6}
+  - positionKey: "P-15:12"
+    position: {x: -12, y: 0, z: 9.6}
+  - positionKey: "P-15:-13"
+    position: {x: -12, y: 0, z: -10.400001}
+  - positionKey: "P-15:13"
+    position: {x: -12, y: 0, z: 10.400001}
+  - positionKey: "P-15:-14"
+    position: {x: -12, y: 0, z: -11.2}
+  - positionKey: "P-15:14"
+    position: {x: -12, y: 0, z: 11.2}
+  - positionKey: "P-15:-15"
+    position: {x: -12, y: 0, z: -12}
+  - positionKey: "P-15:15"
+    position: {x: -12, y: 0, z: 12}
+  - positionKey: "P15:0"
+    position: {x: 12, y: 0, z: 0}
+  - positionKey: "P15:-1"
+    position: {x: 12, y: 0, z: -0.8}
+  - positionKey: "P15:1"
+    position: {x: 12, y: 0, z: 0.8}
+  - positionKey: "P15:-2"
+    position: {x: 12, y: 0, z: -1.6}
+  - positionKey: "P15:2"
+    position: {x: 12, y: 0, z: 1.6}
+  - positionKey: "P15:-3"
+    position: {x: 12, y: 0, z: -2.4}
+  - positionKey: "P15:3"
+    position: {x: 12, y: 0, z: 2.4}
+  - positionKey: "P15:-4"
+    position: {x: 12, y: 0, z: -3.2}
+  - positionKey: "P15:4"
+    position: {x: 12, y: 0, z: 3.2}
+  - positionKey: "P15:-5"
+    position: {x: 12, y: 0, z: -4}
+  - positionKey: "P15:5"
+    position: {x: 12, y: 0, z: 4}
+  - positionKey: "P15:-6"
+    position: {x: 12, y: 0, z: -4.8}
+  - positionKey: "P15:6"
+    position: {x: 12, y: 0, z: 4.8}
+  - positionKey: "P15:-7"
+    position: {x: 12, y: 0, z: -5.6}
+  - positionKey: "P15:7"
+    position: {x: 12, y: 0, z: 5.6}
+  - positionKey: "P15:-8"
+    position: {x: 12, y: 0, z: -6.4}
+  - positionKey: "P15:8"
+    position: {x: 12, y: 0, z: 6.4}
+  - positionKey: "P15:-9"
+    position: {x: 12, y: 0, z: -7.2000003}
+  - positionKey: "P15:9"
+    position: {x: 12, y: 0, z: 7.2000003}
+  - positionKey: "P15:-10"
+    position: {x: 12, y: 0, z: -8}
+  - positionKey: "P15:10"
+    position: {x: 12, y: 0, z: 8}
+  - positionKey: "P15:-11"
+    position: {x: 12, y: 0, z: -8.8}
+  - positionKey: "P15:11"
+    position: {x: 12, y: 0, z: 8.8}
+  - positionKey: "P15:-12"
+    position: {x: 12, y: 0, z: -9.6}
+  - positionKey: "P15:12"
+    position: {x: 12, y: 0, z: 9.6}
+  - positionKey: "P15:-13"
+    position: {x: 12, y: 0, z: -10.400001}
+  - positionKey: "P15:13"
+    position: {x: 12, y: 0, z: 10.400001}
+  - positionKey: "P15:-14"
+    position: {x: 12, y: 0, z: -11.2}
+  - positionKey: "P15:14"
+    position: {x: 12, y: 0, z: 11.2}
+  - positionKey: "P15:-15"
+    position: {x: 12, y: 0, z: -12}
+  - positionKey: "P15:15"
+    position: {x: 12, y: 0, z: 12}

@@ -1,0 +1,6 @@
+vltex.dll statically links:
+
+- astc-encoder 5.3.0 (decoder only), Copyright Arm Limited, Apache License 2.0
+  https://github.com/ARM-software/astc-encoder
+- bc7enc, Copyright (c) 2020 Richard Geldreich, Jr., MIT License
+  https://github.com/richgel999/bc7enc

@@ -1,0 +1,10 @@
+{
+  "name": "MagicaCloth",
+  "references": [
+    "Unity.Burst",
+    "Unity.Collections",
+    "Unity.Mathematics",
+    "UnityEngine.UI"
+  ],
+  "allowUnsafeCode": true
+}

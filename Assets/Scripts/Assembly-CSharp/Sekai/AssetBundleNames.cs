@@ -1,0 +1,206 @@
+using System;
+using CP;
+
+namespace Sekai
+{
+	public class AssetBundleNames
+	{
+		private static readonly HeadCostume3dAssetbundleType[] specialHeadAssetTypes = new HeadCostume3dAssetbundleType[3]
+		{
+			HeadCostume3dAssetbundleType.head_all,
+			HeadCostume3dAssetbundleType.head_front,
+			HeadCostume3dAssetbundleType.head_back
+		};
+
+		public static string GetSystemVoiceBundleName(string bundleName) => $"sound/system/voice/{bundleName}";
+		public static string GetShaderGroupName(string bundleName) => $"shader/{bundleName}";
+		public static string GetLiveMusicName(string bundleName) => $"music/long/{bundleName}";
+		public static string GetLiveNoteSeAssetPathName(string bundleName) => "live/tap_se/" + bundleName;
+		public static string GetLiveMusicScoreName(string bundleName) => $"music/music_score/{bundleName}";
+		public static string GetMusicVideoDataBundleName(int musicId, bool isCutIn = false)
+			=> string.Format("live_pv/mv_data/{0}", musicId.ToString(isCutIn ? "D6" : "0000"));
+
+		public static string GetLiveTimelinelName(int musicId, string bundleName, bool isConvertNotExistFileToDefaultFile = true)
+		{
+			string text = $"live_pv/timeline/{musicId:0000}/{bundleName}";
+			if (isConvertNotExistFileToDefaultFile && !CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(text))
+			{
+				text = $"live_pv/timeline/0001/{bundleName}";
+			}
+			return text;
+		}
+
+		public static string GetVirtualLiveTimelinelName(int musicId, string bundleName)
+			=> $"live_pv/virtual_live/timeline/{musicId:0000}/{bundleName}";
+
+		public static string GetLiveStageModelName(string bundleName)
+		{
+			string text = $"live_pv/model/stage/{bundleName}";
+			if (CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(text)) return text;
+			return "live_pv/model/stage/0001";
+		}
+
+		public static string GetLiveStageOverrideTextureName(int id, bool isCutIn = false)
+			=> string.Format("live_pv/model/stage_override_texture/{0}", id.ToString(isCutIn ? "D6" : "0000"));
+
+		public static string GetLiveStageDecorationModelName(int id, bool isCutIn = false)
+			=> string.Format("live_pv/model/stage_decoration/{0}", id.ToString(isCutIn ? "D6" : "0000"));
+
+		public static string GetLivePenlightModelName(int id)
+			=> $"live_pv/model/penlight/{id:0000}";
+
+		public static string GetLiveCameraDecorationModelName(int id, bool isCutIn = false)
+			=> string.Format("live_pv/model/camera_decoration/{0}", id.ToString(isCutIn ? "D6" : "D4"));
+
+		private static bool IsSpecialHeadAsset(string bundleName, HeadCostume3dAssetbundleType headType)
+		{
+			if (string.IsNullOrEmpty(bundleName) || (!bundleName.Contains("0000") && !bundleName.Contains("0001")))
+				return false;
+			for (int i = 0; i < specialHeadAssetTypes.Length; i++)
+			{
+				if (specialHeadAssetTypes[i] == headType) return true;
+			}
+			return false;
+		}
+
+		public static string GetLiveCharacterFaceModelName(string bundleName, HeadCostume3dAssetbundleType headCostume3dAssetbundleType = HeadCostume3dAssetbundleType.none)
+		{
+			var abm = CP.SingletonMonoBehaviour<AssetBundleManager>.Instance;
+			string v1 = $"live_pv/model/character/face/{bundleName}";
+			string v2 = v1.Replace("character", "characterv2");
+			if (IsSpecialHeadAsset(bundleName, headCostume3dAssetbundleType))
+			{
+				string suffix = "_" + headCostume3dAssetbundleType;
+				v1 += suffix;
+				v2 += suffix;
+			}
+			if (abm.ExistsBundleFile(v2)) return v2;
+			if (abm.ExistsBundleFile(v1)) return v1;
+			v1 = v1.Replace("0000", "0001");
+			v2 = v2.Replace("0000", "0001");
+			if (abm.ExistsBundleFile(v2)) return v2;
+			if (abm.ExistsBundleFile(v1)) return v1;
+			return "live_pv/model/character/face/21/0001";
+		}
+
+		public static string GetLiveCharacterBodyModelName(MasterGameCharacter character, string bundleName)
+		{
+			var abm = CP.SingletonMonoBehaviour<AssetBundleManager>.Instance;
+			string fig = character.figure;
+			if (!string.Equals(character.breastSize, "none", StringComparison.Ordinal))
+			{
+				fig = fig + "_" + character.breastSize;
+			}
+			string v1 = $"live_pv/model/character/body/{bundleName}/{fig}";
+			string v2 = v1.Replace("character", "characterv2");
+			if (abm.ExistsBundleFile(v2)) return v2;
+			if (abm.ExistsBundleFile(v1)) return v1;
+			string fallback = string.Format("live_pv/model/character/body/{0}/{1}", character.IsFigureMan ? "99/0002" : "99/0001", fig);
+			string fallbackV2 = fallback.Replace("character", "characterv2");
+			return abm.ExistsBundleFile(fallbackV2) ? fallbackV2 : fallback;
+		}
+
+		public static string GetLiveCharacterColorTextureName(MasterGameCharacter character, string bodyBundleName, string bundleName)
+		{
+			var abm = CP.SingletonMonoBehaviour<AssetBundleManager>.Instance;
+			string fig = character.figure;
+			if (!string.Equals(character.breastSize, "none", StringComparison.Ordinal))
+			{
+				fig = fig + "_" + character.breastSize;
+			}
+			string v1 = $"live_pv/model/character/color_variation/body/{bodyBundleName}/{fig}/{bundleName}";
+			string v2 = v1.Replace("character", "characterv2");
+			if (abm.ExistsBundleFile(v2)) return v2;
+			if (abm.ExistsBundleFile(v1)) return v1;
+			return string.Empty;
+		}
+
+		public static string GetLiveHeadOptionalModelName(string bundleName)
+		{
+			var abm = CP.SingletonMonoBehaviour<AssetBundleManager>.Instance;
+			string v1 = $"live_pv/model/character/head_optional/{bundleName}";
+			string v2 = v1.Replace("character", "characterv2");
+			if (abm.ExistsBundleFile(v2)) return v2;
+			if (abm.ExistsBundleFile(v1)) return v1;
+			return string.Empty;
+		}
+
+		public static string GetLiveHeadOptionalColorTextureName(string optionalBundleName, string bundleName)
+		{
+			var abm = CP.SingletonMonoBehaviour<AssetBundleManager>.Instance;
+			string v1 = $"live_pv/model/character/color_variation/head_optional/{optionalBundleName}/{bundleName}";
+			string v2 = v1.Replace("character", "characterv2");
+			if (abm.ExistsBundleFile(v2)) return v2;
+			if (abm.ExistsBundleFile(v1)) return v1;
+			return string.Empty;
+		}
+
+		public static string GetLiveCharacterWaterEyePresetTableName()
+		{
+			const string p = "live_pv/model/character_settings/water_eye_preset";
+			return CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(p) ? p : string.Empty;
+		}
+
+		public static string GetLiveMeshFlareParaTexDataFolderPath(int mvId)
+		{
+			string p = $"live_pv/model/mesh_flare_para/textures/{mvId:0000}";
+			return CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(p) ? p : string.Empty;
+		}
+
+		public static string GetLiveMeshFlareParaControllerFolderPath()
+		{
+			const string p = "live_pv/model/mesh_flare_para/common";
+			return CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(p) ? p : string.Empty;
+		}
+
+		public static string GetLiveSekaiLensFlareMegaPresetsPath()
+		{
+			const string p = "live_pv/model/sekai_lens_flare/presets/mega_presets/mega_atlas";
+			return CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(p) ? p : string.Empty;
+		}
+
+		public static string GetLiveHeightFogPath(int id, bool isCutIn = false)
+		{
+			string p = string.Format("live_pv/model/height_fog/{0}", id.ToString(isCutIn ? "D6" : "D4"));
+			return CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(p) ? p : string.Empty;
+		}
+
+		public static string GetLiveMusicItemModelName(string bundleName)
+		{
+			string p = $"live_pv/model/music_item/{bundleName}";
+			return CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ExistsBundleFile(p) ? p : string.Empty;
+		}
+
+		public static string GetStreamingLiveMusicItemModelNameRaw(string bundleName)
+			=> $"streaming_live/model/music_item/{bundleName}";
+
+		public static string GetVirtualLiveMcExtensionBundleName(string bundleName) => "virtual_live/mc_extension/" + bundleName;
+		public static string GetVirtualLiveAddonSettingsBundleName(int musicId, string bundleName) => $"virtual_live/virtual_live_addon_settings/{musicId:0000}/{bundleName}";
+		public static string GetVirtualLiveMusicExtensionModelBundleName(string bundleName) => $"virtual_live/live/music_extension_model/{bundleName}";
+		public static string GetVirtualLiveAvatarBundleName(string bundleName) => "virtual_live/avatar/model/" + bundleName;
+		public static string GetVirtualLiveAvatarMotionBundleName() => "virtual_live/avatar/motion";
+		public static string GetVirtualLiveItemBundleName(string bundleName) => "virtual_live/item/" + bundleName;
+		public static string GetVirtualLivePerformerMotionBundleName(string bundleName) => "virtual_live/performer/motion/" + bundleName;
+		public static string GetVirtualLivePerformanceDataBundleName(string bundleName) => "virtual_live/live/performance_data/" + bundleName;
+		public static string GetVirtualLiveStageSettingsBundleName(string bundleName) => "virtual_live/stage_settings/" + bundleName;
+		public static string GetVirtualLivePerformerFacialBundleName(string bundleName) => "virtual_live/performer/facial/" + bundleName;
+		public static string GetVirtualLivePerformerFacialAnimationName(string bundleName) => "virtual_live/performer/facial/" + bundleName + "/" + bundleName;
+		public static string GetVirtualLivePerformerSeBundleName(string bundleName) => "virtual_live/mc/se/" + bundleName;
+		public static string GetVirtualLivePerformerVoiceBundleName(string bundleName) => "virtual_live/mc/voice/" + bundleName;
+		public static string GetVirtualLivePerformerScenarioBundleName(string bundleName) => "virtual_live/mc/scenario/" + bundleName;
+		public static string GetVirtualLivePerformerTimelineBundleName(string bundleName) => "virtual_live/mc/timeline/" + bundleName;
+		public static string GetVirtualLivePerformerBGMBundleName(string bundleName) => "virtual_live/mc/bgm/" + bundleName;
+		public static string GetVirtualLivePerformerEffectBundleName(string bundleName) => "virtual_live/effect/" + bundleName;
+		public static string GetModel3DCommonMotionBundleName(string bundleName) => "model3d/motion/common/" + bundleName;
+		public static string GetVirtualLiveEffectBundleName(string bundleName) => "virtual_live/live/effect/" + bundleName;
+		public static string GetVirtualLiveStageAnimationBundleName(string bundleName) => "virtual_live/live/stage_animation/" + bundleName;
+		public static string GetVirtualLiveExtensionModelBundleName(string bundleName) => "virtual_live/live/stage_performance/" + bundleName;
+		public static string GetVirtualLiveExtensionModelAnimationBundleName(string bundleName) => "virtual_live/live/stage_performance_animation/" + bundleName;
+		public static string GetStageObjectBundleName(string bundleName) => "model3d/model/stage_object/" + bundleName;
+		public static string GetVirtualLiveSEBundleName(string bundleName) => "virtual_live/sound/se/" + bundleName;
+		public static string GetVirtualLiveAvatarMapName(string bundleName) => $"virtual_live/avatar_map/{bundleName}";
+		public static string GetVirtualLiveNavMeshName(string bundleName) => $"virtual_live/nav_mesh/{bundleName}";
+		public static string GetWaterCausticsProjectorBundleName() => "live_pv/model/water_caustics";
+		public static string GetUIPartsCharacterIconAssetBundleName(string assetBundleName) => "character_icon/" + assetBundleName;
+	}
+}
