@@ -6,7 +6,8 @@ namespace Sekai.VLPlayer
 	/// <summary>
 	/// The single playback clock. It also owns Unity's engine time (timeScale / captureDeltaTime), so
 	/// everything that runs on Time.deltaTime (tweens, UniTask delays, performer motion, wind, cloth)
-	/// pauses, slows down and steps together with the timelines.
+	/// pauses, slows down and steps together with the timelines. DOTween's timeScale-independent tweens
+	/// are switched to game time too while the clock owns it.
 	/// </summary>
 	public class VLClock
 	{
@@ -68,6 +69,8 @@ namespace Sekai.VLPlayer
 			Time.maximumDeltaTime = 0.1f;
 			QualitySettings.vSyncCount = 0;
 			Application.targetFrameRate = SimulationFps;
+			// The MC ends walks and turns with DOVirtual.DelayedCall, which ignores timeScale by default.
+			global::DG.Tweening.Core.DOTweenComponent.IndependentUpdateFollowsGameTime = true;
 			ApplyEngineTime();
 		}
 
@@ -75,6 +78,7 @@ namespace Sekai.VLPlayer
 		{
 			Time.captureDeltaTime = 0f;
 			Time.timeScale = 1f;
+			global::DG.Tweening.Core.DOTweenComponent.IndependentUpdateFollowsGameTime = false;
 			if (savedMaximumDeltaTime >= 0f)
 			{
 				Time.maximumDeltaTime = savedMaximumDeltaTime;

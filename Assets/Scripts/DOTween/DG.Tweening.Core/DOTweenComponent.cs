@@ -16,6 +16,15 @@ namespace DG.Tweening.Core
 
 		private bool _duplicateToDestroy;
 
+		/// <summary>
+		/// ReSekai VL replay: the replay clock drives Time.timeScale and Time.captureDeltaTime (pause, speed,
+		/// fixed-step video rendering), so "time-scale independent" tweens follow game time too. The game uses
+		/// them through DOVirtual.DelayedCall (ignoreTimeScale defaults to true) to end MC walks and turns; on
+		/// wall-clock time those fire early while a video renders slower than real time, during pause and at
+		/// low speed, and the performer slides to its mark in the standing pose.
+		/// </summary>
+		public static bool IndependentUpdateFollowsGameTime;
+
 		private void Awake()
 		{
 			inspectorUpdater = 0;
@@ -42,7 +51,7 @@ namespace DG.Tweening.Core
 			{
 				float num = ((!global::DG.Tweening.DOTween.useSmoothDeltaTime) ? global::UnityEngine.Time.deltaTime : global::UnityEngine.Time.smoothDeltaTime);
 				global::System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(global::DG.Tweening.DOTween).TypeHandle);
-				float unscaledDeltaTime = _unscaledDeltaTime;
+				float unscaledDeltaTime = IndependentUpdateFollowsGameTime ? num : _unscaledDeltaTime;
 				float timeScale = global::DG.Tweening.DOTween.timeScale;
 				TweenManager.Update(global::DG.Tweening.UpdateType.Normal, num * timeScale, timeScale * unscaledDeltaTime);
 			}
@@ -71,7 +80,7 @@ namespace DG.Tweening.Core
 			{
 				float num = ((!global::DG.Tweening.DOTween.useSmoothDeltaTime) ? global::UnityEngine.Time.deltaTime : global::UnityEngine.Time.smoothDeltaTime);
 				global::System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(typeof(global::DG.Tweening.DOTween).TypeHandle);
-				float unscaledDeltaTime = _unscaledDeltaTime;
+				float unscaledDeltaTime = IndependentUpdateFollowsGameTime ? num : _unscaledDeltaTime;
 				float timeScale = global::DG.Tweening.DOTween.timeScale;
 				TweenManager.Update(global::DG.Tweening.UpdateType.Late, num * timeScale, timeScale * unscaledDeltaTime);
 			}
@@ -87,7 +96,7 @@ namespace DG.Tweening.Core
 				float num2 = ((!useSmoothDeltaTime) ? global::UnityEngine.Time.deltaTime : global::UnityEngine.Time.smoothDeltaTime);
 				float timeScale2 = global::UnityEngine.Time.timeScale;
 				float timeScale3 = global::DG.Tweening.DOTween.timeScale;
-				TweenManager.Update(global::DG.Tweening.UpdateType.Fixed, num * timeScale, num2 / timeScale2 * timeScale3);
+				TweenManager.Update(global::DG.Tweening.UpdateType.Fixed, num * timeScale, (IndependentUpdateFollowsGameTime ? num2 : num2 / timeScale2) * timeScale3);
 			}
 		}
 
