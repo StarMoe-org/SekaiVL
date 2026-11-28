@@ -267,7 +267,7 @@ namespace Sekai.VLPlayer
 			float buttonWidth = isBusy ? 84f : 0f;
 			GUI.Label(new Rect(rect.x, rect.y, rect.width - buttonWidth, 32f), statusLog, VLGui.SmallLine);
 			if (!isBusy) return;
-			if (GUI.Button(new Rect(rect.xMax - 78f, rect.y - 2f, 78f, 34f), "取消", VLGui.Button)) cts?.Cancel();
+			if (GUI.Button(new Rect(rect.xMax - 78f, rect.y - 2f, 78f, 34f), "取消", VLGui.ButtonStyle)) cts?.Cancel();
 			VLGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width, 4f), new Color(1f, 1f, 1f, 0.12f));
 			VLGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width * Mathf.Clamp01(progress01), 4f), new Color(0.2f, 0.75f, 0.75f, 1f));
 		}
@@ -339,7 +339,7 @@ namespace Sekai.VLPlayer
 			bool enabled = GUI.enabled;
 			GUI.enabled = enabled && !isBusy;
 			float half = (inner.width - 8f) * 0.4f;
-			if (GUI.Button(new Rect(inner.x, inner.yMax - 48f, half, 46f), "只下载", VLGui.Button)) PrepareAndEnterAsync(selected, false).Forget();
+			if (GUI.Button(new Rect(inner.x, inner.yMax - 48f, half, 46f), "只下载", VLGui.ButtonStyle)) PrepareAndEnterAsync(selected, false).Forget();
 			if (GUI.Button(new Rect(inner.x + half + 8f, inner.yMax - 48f, inner.width - half - 8f, 46f), "▶ 进入演出", VLGui.Primary)) PrepareAndEnterAsync(selected, true).Forget();
 			GUI.enabled = enabled;
 		}
@@ -396,8 +396,8 @@ namespace Sekai.VLPlayer
 		private static void DrawRemoteSettings()
 		{
 			GUILayout.Space(10f);
-			GUILayout.Label("远程控制（MCP）", VLGui.Title);
-			GUILayout.Label("开启后，持有令牌的 AI 助手可以控制本程序：进入演出、截图、摆机位、录制。不用时请关闭。", VLGui.Small);
+			GUILayout.Label("远程控制（AI 助手）", VLGui.Title);
+			GUILayout.Label("开启后，拿到下面这句提示词的 AI 助手（任何能发 HTTP 请求的都行）可以控制本程序：进入演出、截图、摆机位、编辑关键帧、录制。令牌只能操作本程序，不能执行命令。不用时请关闭。", VLGui.Small);
 			bool running = VLRemote.IsRunning;
 			if (VLGui.Toggle(running ? "已开启（点此关闭）" : "开启", running))
 			{
@@ -412,17 +412,14 @@ namespace Sekai.VLPlayer
 			}
 			if (!string.IsNullOrEmpty(VLRemote.LastError)) GUILayout.Label(VLRemote.LastError, VLGui.Label);
 			if (!VLRemote.IsRunning) return;
-			foreach (string url in VLRemote.Urls) GUILayout.Label(url, VLGui.Label);
+			foreach (string url in VLRemote.Urls) GUILayout.Label(url + "/help", VLGui.Label);
 			GUILayout.Label("令牌  " + VLRemote.Token, VLGui.Label);
+			GUILayout.Label("给 AI 的提示词：" + VLRemote.AgentPrompt(), VLGui.Small);
 			GUILayout.BeginHorizontal();
-			if (VLGui.Btn("复制连接命令"))
-			{
-				string url = VLRemote.Urls[VLRemote.Urls.Count - 1];
-				GUIUtility.systemCopyBuffer = $"claude mcp add --transport http resekai-vl {url} --header \"Authorization: Bearer {VLRemote.Token}\"";
-			}
+			if (VLGui.Btn("复制给 AI 的提示词")) GUIUtility.systemCopyBuffer = VLRemote.AgentPrompt();
 			if (VLGui.Btn("换令牌")) VLRemote.NewToken();
 			GUILayout.EndHorizontal();
-			GUILayout.Label("请求头：Authorization: Bearer <令牌>。手机用 USB 时先 adb forward tcp:8765 tcp:8765。", VLGui.Small);
+			GUILayout.Label($"把提示词粘贴给 AI，后面接上你要它做的事。手机用 USB 时先 adb forward tcp:{VLRemote.Port} tcp:{VLRemote.Port}。", VLGui.Small);
 		}
 
 		private void SourceButton(string text, string url)
@@ -456,7 +453,7 @@ namespace Sekai.VLPlayer
 			GUI.Box(box, GUIContent.none, VLGui.Panel);
 			GUI.Label(new Rect(box.x + 16f, box.y + 12f, w - 32f, 70f), text, VLGui.Center);
 			float bw = (w - 48f) / 2f;
-			if (GUI.Button(new Rect(box.x + 16f, box.yMax - 56f, bw, 42f), "取消", VLGui.Button)) no();
+			if (GUI.Button(new Rect(box.x + 16f, box.yMax - 56f, bw, 42f), "取消", VLGui.ButtonStyle)) no();
 			if (GUI.Button(new Rect(box.x + 32f + bw, box.yMax - 56f, bw, 42f), "确定", VLGui.Primary)) yes();
 		}
 	}

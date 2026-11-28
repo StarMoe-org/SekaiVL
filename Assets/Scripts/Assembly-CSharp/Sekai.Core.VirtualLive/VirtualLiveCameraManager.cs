@@ -70,16 +70,40 @@ namespace Sekai.Core.VirtualLive
 			SwitchCameraType(defaultCameraType);
 		}
 
+		private int msaaSamples = 1;
+
+		/// <summary>ReSekai VL: MSAA samples of the render target (1 = off). Recreates the target when it changes.</summary>
+		public void SetRenderFormat(int msaa)
+		{
+			msaa = msaa >= 8 ? 8 : msaa >= 4 ? 4 : msaa >= 2 ? 2 : 1;
+			if (msaa == msaaSamples) return;
+			msaaSamples = msaa;
+			if (vlRenderTexture != null)
+			{
+				int width = vlRenderTexture.width, height = vlRenderTexture.height;
+				vlRenderTexture = RecreateTarget(width, height);
+			}
+		}
+
 		public void SetCustomResolution(int width, int height)
 		{
-			width = Mathf.Clamp(width, 320, 4096);
-			height = Mathf.Clamp(height, 180, 4096);
+			int max = Mathf.Max(4096, SystemInfo.maxTextureSize);
+			width = Mathf.Clamp(width, 320, max);
+			height = Mathf.Clamp(height, 180, max);
 			if (vlRenderTexture != null && vlRenderTexture.width == width && vlRenderTexture.height == height)
 			{
 				return;
 			}
+			vlRenderTexture = RecreateTarget(width, height);
+		}
+
+		private RenderTexture RecreateTarget(int width, int height)
+		{
 			RenderTexture previous = vlRenderTexture;
-			vlRenderTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
+			vlRenderTexture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32)
+			{
+				antiAliasing = msaaSamples
+			};
 			vlRenderTexture.Create();
 			if (postEffect != null)
 			{
@@ -94,6 +118,7 @@ namespace Sekai.Core.VirtualLive
 				previous.Release();
 				Destroy(previous);
 			}
+			return vlRenderTexture;
 		}
 
 		private void SetupRenderTexture(global::Sekai.VLQuality quality)

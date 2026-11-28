@@ -171,7 +171,7 @@ namespace Sekai.Core.VirtualLive
 		public void SetMonitorResolution(int width, int height)
 		{
 			if (SubCamera == null || SubCamera.CurrentCamera == null) return;
-			width = global::UnityEngine.Mathf.Clamp(width, 256, 3840);
+			width = global::UnityEngine.Mathf.Clamp(width, 256, 4096);
 			height = global::UnityEngine.Mathf.Clamp(height, 128, 2160);
 			// Resize both monitor feeds; releasing the main one without recreating it blanks the stage screens.
 			global::UnityEngine.Camera mainMonitorCamera = MainCamera != null ? MainCamera.GetComponentInChildren<global::UnityEngine.Camera>(includeInactive: true) : null;

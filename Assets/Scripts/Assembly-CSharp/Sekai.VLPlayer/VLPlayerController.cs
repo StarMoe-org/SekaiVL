@@ -35,6 +35,8 @@ namespace Sekai.VLPlayer
 		private bool stepPending;
 		private bool released;
 		private Vector2Int requestedResolution;
+		private long pathAppliedMs = long.MinValue;
+		private int pathAppliedRevision = -1;
 
 		public PlayerPhase Phase { get; private set; } = PlayerPhase.Loading;
 		public string LoadingText { get; private set; } = string.Empty;
@@ -187,7 +189,7 @@ namespace Sekai.VLPlayer
 					ReportProblem("关键帧文件损坏，已忽略。", ex);
 				}
 			}
-			ApplyDisplayResolution();
+			ApplyQuality(VLRenderQuality.Preview);
 			PerformanceManager.ForceSeekToGlobalTimeMs(startMs);
 			FrameMessageSpeaker();
 		}
@@ -275,11 +277,25 @@ namespace Sekai.VLPlayer
 			Clock.Nudge(Math.Max(-limit, Math.Min(limit, drift * 0.1)));
 		}
 
+		/// <summary>
+		/// Playing or recording, the path drives the camera every frame. Paused, it places the camera only when the time
+		/// or the keyframes change and leaves it free in between, so a shot can be adjusted and recorded with K (as in MMD).
+		/// </summary>
 		private void ApplyReplayCamera()
 		{
 			bool usePath = ReplayTimeline.PathPlaybackEnabled && ReplayTimeline.Keyframes.Count >= 1;
-			freeCamera.DrivenByReplayPath = usePath;
-			if (usePath && ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx))
+			bool adjustable = Clock.IsPaused && !IsRecorderBusy;
+			freeCamera.DrivenByReplayPath = usePath && !adjustable;
+			if (!usePath)
+			{
+				pathAppliedMs = long.MinValue;
+				return;
+			}
+			long now = Clock.CurrentTimeMs;
+			if (adjustable && now == pathAppliedMs && ReplayTimeline.Revision == pathAppliedRevision) return;
+			pathAppliedMs = now;
+			pathAppliedRevision = ReplayTimeline.Revision;
+			if (ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx))
 			{
 				freeCamera.SetPoseImmediate(pos, rot, fov, roll, lockOnIdx);
 				if (lockOnIdx >= 0)
@@ -287,6 +303,19 @@ namespace Sekai.VLPlayer
 					freeCamera.UpdateLockOnAim();
 					freeCamera.ApplyToCamera();
 				}
+			}
+		}
+
+		/// <summary>The paused camera was moved away from the path and the change is not a keyframe yet.</summary>
+		public bool IsCameraOffPath
+		{
+			get
+			{
+				if (!ReplayTimeline.PathPlaybackEnabled || !Clock.IsPaused || ReplayTimeline.Keyframes.Count == 0) return false;
+				if (!ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx)) return false;
+				if (lockOnIdx != freeCamera.LockOnCharacterIndex) return true;
+				if ((pos - freeCamera.Position).sqrMagnitude > 1e-4f || Mathf.Abs(fov - freeCamera.FieldOfView) > 0.05f || Mathf.Abs(roll - freeCamera.Roll) > 0.05f) return true;
+				return lockOnIdx < 0 && Quaternion.Angle(Quaternion.Euler(rot.eulerAngles.x, rot.eulerAngles.y, roll), freeCamera.CurrentRotation) > 0.1f;
 			}
 		}
 
@@ -411,13 +440,18 @@ namespace Sekai.VLPlayer
 
 		// ------------------------------------------------------------------ camera keyframes
 
-		public void CaptureKeyframe()
+		public VLReplayTimeline.CameraKeyframe CaptureKeyframe() => CaptureKeyframeAt(Clock.CurrentTimeMs);
+
+		/// <summary>The current camera as the keyframe at this time (a new one, or the pose of the one already there).</summary>
+		public VLReplayTimeline.CameraKeyframe CaptureKeyframeAt(long timeMs)
 		{
-			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return;
-			ReplayTimeline.AddOrUpdateKeyframe(Clock.CurrentTimeMs, freeCamera.Position, freeCamera.CurrentRotation,
+			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return null;
+			bool existed = ReplayTimeline.FindAt(timeMs) != null;
+			var kf = ReplayTimeline.AddOrUpdateKeyframe(timeMs, freeCamera.Position, freeCamera.CurrentRotation,
 				freeCamera.FieldOfView, freeCamera.Roll, freeCamera.LockOnCharacterIndex);
 			SaveKeyframes();
-			hud.Toast($"关键帧 {VLClock.FormatTimeMs(Clock.CurrentTimeMs - Clock.StartMs)}（共 {ReplayTimeline.Keyframes.Count} 个）");
+			hud.Toast($"{(existed ? "已更新" : "已添加")}关键帧 {VLClock.FormatTimeMs(timeMs - Clock.StartMs)}（共 {ReplayTimeline.Keyframes.Count} 个）");
+			return kf;
 		}
 
 		public void SaveKeyframes()
@@ -446,13 +480,39 @@ namespace Sekai.VLPlayer
 			}
 		}
 
+		/// <summary>The picture size (before supersampling).</summary>
 		public Vector2Int CurrentOutputSize
+		{
+			get
+			{
+				var rt = VirtualLiveCameraManager != null ? VirtualLiveCameraManager.VLRenderTexture : null;
+				if (rt == null) return Vector2Int.zero;
+				return requestedResolution.x > 0 ? requestedResolution : new Vector2Int(rt.width, rt.height);
+			}
+		}
+
+		/// <summary>The size the stage is actually rendered at.</summary>
+		public Vector2Int RenderSize
 		{
 			get
 			{
 				var rt = VirtualLiveCameraManager != null ? VirtualLiveCameraManager.VLRenderTexture : null;
 				return rt != null ? new Vector2Int(rt.width, rt.height) : Vector2Int.zero;
 			}
+		}
+
+		private VLQualityProfile activeQuality;
+
+		/// <summary>The picture options in use (a copy of the watching or the rendering profile).</summary>
+		public VLQualityProfile ActiveQuality => activeQuality;
+
+		/// <summary>Switch picture options. While a video renders, the recorder sets the output size itself.</summary>
+		public void ApplyQuality(VLQualityProfile quality)
+		{
+			activeQuality = quality.Clone();
+			VLRenderQuality.ApplyGlobal(activeQuality, VirtualLiveCameraManager, stage);
+			requestedResolution = Vector2Int.zero;
+			ApplyDisplayResolution();
 		}
 
 		private void ApplyDisplayResolution()
@@ -470,8 +530,9 @@ namespace Sekai.VLPlayer
 			var wanted = new Vector2Int(width, height);
 			if (wanted == requestedResolution || width < 16 || height < 16) return;
 			requestedResolution = wanted;
-			VirtualLiveCameraManager.SetCustomResolution(width, height);
-			vlFrontView.SetRenderTexture(VirtualLiveCameraManager.VLRenderTexture);
+			float scale = activeQuality != null ? VLRenderQuality.EffectiveScale(activeQuality, width, height) : 1f;
+			VirtualLiveCameraManager.SetCustomResolution(Mathf.RoundToInt(width * scale) & ~1, Mathf.RoundToInt(height * scale) & ~1);
+			vlFrontView.SetRenderTexture(VirtualLiveCameraManager.VLRenderTexture, wanted, activeQuality);
 		}
 
 		// ------------------------------------------------------------------ leaving
@@ -510,6 +571,7 @@ namespace Sekai.VLPlayer
 			Guard(() => Avatar?.OnExit());
 			Guard(() => { if (VirtualLiveCameraManager != null) VirtualLiveCameraManager.Unload(); });
 			Guard(() => vlResource?.Unload());
+			Guard(VLRenderQuality.RestoreGlobal);
 			Guard(() => CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance?.StopBGM(0f));
 			Guard(() => CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance?.StopVoiceAll(requreCallback: false));
 		}

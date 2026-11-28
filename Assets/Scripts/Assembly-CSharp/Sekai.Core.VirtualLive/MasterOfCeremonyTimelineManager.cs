@@ -112,6 +112,12 @@ namespace Sekai.Core.VirtualLive
 				}
 			}
 			SetOffset(time);
+			// Talk clips copy Offset into their behaviours when the graph is built. A graph that already exists
+			// (built by the Pause above or by an earlier entry) would start the line at the wrong position.
+			if (playableDirector.playableGraph.IsValid())
+			{
+				playableDirector.RebuildGraph();
+			}
 			playableDirector.time = time;
 			if (controller.IsExternalClockDriven)
 			{

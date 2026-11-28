@@ -74,8 +74,13 @@ namespace Sekai.Rendering
 			return _rtResolve;
 		}
 
+		// The game calls this every frame while MSAA is on; once is enough for the log (each line carries a stack trace).
+		private static bool msaaWarned;
+
 		public void EnableMSAA(bool enable)
 		{
+			if (msaaWarned) return;
+			msaaWarned = true;
 			global::UnityEngine.Debug.LogWarning(string.Format("MSAAを設定しようとしましたが、{0}ではサポートされていません : enable={1}", "SekaiRenderTargetBufferSystem", enable));
 		}
 	}

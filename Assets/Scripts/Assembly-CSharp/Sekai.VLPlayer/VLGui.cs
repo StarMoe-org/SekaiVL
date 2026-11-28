@@ -3,8 +3,8 @@ using UnityEngine;
 
 namespace Sekai.VLPlayer
 {
-	/// <summary>Shared IMGUI look: physical-size scaling, safe area, CJK font, touch-drag scrolling.</summary>
-	public static class VLGui
+	/// <summary>Shared IMGUI look: physical-size scaling, safe area, CJK font, touch-drag scrolling. The player's drawn controls are in VLGuiKit.cs.</summary>
+	public static partial class VLGui
 	{
 		private const float DesktopReferenceHeight = 720f;
 		private const float MinVirtualHeight = 360f;
@@ -26,7 +26,7 @@ namespace Sekai.VLPlayer
 		public static GUIStyle Small { get; private set; }
 		public static GUIStyle SmallLine { get; private set; }
 		public static GUIStyle Title { get; private set; }
-		public static GUIStyle Button { get; private set; }
+		public static GUIStyle ButtonStyle { get; private set; }
 		public static GUIStyle ButtonOn { get; private set; }
 		public static GUIStyle Primary { get; private set; }
 		public static GUIStyle ListItem { get; private set; }
@@ -73,12 +73,11 @@ namespace Sekai.VLPlayer
 			return new Vector2(screenPoint.x / Scale, (Screen.height - screenPoint.y) / Scale);
 		}
 
+		/// <summary>A flat rectangle; fades with GUI.color like everything else.</summary>
 		public static void Fill(Rect rect, Color color)
 		{
-			Color previous = GUI.color;
-			GUI.color = color;
-			GUI.DrawTexture(rect, White);
-			GUI.color = previous;
+			if (Event.current.type != EventType.Repaint) return;
+			GUI.DrawTexture(rect, White, ScaleMode.StretchToFill, true, 0f, Tint(color), 0f, 0f);
 		}
 
 		private static Texture2D Solid(Color color)
@@ -122,7 +121,7 @@ namespace Sekai.VLPlayer
 			Title = new GUIStyle(Label) { fontSize = 17, fontStyle = FontStyle.Bold };
 			Center = new GUIStyle(Label) { alignment = TextAnchor.MiddleCenter };
 
-			Button = MakeButton(normal, hover, active);
+			ButtonStyle = MakeButton(normal, hover, active);
 			ButtonOn = MakeButton(accent, accentHover, accent);
 			Primary = MakeButton(accent, accentHover, accent);
 			Primary.fontStyle = FontStyle.Bold;
@@ -137,7 +136,7 @@ namespace Sekai.VLPlayer
 			Panel.normal.background = panel;
 
 			skin.label = Label;
-			skin.button = Button;
+			skin.button = ButtonStyle;
 			skin.textField.fontSize = 15;
 			skin.textField.padding = new RectOffset(8, 8, 7, 7);
 			skin.textField.normal.background = skin.textField.hover.background = skin.textField.focused.background = field;
@@ -148,6 +147,7 @@ namespace Sekai.VLPlayer
 			skin.horizontalSliderThumb.fixedWidth = 18f;
 			skin.horizontalSliderThumb.fixedHeight = 20f;
 			skin.verticalScrollbar.fixedWidth = 14f;
+			EnsureKit();
 		}
 
 		private static GUIStyle MakeButton(Texture2D normal, Texture2D hover, Texture2D active)
@@ -173,8 +173,8 @@ namespace Sekai.VLPlayer
 		public static bool Toggle(string text, bool on, float width = 0f, float height = 36f)
 		{
 			return width > 0f
-				? GUILayout.Button(text, on ? ButtonOn : Button, GUILayout.Width(width), GUILayout.Height(height))
-				: GUILayout.Button(text, on ? ButtonOn : Button, GUILayout.Height(height));
+				? GUILayout.Button(text, on ? ButtonOn : ButtonStyle, GUILayout.Width(width), GUILayout.Height(height))
+				: GUILayout.Button(text, on ? ButtonOn : ButtonStyle, GUILayout.Height(height));
 		}
 
 		public static bool Btn(string text, float width = 0f, float height = 36f)

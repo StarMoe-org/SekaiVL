@@ -67,7 +67,7 @@ namespace Sekai.MCTimeline
 				}
 				if ((float)((time - start) / duration) >= 0f && (float)((time - start) / duration) <= 1f && !global::CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance.IsPlayingBGM)
 				{
-					uint num6 = global::CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance.PlayBGM(fadeTime: bGMClip.FadeInTime, cueName: bGMClip.BGMKey);
+					uint num6 = global::CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance.PlayBGM(fadeTime: bGMClip.FadeInTime, cueName: bGMClip.BGMKey, startTime: BgmStartSec(bGMClip.BGMKey, time - start));
 					int? num7 = null;
 					nowPlayingIdx = num;
 				}
@@ -81,6 +81,27 @@ namespace Sekai.MCTimeline
 				num2++;
 			}
 			throw new global::System.NullReferenceException();
+		}
+
+		/// <summary>
+		/// The game always starts MC BGM from its head, which only fits a viewer arriving at the clip start.
+		/// After a jump into the clip the music should be where the clip is. A cue that ran out and is
+		/// started again wraps around, which matches the original restart from the head.
+		/// </summary>
+		private static float BgmStartSec(string cueName, double sinceClipStartSec)
+		{
+			global::Sekai.SoundManager soundManager = global::CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance;
+			if (sinceClipStartSec <= 0.0 || !soundManager.ExistsCueName(cueName))
+			{
+				return 0f;
+			}
+			long lengthMs = soundManager.GetCueLength(cueName);
+			if (lengthMs <= 0L)
+			{
+				// Unknown or endless (looping) cue: keep the original behaviour.
+				return 0f;
+			}
+			return (float)((sinceClipStartSec * 1000.0 % lengthMs) / 1000.0);
 		}
 	}
 }

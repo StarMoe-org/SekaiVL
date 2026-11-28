@@ -92,6 +92,15 @@ namespace Sekai.Rendering
 			volumeProfile.TryGet<global::sekai_rendering.Runtime.Components.ChromaticAberration>(out ChromaticAberration);
 		}
 
+		/// <summary>ReSekai VL: the virtual live profile has no antialiasing component; add one so SMAA can be switched on.</summary>
+		public void EnsureAntialiasing()
+		{
+			if (Antialiasing == null && volumeProfile != null)
+			{
+				Antialiasing = volumeProfile.Add<global::Sekai.Rendering.Components.Antialiasing>(overrides: true);
+			}
+		}
+
 		private void SetupProfile(global::UnityEngine.Rendering.VolumeProfile target, global::UnityEngine.Rendering.VolumeProfile template)
 		{
 			foreach (global::UnityEngine.Rendering.VolumeComponent component in template.components)

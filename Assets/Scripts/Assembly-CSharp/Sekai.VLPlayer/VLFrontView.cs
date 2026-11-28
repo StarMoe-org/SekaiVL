@@ -1,3 +1,4 @@
+using System.Collections;
 using DG.Tweening;
 using Sekai.Core.VirtualLive;
 using UnityEngine;
@@ -68,15 +69,104 @@ namespace Sekai.VLPlayer
 			return go.AddComponent<T>();
 		}
 
+		private RenderTexture source;
+		private RenderTexture display;
+		private VLQualityProfile displayQuality;
+		private Coroutine resolveLoop;
+
+		/// <summary>What is on screen: the render itself, or its shrunk / tone-mapped copy.</summary>
+		public Texture DisplayTexture => display != null ? (Texture)display : source;
+
 		public void SetRenderTexture(RenderTexture rt)
 		{
+			SetRenderTexture(rt, Vector2Int.zero, null);
+		}
+
+		/// <param name="output">Size to show it at; zero or a quality without supersampling shows the render as it is.</param>
+		public void SetRenderTexture(RenderTexture rt, Vector2Int output, VLQualityProfile quality)
+		{
+			source = rt;
+			displayQuality = quality;
+			bool resolve = rt != null && quality != null && output.x > 0 && VLRenderQuality.NeedsResolve(quality) && VLRenderQuality.ResolveMaterial != null;
+			if (resolve)
+			{
+				if (display == null || display.width != output.x || display.height != output.y)
+				{
+					ReleaseDisplay();
+					display = new RenderTexture(output.x, output.y, 0, RenderTextureFormat.ARGB32) { name = "VLDisplay" };
+					display.Create();
+				}
+				StartResolve();
+			}
+			else
+			{
+				StopResolve();
+				ReleaseDisplay();
+			}
 			if (renderDisplay == null) return;
-			renderDisplay.texture = rt;
+			renderDisplay.texture = DisplayTexture;
 			renderDisplay.enabled = rt != null;
 			if (rt != null && rt.height > 0)
 			{
 				aspectFitter.aspectRatio = (float)rt.width / rt.height;
 			}
+		}
+
+		// After the frame like the recorder and screenshots: a blit from inside the pipeline's end-of-render
+		// callback draws nothing on OpenGL, which left the screen black. The picture is one frame late.
+		private void StartResolve()
+		{
+			if (resolveLoop == null && isActiveAndEnabled) resolveLoop = StartCoroutine(ResolveLoop());
+		}
+
+		private void StopResolve()
+		{
+			if (resolveLoop != null) StopCoroutine(resolveLoop);
+			resolveLoop = null;
+		}
+
+		private IEnumerator ResolveLoop()
+		{
+			var endOfFrame = new WaitForEndOfFrame();
+			while (true)
+			{
+				yield return endOfFrame;
+				ResolveDisplay();
+			}
+		}
+
+		private void OnEnable()
+		{
+			if (display != null) StartResolve();
+		}
+
+		private void OnDisable()
+		{
+			// Unity has already stopped the coroutine.
+			resolveLoop = null;
+		}
+
+		private void ResolveDisplay()
+		{
+			if (source == null || display == null) return;
+			Material material = VLRenderQuality.ResolveMaterial;
+			if (material == null) return;
+			// The fade is drawn on top by the overlay, so it is left out here.
+			VLRenderQuality.Configure(material, source, display.width, display.height, Color.clear,
+				displayQuality != null && displayQuality.dither ? 1f / 255f : 0f, false);
+			// Blit leaves the copy as the active target; put the screen back so later end-of-frame readers
+			// (screenshots with the interface) still see the screen.
+			RenderTexture previous = RenderTexture.active;
+			Graphics.Blit(source, display, material, 0);
+			RenderTexture.active = previous;
+		}
+
+		private void ReleaseDisplay()
+		{
+			if (display == null) return;
+			display.Release();
+			Destroy(display);
+			display = null;
 		}
 
 		public override void Fade(Color color, float duration, float offset = 0f)
@@ -110,6 +200,8 @@ namespace Sekai.VLPlayer
 		private void OnDestroy()
 		{
 			fadeTween?.Kill();
+			StopResolve();
+			ReleaseDisplay();
 		}
 	}
 }

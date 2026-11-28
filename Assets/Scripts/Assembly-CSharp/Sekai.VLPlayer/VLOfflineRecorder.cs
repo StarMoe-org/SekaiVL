@@ -66,6 +66,11 @@ namespace Sekai.VLPlayer
 		public int Fps = 60;
 		public OutputMode Mode = OutputMode.Video;
 		public bool IncludeAudio = true;
+		/// <summary>
+		/// Picture and encoder options of the running (or last) render: the rendering profile at start, with MSAA and
+		/// supersampling cut down to what fits at the output size.
+		/// </summary>
+		public VLQualityProfile Quality { get; private set; }
 
 		private VLPlayerController player;
 		private Material captureMaterial;
@@ -78,6 +83,7 @@ namespace Sekai.VLPlayer
 		private readonly Queue<PendingReadback> readbacks = new Queue<PendingReadback>();
 		private readonly Dictionary<MotionController, string> lipSyncKeys = new Dictionary<MotionController, string>();
 		private string tempWavPath;
+		private string runOutputRoot;
 		private bool cancelRequested;
 		private bool useKeyframes = true;
 		private bool playbackStateSaved;
@@ -87,6 +93,11 @@ namespace Sekai.VLPlayer
 		private int simulationStep;
 		private double captureEndSec;
 		private float stageStartTime;
+		/// <summary>(time, frames captured) over the last minute, for the speed shown.</summary>
+		private readonly Queue<KeyValuePair<float, int>> rateSamples = new Queue<KeyValuePair<float, int>>();
+
+		/// <summary>How long a cancelled video may take to finish its file before ffmpeg is stopped.</summary>
+		private const float CancelGraceSec = 10f;
 
 		public RecorderStage CurrentStage { get; private set; } = RecorderStage.Idle;
 		public bool IsBusy => CurrentStage != RecorderStage.Idle;
@@ -102,7 +113,23 @@ namespace Sekai.VLPlayer
 			player = owner;
 		}
 
+		private const string PrefOutputDir = "VL_OUTPUT_DIR";
+
+		/// <summary>Where new recordings go: the folder chosen in the settings (desktop only), else the default.</summary>
 		public static string OutputRoot
+		{
+			get
+			{
+				if (CanChooseOutputRoot)
+				{
+					string chosen = PlayerPrefs.GetString(PrefOutputDir, string.Empty);
+					if (!string.IsNullOrEmpty(chosen)) return chosen;
+				}
+				return DefaultOutputRoot;
+			}
+		}
+
+		public static string DefaultOutputRoot
 		{
 			get
 			{
@@ -112,6 +139,50 @@ namespace Sekai.VLPlayer
 #endif
 				return Path.Combine(Application.persistentDataPath, "vl_renders");
 			}
+		}
+
+		/// <summary>Phones keep the default: the MP4 goes to the gallery and app storage is the only other writable place.</summary>
+		public static bool CanChooseOutputRoot
+		{
+			get
+			{
+#if UNITY_STANDALONE || UNITY_EDITOR
+				return true;
+#else
+				return false;
+#endif
+			}
+		}
+
+		/// <summary>Use a folder for new recordings; empty goes back to the default. Returns why it was refused, or null.</summary>
+		public static string SetOutputRoot(string folder)
+		{
+			if (!CanChooseOutputRoot) return "这个平台不能改保存位置";
+			folder = (folder ?? string.Empty).Trim().Trim('"').Trim();
+			try
+			{
+				if (folder.Length == 0)
+				{
+					PlayerPrefs.DeleteKey(PrefOutputDir);
+				}
+				else
+				{
+					if (!Path.IsPathRooted(folder)) return "请填写完整路径，例如 D:\\Videos";
+					string full = Path.GetFullPath(folder);
+					Directory.CreateDirectory(full);
+					string probe = Path.Combine(full, ".vl_write_test");
+					File.WriteAllText(probe, string.Empty);
+					File.Delete(probe);
+					PlayerPrefs.SetString(PrefOutputDir, full);
+				}
+				PlayerPrefs.Save();
+			}
+			catch (Exception ex)
+			{
+				return "不能使用这个文件夹：" + ex.Message;
+			}
+			freeBytesValidUntil = 0f;
+			return null;
 		}
 
 		public bool CanEncodeVideo => VideoUnavailableReason == null;
@@ -130,6 +201,21 @@ namespace Sekai.VLPlayer
 			}
 		}
 
+		/// <summary>Null when the profile's video encoder can run here.</summary>
+		public static string EncoderUnavailableReason(VLQualityProfile q)
+		{
+#if UNITY_STANDALONE || UNITY_EDITOR
+			if (q.codec == 1 && !VLRenderQuality.CanUseH265) return "这个 ffmpeg 没有 libx265，不能输出 H.265";
+			if (q.codec == 2)
+			{
+				bool? gpu = VLRenderQuality.CanUseGpuEncoder;
+				if (gpu == null) return "正在检测显卡编码器，稍等一两秒";
+				if (gpu == false) return "这台电脑不能用显卡编码（需要 NVIDIA 显卡和带 hevc_nvenc 的 ffmpeg）";
+			}
+#endif
+			return null;
+		}
+
 		public int CountFrames(long startMs, long endMs)
 		{
 			return Math.Max(1, (int)Math.Ceiling((endMs - startMs) / 1000.0 * Fps));
@@ -139,7 +225,8 @@ namespace Sekai.VLPlayer
 		public long EstimateBytes(long startMs, long endMs)
 		{
 			double pixels = (double)Width * Height * CountFrames(startMs, endMs);
-			double bytesPerPixel = Mode == OutputMode.Video ? 0.015 : (Mode == OutputMode.JpgSequence ? 0.25 : 1.6);
+			VLQualityProfile q = VLRenderQuality.Record;
+			double bytesPerPixel = Mode == OutputMode.Video ? (q.crf <= 14 ? 0.03 : 0.015) : (Mode == OutputMode.JpgSequence ? 0.25 : (q.png16 ? 3.2 : 1.6));
 			return (long)(pixels * bytesPerPixel);
 		}
 
@@ -170,9 +257,13 @@ namespace Sekai.VLPlayer
 		}
 
 		/// <param name="useKeyframes">Fly along the camera keyframes (when there are two or more); otherwise keep the current camera.</param>
-		public void StartRender(long startMs, long endMs, bool useKeyframes = true)
+		/// <param name="quality">Options for this render; null takes the rendering profile.</param>
+		/// <param name="outputDirectory">Folder for this render only; null takes <see cref="OutputRoot"/>.</param>
+		public void StartRender(long startMs, long endMs, bool useKeyframes = true, VLQualityProfile quality = null, string outputDirectory = null)
 		{
 			if (IsBusy) return;
+			runOutputRoot = string.IsNullOrEmpty(outputDirectory) ? OutputRoot : outputDirectory;
+			Quality = VLRenderQuality.Fit(quality ?? VLRenderQuality.Record, Width, Height);
 			if (endMs - startMs < 100L)
 			{
 				LastSucceeded = false;
@@ -183,6 +274,13 @@ namespace Sekai.VLPlayer
 			{
 				LastSucceeded = false;
 				LastResult = VideoUnavailableReason;
+				return;
+			}
+			string encoderProblem = Mode == OutputMode.Video ? EncoderUnavailableReason(Quality) : null;
+			if (encoderProblem != null)
+			{
+				LastSucceeded = false;
+				LastResult = encoderProblem;
 				return;
 			}
 			cancelRequested = false;
@@ -247,7 +345,7 @@ namespace Sekai.VLPlayer
 			CurrentStage = RecorderStage.RecordingAudio;
 
 			string name = $"VL{player.VirtualLiveId}_{VLClock.FormatClock(startMs - player.Clock.StartMs).Replace(':', '-')}_{Width}x{Height}_{Fps}fps_{DateTime.Now:yyyyMMdd_HHmmss}";
-			string directory = Mode == OutputMode.Video ? OutputRoot : Path.Combine(OutputRoot, name);
+			string directory = Mode == OutputMode.Video ? runOutputRoot : Path.Combine(runOutputRoot, name);
 			Directory.CreateDirectory(directory);
 			string wavPath = Path.Combine(directory, Mode == OutputMode.Video ? name + ".wav" : "audio.wav");
 			tempWavPath = wavPath;
@@ -268,14 +366,14 @@ namespace Sekai.VLPlayer
 			if (Mode == OutputMode.Video)
 			{
 #if UNITY_STANDALONE || UNITY_EDITOR
-				sink = new VLFfmpegSink(VLFfmpegSink.FindExecutable(), Path.Combine(directory, name + ".mp4"), Width, Height, Fps, 18, hasAudio ? wavPath : null);
+				sink = new VLFfmpegSink(VLFfmpegSink.FindExecutable(), Path.Combine(directory, name + ".mp4"), Width, Height, Fps, VLVideoOptions.From(Quality), hasAudio ? wavPath : null);
 #elif UNITY_ANDROID
 				sink = new VLAndroidVideoSink(name, Width, Height, Fps, hasAudio ? wavPath : null);
 #endif
 			}
 			else
 			{
-				sink = new VLImageSequenceSink(directory, Width, Height, Mode == OutputMode.PngSequence);
+				sink = new VLImageSequenceSink(directory, Width, Height, Mode == OutputMode.PngSequence, Quality.png16);
 				WriteManifest(directory, startMs, endMs, hasAudio);
 			}
 			LastOutputPath = sink.OutputPath;
@@ -289,8 +387,24 @@ namespace Sekai.VLPlayer
 			CurrentStage = RecorderStage.Finishing;
 			StatusText = "正在写入文件…";
 			sink.CompleteAdding();
+			// A slow encoder still holds dozens of frames (x265 at 8K: minutes). After a cancel, give it a few
+			// seconds to close the file with what it has, then stop it.
+			float giveUpAt = float.MaxValue;
 			while (!sink.IsFinished)
 			{
+				if (cancelRequested && giveUpAt == float.MaxValue)
+				{
+					giveUpAt = Time.realtimeSinceStartup + CancelGraceSec;
+					StatusText = "正在停止，等编码器收尾…";
+				}
+				if (Time.realtimeSinceStartup > giveUpAt)
+				{
+#if UNITY_STANDALONE || UNITY_EDITOR
+					(sink as VLFfmpegSink)?.Kill();
+#endif
+					Finish(false, $"已停止：编码器 {CancelGraceSec:0} 秒内没收完尾，没有保留视频");
+					yield break;
+				}
 				yield return null;
 			}
 			if (sink.Error != null) throw new IOException(sink.Error);
@@ -411,6 +525,7 @@ namespace Sekai.VLPlayer
 			player.SetPaused(false);
 			player.SetSpeed(1f);
 			player.RefreshAudioMute();
+			player.ApplyQuality(Quality);
 			player.SetOutputSize(Width, Height);
 			if (!useKeyframes) player.ReplayTimeline.PathPlaybackEnabled = false;
 			else if (player.ReplayTimeline.Keyframes.Count >= 2) player.ReplayTimeline.PathPlaybackEnabled = true;
@@ -432,6 +547,7 @@ namespace Sekai.VLPlayer
 			int captured = 0;
 			var endOfFrame = new WaitForEndOfFrame();
 			stageStartTime = Time.realtimeSinceStartup;
+			rateSamples.Clear();
 			// The current frame still has the old time step; the first simulated frame is the next one.
 			simulationStep = 0;
 			yield return endOfFrame;
@@ -452,12 +568,26 @@ namespace Sekai.VLPlayer
 				DrainReadbacks(MaxReadbacksInFlight);
 				if (sink.Error != null) throw new IOException(sink.Error);
 
-				float elapsed = Mathf.Max(0.01f, Time.realtimeSinceStartup - stageStartTime);
-				float rate = captured / elapsed;
+				float rate = RecentRate(captured);
 				Progress = (float)captured / totalFrames;
 				StatusText = $"第 2 步 渲染 {captured}/{totalFrames}  {rate:F1} 帧/秒  剩余 {VLClock.FormatClock((long)((totalFrames - captured) / Mathf.Max(0.01f, rate) * 1000f))}";
 			}
 			DrainReadbacks(0);
+		}
+
+		/// <summary>
+		/// Frames per second over the last minute. The encoder swallows the first dozens of frames into its buffers
+		/// without encoding them, so the average since the start promises far too much.
+		/// </summary>
+		private float RecentRate(int captured)
+		{
+			float now = Time.realtimeSinceStartup;
+			rateSamples.Enqueue(new KeyValuePair<float, int>(now, captured));
+			while (rateSamples.Count > 2 && now - rateSamples.Peek().Key > 60f) rateSamples.Dequeue();
+			KeyValuePair<float, int> oldest = rateSamples.Peek();
+			float span = now - oldest.Key;
+			if (span < 5f) return captured / Mathf.Max(0.01f, now - stageStartTime);
+			return (captured - oldest.Value) / span;
 		}
 
 		/// <summary>Where to start so that everything has settled at startMs, without crossing into the previous chapter.</summary>
@@ -472,10 +602,11 @@ namespace Sekai.VLPlayer
 		{
 			var shader = Resources.Load<Shader>("vlplayer/vlcapture");
 			if (shader == null || !shader.isSupported) throw new InvalidOperationException("录制着色器不可用");
+			if (sink.Format == VLFrameFormat.Rgba16 && !SystemInfo.supportsAsyncGPUReadback) throw new InvalidOperationException("这台设备不能读回 16 位画面");
 			captureMaterial = new Material(shader);
-			captureTarget = sink.WantsNv12
+			captureTarget = sink.Format == VLFrameFormat.Nv12
 				? new RenderTexture(Width / 4, Height * 3 / 2, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear)
-				: new RenderTexture(Width, Height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
+				: new RenderTexture(Width, Height, 0, sink.Format == VLFrameFormat.Rgba16 ? RenderTextureFormat.ARGB64 : RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
 			captureTarget.filterMode = FilterMode.Point;
 			captureTarget.Create();
 		}
@@ -485,14 +616,17 @@ namespace Sekai.VLPlayer
 			RenderTexture source = player.VirtualLiveCameraManager.VLRenderTexture;
 			if (source == null) throw new InvalidOperationException("画面纹理丢失");
 			renderGuard.EnsureRendered();
-			captureMaterial.SetColor("_VLFade", player.VlFrontView.VisibleFade);
-			captureMaterial.SetVector("_VLSourceSize", new Vector4(source.width, source.height, 1f / source.width, 1f / source.height));
-			Graphics.Blit(source, captureTarget, captureMaterial, sink.WantsNv12 ? 1 : 0);
+			VLFrameFormat format = sink.Format;
+			float dither = Quality.dither && format != VLFrameFormat.Rgba16 ? 1f / 255f : 0f;
+			VLRenderQuality.Configure(captureMaterial, source, Width, Height, player.VlFrontView.VisibleFade, dither, sink.TopRowFirst);
+			Graphics.Blit(source, captureTarget, captureMaterial, format == VLFrameFormat.Nv12 ? 1 : format == VLFrameFormat.Rgba16 ? 2 : 0);
 
 			if (SystemInfo.supportsAsyncGPUReadback)
 			{
 				var pending = new PendingReadback(sink, index);
-				pending.Request = AsyncGPUReadback.Request(captureTarget, 0, TextureFormat.RGBA32, pending.Take);
+				pending.Request = format == VLFrameFormat.Rgba16
+					? AsyncGPUReadback.Request(captureTarget, 0, pending.Take)
+					: AsyncGPUReadback.Request(captureTarget, 0, TextureFormat.RGBA32, pending.Take);
 				readbacks.Enqueue(pending);
 			}
 			else
@@ -612,6 +746,7 @@ namespace Sekai.VLPlayer
 					player.SeekInternal(savedTimeMs, false);
 				}
 			}
+			if (player != null && player.Phase == VLPlayerController.PlayerPhase.Ready) player.ApplyQuality(VLRenderQuality.Preview);
 		}
 
 		private static void TryDeleteEmptyDirectory(string path)
@@ -669,6 +804,9 @@ namespace Sekai.VLPlayer
 				startMs,
 				endMs,
 				totalFrames = CountFrames(startMs, endMs),
+				bitsPerChannel = png && Quality.png16 ? 16 : 8,
+				quality = Quality.Summary(),
+				renderSize = new[] { Mathf.RoundToInt(Width * VLRenderQuality.EffectiveScale(Quality, Width, Height)) & ~1, Mathf.RoundToInt(Height * VLRenderQuality.EffectiveScale(Quality, Width, Height)) & ~1 },
 				ffmpeg = $"ffmpeg -framerate {Fps} -i {frames}{audio} -c:v libx264 -crf 16 -pix_fmt yuv420p -shortest output.mp4"
 			};
 			File.WriteAllText(Path.Combine(directory, "render_meta.json"), JsonConvert.SerializeObject(meta, Formatting.Indented));

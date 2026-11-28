@@ -10,6 +10,9 @@ using UnityEngine.Experimental.Rendering;
 
 namespace Sekai.VLPlayer
 {
+	/// <summary>Pixel layout a sink takes. Rgba8 and Rgba16 come bottom row first unless the sink asks otherwise.</summary>
+	public enum VLFrameFormat { Rgba8, Nv12, Rgba16 }
+
 	/// <summary>
 	/// Receives frames from the main thread through a bounded queue and encodes them on worker threads.
 	/// A full queue blocks the renderer, so memory stays bounded; any failure is reported through <see cref="Error"/>.
@@ -28,8 +31,9 @@ namespace Sekai.VLPlayer
 		private bool disposed;
 		protected readonly BlockingCollection<Frame> Queue;
 
-		/// <summary>True when frames must be NV12, false for RGBA.</summary>
-		public abstract bool WantsNv12 { get; }
+		public abstract VLFrameFormat Format { get; }
+		/// <summary>RGBA frames with the top row first (ffmpeg); otherwise Unity's bottom-first order.</summary>
+		public virtual bool TopRowFirst => false;
 		public abstract string OutputPath { get; }
 		public volatile string Error;
 
@@ -124,16 +128,18 @@ namespace Sekai.VLPlayer
 		private readonly bool png;
 		private readonly int width;
 		private readonly int height;
+		private readonly bool sixteenBit;
 
-		public override bool WantsNv12 => false;
+		public override VLFrameFormat Format => sixteenBit ? VLFrameFormat.Rgba16 : VLFrameFormat.Rgba8;
 		public override string OutputPath => directory;
 
-		public VLImageSequenceSink(string directory, int width, int height, bool png) : base(6)
+		public VLImageSequenceSink(string directory, int width, int height, bool png, bool sixteenBit = false) : base(6)
 		{
 			this.directory = directory;
 			this.width = width;
 			this.height = height;
 			this.png = png;
+			this.sixteenBit = png && sixteenBit;
 			Directory.CreateDirectory(directory);
 			StartWorkers(Mathf.Clamp(SystemInfo.processorCount - 2, 1, 6), "VLImageEncoder", Loop);
 		}
@@ -146,7 +152,7 @@ namespace Sekai.VLPlayer
 			{
 				if (Error != null) continue;
 				byte[] encoded = png
-					? ImageConversion.EncodeArrayToPNG(frame.Data, GraphicsFormat.R8G8B8A8_UNorm, (uint)width, (uint)height)
+					? ImageConversion.EncodeArrayToPNG(frame.Data, sixteenBit ? GraphicsFormat.R16G16B16A16_UNorm : GraphicsFormat.R8G8B8A8_UNorm, (uint)width, (uint)height)
 					: ImageConversion.EncodeArrayToJPG(frame.Data, GraphicsFormat.R8G8B8A8_UNorm, (uint)width, (uint)height, 0, 95);
 				Return(frame.Data);
 				File.WriteAllBytes(Path.Combine(directory, FileName(frame.Index, png)), encoded);
@@ -155,31 +161,91 @@ namespace Sekai.VLPlayer
 	}
 
 #if UNITY_STANDALONE || UNITY_EDITOR
-	/// <summary>Streams raw NV12 frames into ffmpeg and muxes the captured audio in the same run.</summary>
+	public struct VLVideoOptions
+	{
+		/// <summary>0 H.264 (libx264), 1 H.265 (libx265), 2 H.265 on the NVIDIA encoder (hevc_nvenc).</summary>
+		public int Codec;
+		public int Crf;
+		/// <summary>Index into <see cref="VLRenderQuality.EncoderPresets"/>.</summary>
+		public int Preset;
+		public bool TenBit;
+		public bool Chroma444;
+		/// <summary>Stored in the file's comment tag.</summary>
+		public string Comment;
+
+		public static VLVideoOptions From(VLQualityProfile q)
+		{
+			return new VLVideoOptions
+			{
+				Codec = q.codec,
+				Crf = Mathf.Clamp(q.crf, 0, 51),
+				Preset = Mathf.Clamp(q.encoderPreset, 0, VLRenderQuality.EncoderPresets.Length - 1),
+				TenBit = q.tenBit,
+				Chroma444 = q.chroma444,
+				Comment = "ReSekai VL: " + q.Summary()
+			};
+		}
+
+		/// <summary>8-bit 4:2:0 is packed on the GPU; everything else goes through 16-bit RGB and ffmpeg's converter.</summary>
+		public bool NeedsRgb16 => TenBit || Chroma444;
+	}
+
+	/// <summary>Streams raw frames into ffmpeg and muxes the captured audio in the same run.</summary>
 	public sealed class VLFfmpegSink : VLFrameSink
 	{
 		private readonly Process process;
 		private readonly string path;
 		private readonly StringBuilder log = new StringBuilder();
+		private readonly VLFrameFormat format;
 		private volatile bool aborted;
 
-		public override bool WantsNv12 => true;
+		public override VLFrameFormat Format => format;
+		public override bool TopRowFirst => true;
 		public override string OutputPath => path;
 
-		public VLFfmpegSink(string ffmpeg, string path, int width, int height, int fps, int crf, string wavPath) : base(8)
+		public VLFfmpegSink(string ffmpeg, string path, int width, int height, int fps, VLVideoOptions options, string wavPath) : base(8)
 		{
 			this.path = path;
+			format = options.NeedsRgb16 ? VLFrameFormat.Rgba16 : VLFrameFormat.Nv12;
 			string audioIn = wavPath != null ? $"-i \"{wavPath}\" " : string.Empty;
 			string audioOut = wavPath != null ? "-map 0:v -map 1:a -af apad -shortest -c:a aac -b:a 256k " : string.Empty;
+			const string tags = "-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 ";
+			string input = format == VLFrameFormat.Nv12
+				? $"-f rawvideo -pix_fmt nv12 -s {width}x{height} -r {fps} " + tags + "-i - "
+				: $"-f rawvideo -pix_fmt rgba64le -s {width}x{height} -r {fps} -i - ";
+			bool gpu = options.Codec == 2;
+			string pixFmt = gpu
+				// The NVIDIA encoder takes 10-bit 4:2:0 only as P010 and 10-bit 4:4:4 only as 16-bit planes.
+				? options.Chroma444 ? (options.TenBit ? "yuv444p16le" : "yuv444p") : (options.TenBit ? "p010le" : "nv12")
+				: (options.Chroma444 ? "yuv444p" : "yuv420p") + (options.TenBit ? "10le" : string.Empty);
+			string convert = format == VLFrameFormat.Nv12 ? string.Empty
+				: $"-vf scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int+full_chroma_inp,format={pixFmt} ";
+			string preset = VLRenderQuality.EncoderPresets[options.Preset];
+			string encoder;
+			if (gpu)
+			{
+				// Constant quality like CRF (0 would mean "automatic" here, so at least 1); B-frames, lookahead and
+				// adaptive quantisation as in the slower software presets.
+				string profile = options.Chroma444 ? "rext" : options.TenBit ? "main10" : "main";
+				encoder = $"-c:v hevc_nvenc -preset {VLRenderQuality.GpuEncoderPresets[options.Preset]} -tune hq -profile:v {profile} " +
+					$"-rc vbr -cq {Mathf.Max(1, options.Crf)} -b:v 0 -bf 3 -rc-lookahead 32 -spatial-aq 1 -temporal-aq 1 -tag:v hvc1 ";
+			}
+			else if (options.Codec == 1)
+			{
+				encoder = $"-c:v libx265 -preset {preset} -crf {options.Crf} -tag:v hvc1 -x265-params log-level=error ";
+			}
+			else
+			{
+				encoder = $"-c:v libx264 -preset {preset} -crf {options.Crf} ";
+			}
+			string comment = string.IsNullOrEmpty(options.Comment) ? string.Empty : $"-metadata comment=\"{options.Comment.Replace("\"", "'")}\" ";
 			process = new Process
 			{
 				StartInfo = new ProcessStartInfo
 				{
 					FileName = ffmpeg,
-					Arguments = $"-y -hide_banner -loglevel warning -f rawvideo -pix_fmt nv12 -s {width}x{height} -r {fps} " +
-						"-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -i - " + audioIn + audioOut +
-						$"-c:v libx264 -preset fast -crf {crf} -pix_fmt yuv420p " +
-						"-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 -movflags +faststart " + $"\"{path}\"",
+					Arguments = "-y -hide_banner -loglevel warning " + input + audioIn + audioOut + convert + encoder + $"-pix_fmt {pixFmt} " +
+						tags + comment + "-movflags +faststart " + $"\"{path}\"",
 					UseShellExecute = false,
 					CreateNoWindow = true,
 					RedirectStandardInput = true,
@@ -230,19 +296,98 @@ namespace Sekai.VLPlayer
 			}
 		}
 
+		/// <summary>
+		/// Stops ffmpeg now, without finishing the file. Package managers install launchers, and killing only the
+		/// launcher leaves the real ffmpeg behind, still encoding with the file open, so the whole tree goes.
+		/// </summary>
+		public void Kill()
+		{
+			aborted = true;
+			try
+			{
+				if (process.HasExited) return;
+				if (Application.platform == RuntimePlatform.WindowsPlayer || Application.platform == RuntimePlatform.WindowsEditor)
+				{
+					using (var taskkill = Process.Start(new ProcessStartInfo("taskkill", $"/PID {process.Id} /T /F") { UseShellExecute = false, CreateNoWindow = true }))
+					{
+						taskkill?.WaitForExit(5000);
+					}
+				}
+				if (!process.HasExited) process.Kill();
+			}
+			catch (Exception ex) when (ex is InvalidOperationException || ex is System.ComponentModel.Win32Exception)
+			{
+			}
+		}
+
 		public override void Dispose()
 		{
-			// Ending the input lets ffmpeg quit by itself. Killing it is only the last resort: package managers install
-			// launchers, and killing a launcher leaves the real process behind with the files open.
+			// Ending the input lets ffmpeg finish the file by itself; killing it is the last resort.
 			aborted = true;
 			CompleteAdding();
 			try
 			{
-				if (!IsFinished && !process.WaitForExit(8000)) process.Kill();
+				if (!IsFinished && !process.WaitForExit(8000)) Kill();
 			}
 			catch (InvalidOperationException) { }
 			base.Dispose();
 			process.Dispose();
+		}
+
+		/// <summary>One black 10-bit frame through the NVIDIA encoder, at a size that needs a recent chip.</summary>
+		public const string GpuEncoderTestArgs =
+			"-hide_banner -loglevel error -f lavfi -i color=black:s=4096x2304:r=1 -frames:v 1 -pix_fmt p010le -c:v hevc_nvenc -profile:v main10 -f null -";
+
+		/// <summary>Runs ffmpeg with these arguments and says whether it succeeded within 20 s. Call off the main thread.</summary>
+		public static bool TestEncode(string exe, string arguments)
+		{
+			try
+			{
+				using (var p = new Process { StartInfo = new ProcessStartInfo { FileName = exe, Arguments = arguments, UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true } })
+				{
+					p.Start();
+					string errors = p.StandardError.ReadToEnd();
+					if (!p.WaitForExit(20000))
+					{
+						p.Kill();
+						return false;
+					}
+					if (p.ExitCode != 0) UnityEngine.Debug.Log($"[VLFfmpegSink] no GPU encoder: {errors.Trim()}");
+					return p.ExitCode == 0;
+				}
+			}
+			catch (Exception ex)
+			{
+				UnityEngine.Debug.LogWarning($"[VLFfmpegSink] encoder test: {ex.Message}");
+				return false;
+			}
+		}
+
+		private static string encoderList;
+
+		/// <summary>Whether this ffmpeg has the encoder (e.g. libx265). Asks ffmpeg once.</summary>
+		public static bool HasEncoder(string name)
+		{
+			if (encoderList == null)
+			{
+				encoderList = string.Empty;
+				string exe = FindExecutable();
+				if (exe == null) return false;
+				try
+				{
+					using (var p = new Process { StartInfo = new ProcessStartInfo { FileName = exe, Arguments = "-hide_banner -encoders", UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true } })
+					{
+						p.Start();
+						encoderList = p.StandardOutput.ReadToEnd();
+						p.WaitForExit(5000);
+					}
+				}
+				catch (Exception ex)
+				{
+					UnityEngine.Debug.LogWarning($"[VLFfmpegSink] encoder list: {ex.Message}");
+				}
+			}
+			return encoderList.Contains(" " + name + " ");
 		}
 
 		private static string cachedPath;
@@ -294,7 +439,7 @@ namespace Sekai.VLPlayer
 
 		private static readonly Dictionary<(int, int), bool> supportedSizes = new Dictionary<(int, int), bool>();
 
-		public override bool WantsNv12 => true;
+		public override VLFrameFormat Format => VLFrameFormat.Nv12;
 		public override string OutputPath => outputPath ?? "Movies/ReSekai VL/" + name + ".mp4";
 
 		public static bool CanEncode(int width, int height)

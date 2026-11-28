@@ -84,6 +84,7 @@ namespace Sekai.Core.VirtualLive
 			currentState = null;
 			try
 			{
+				StopStateSound(previous);
 				previous?.Uninit();
 			}
 			catch (global::System.Exception ex)
@@ -108,6 +109,30 @@ namespace Sekai.Core.VirtualLive
 			{
 				next.Execute(stateTimeMs);
 			}
+		}
+
+		/// <summary>
+		/// Silence an MC that is left by a jump.
+		/// Voices play on the shared voice player and Uninit only destroys the performers, so a running line
+		/// kept talking over the new position.
+		/// Uninit fades the MC BGM out over 0.25 s, which is meant for an MC ending into a song. After a jump the
+		/// BGM of the new position waits for that fade (and a song would play under it), so it is cut here.
+		/// </summary>
+		private static void StopStateSound(IState state)
+		{
+			if (state is MCTimelineStateBase timelineMc)
+			{
+				timelineMc.StopAllVoices();
+			}
+			else if (state is MCState mc)
+			{
+				mc.StopAllVoices();
+			}
+			else
+			{
+				return;
+			}
+			global::CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance.StopBGM(0f);
 		}
 
 		public bool IsSameLiveState(long globalMs)

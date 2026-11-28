@@ -131,6 +131,20 @@ namespace Sekai.VirtualLive.Graphics
 			volume.SetupVolume(gameObject, "LegacyVL");
 		}
 
+		private bool smaaEnabled;
+
+		/// <summary>ReSekai VL quality options: SMAA in the game's own post chain, and a multiplier on its bloom.</summary>
+		public void SetQuality(bool smaa, float bloomScale)
+		{
+			smaaEnabled = smaa;
+			bloomIntensity = 0.07f * global::UnityEngine.Mathf.Max(0f, bloomScale);
+			if (smaa) volume.EnsureAntialiasing();
+			if (currentCamera != null && currentCamera.TryGetComponent<global::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData>(out var data))
+			{
+				data.antialiasingQuality = global::UnityEngine.Rendering.Universal.AntialiasingQuality.High;
+			}
+		}
+
 		/// <summary>Swap the output without touching the volume, frame rate or screen resolution.</summary>
 		public void SetDestination(global::UnityEngine.RenderTexture destination)
 		{
@@ -146,6 +160,11 @@ namespace Sekai.VirtualLive.Graphics
 				volume.Bloom.intensity.value = bloomIntensity;
 				volume.Bloom.scatter.value = bloomScatter;
 				volume.Bloom.useNewBlend.value = true;
+				if (volume.Antialiasing != null)
+				{
+					volume.Antialiasing.mode.value = smaaEnabled ? global::UnityEngine.Rendering.Universal.AntialiasingMode.SubpixelMorphologicalAntiAliasing : global::UnityEngine.Rendering.Universal.AntialiasingMode.None;
+					volume.Antialiasing.antialiasingQuality.value = global::UnityEngine.Rendering.Universal.AntialiasingQuality.High;
+				}
 				(global::UnityEngine.Color, float, global::UnityEngine.Vector2) flareLightFactor = GetFlareLightFactor(currentCamera);
 				volume.IncidentLight.incidentLightColor.value = new global::UnityEngine.Color
 				{
