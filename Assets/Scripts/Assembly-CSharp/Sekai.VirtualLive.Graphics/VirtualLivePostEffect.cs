@@ -133,7 +133,7 @@ namespace Sekai.VirtualLive.Graphics
 
 		private bool smaaEnabled;
 
-		/// <summary>ReSekai VL quality options: SMAA in the game's own post chain, and a multiplier on its bloom.</summary>
+		/// <summary>SekaiVL quality options: SMAA in the game's own post chain, and a multiplier on its bloom.</summary>
 		public void SetQuality(bool smaa, float bloomScale)
 		{
 			smaaEnabled = smaa;

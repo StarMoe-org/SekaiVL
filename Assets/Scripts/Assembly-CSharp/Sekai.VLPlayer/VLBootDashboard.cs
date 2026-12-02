@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using ReSekai;
 
 namespace Sekai.VLPlayer
 {
@@ -11,8 +12,8 @@ namespace Sekai.VLPlayer
 	public class VLBootDashboard : MonoBehaviour
 	{
 		private const float RowHeight = 46f;
-		private const string PrefAudience = "VL_INCLUDE_AUDIENCE";
-		private const string PrefSelected = "VL_SELECTED_LIVE";
+		private const string PrefAudience = "INCLUDE_AUDIENCE";
+		private const string PrefSelected = "SELECTED_LIVE";
 
 		// Survives the trip into a live and back.
 		private static string searchFilter = string.Empty;
@@ -95,13 +96,18 @@ namespace Sekai.VLPlayer
 				statusLog = VLCdnClient.IsCdnReady ? "已同步" : "离线（本地数据）";
 				return;
 			}
+			// As SekaiMV and SekaiCP: sync at every start; offline, the data of the last sync.
 			await RunBusy(async ct =>
 			{
-				bool ok = await VLCdnClient.LoadCachedAsync(SetStatus);
+				bool online = await VLCdnClient.SyncAllAsync(false, SetStatus, ct);
+				if (!online)
+				{
+					ct.ThrowIfCancellationRequested();
+					string why = statusLog;
+					bool cached = await VLCdnClient.LoadCachedAsync(SetStatus);
+					statusLog = cached ? "离线：只能播放已下载的演出。" + why : why + "（第一次使用需要联网）";
+				}
 				RebuildList();
-				statusLog = ok
-					? $"本地数据 {EnvironmentConfig.VersionData.DataVersion}，{lives.Count} 场演出。需要更新列表时点「同步」。"
-					: "第一次使用，请先点「同步」。";
 			});
 		}
 
@@ -173,7 +179,7 @@ namespace Sekai.VLPlayer
 				List<string> bundles = bootData.GetDownloadAssetBundleNameList();
 				await EnsureDownloaded(bundles, "2/2 ", 0.2f, 0.9f, ct);
 
-				await VLDesktopBundlePatcher.PrepareAsync(VLCdnClient.GetStoragePaths(bundles), (done, total) =>
+				await ReSekaiBundlePatcher.PrepareAsync(VLCdnClient.GetStoragePaths(bundles), (done, total) =>
 				{
 					statusLog = $"转换贴图 {done}/{total}（每个文件只做一次）";
 					progress01 = 0.9f + 0.1f * done / Mathf.Max(1, total);
@@ -215,9 +221,9 @@ namespace Sekai.VLPlayer
 
 		private void OnGUI()
 		{
-			VLGui.Begin();
-			VLGui.Fill(VLGui.Full, new Color(0.04f, 0.045f, 0.06f, 1f));
-			Rect area = VLGui.Area;
+			ReSekaiGui.Begin();
+			ReSekaiGui.Fill(ReSekaiGui.Full, new Color(0.04f, 0.045f, 0.06f, 1f));
+			Rect area = ReSekaiGui.Area;
 			area = new Rect(area.x + 10f, area.y + 8f, area.width - 20f, area.height - 16f);
 			bool modal = confirmQuit || confirmClear;
 			GUI.enabled = !modal;
@@ -244,20 +250,20 @@ namespace Sekai.VLPlayer
 
 			GUI.enabled = true;
 			if (confirmQuit) DrawConfirm("退出程序？", () => Application.Quit(), () => confirmQuit = false);
-			if (confirmClear) DrawConfirm("删除全部已下载的演出资源？", ClearDownloads, () => confirmClear = false);
-			VLGui.End();
+			if (confirmClear) DrawConfirm(ReSekaiCacheGui.ConfirmText, ClearDownloads, () => confirmClear = false);
+			ReSekaiGui.End();
 		}
 
 		private void DrawHeader(Rect rect)
 		{
 			GUILayout.BeginArea(rect);
 			GUILayout.BeginHorizontal();
-			GUILayout.Label("ReSekai 虚拟演唱会", VLGui.Title, GUILayout.Height(36f), GUILayout.ExpandWidth(true));
+			GUILayout.Label("SekaiVL 虚拟演唱会", ReSekaiGui.Title, GUILayout.Height(36f), GUILayout.ExpandWidth(true));
 			bool enabled = GUI.enabled;
 			GUI.enabled = enabled && !isBusy;
-			if (VLGui.Btn("同步", 76f)) SyncAsync(false).Forget();
+			if (ReSekaiGui.Btn("同步", 76f)) SyncAsync(false).Forget();
 			GUI.enabled = enabled;
-			if (VLGui.Toggle("设置", showSettings, 76f)) showSettings = !showSettings;
+			if (ReSekaiGui.Toggle("设置", showSettings, 76f)) showSettings = !showSettings;
 			GUILayout.EndHorizontal();
 			GUILayout.EndArea();
 		}
@@ -265,21 +271,21 @@ namespace Sekai.VLPlayer
 		private void DrawStatus(Rect rect)
 		{
 			float buttonWidth = isBusy ? 84f : 0f;
-			GUI.Label(new Rect(rect.x, rect.y, rect.width - buttonWidth, 32f), statusLog, VLGui.SmallLine);
+			GUI.Label(new Rect(rect.x, rect.y, rect.width - buttonWidth, 32f), statusLog, ReSekaiGui.SmallLine);
 			if (!isBusy) return;
-			if (GUI.Button(new Rect(rect.xMax - 78f, rect.y - 2f, 78f, 34f), "取消", VLGui.ButtonStyle)) cts?.Cancel();
-			VLGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width, 4f), new Color(1f, 1f, 1f, 0.12f));
-			VLGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width * Mathf.Clamp01(progress01), 4f), new Color(0.2f, 0.75f, 0.75f, 1f));
+			if (GUI.Button(new Rect(rect.xMax - 78f, rect.y - 2f, 78f, 34f), "取消", ReSekaiGui.ButtonStyle)) cts?.Cancel();
+			ReSekaiGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width, 4f), new Color(1f, 1f, 1f, 0.12f));
+			ReSekaiGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width * Mathf.Clamp01(progress01), 4f), new Color(0.2f, 0.75f, 0.75f, 1f));
 		}
 
 		private void DrawList(Rect rect)
 		{
-			GUI.Box(rect, GUIContent.none, VLGui.Panel);
+			GUI.Box(rect, GUIContent.none, ReSekaiGui.Panel);
 			Rect search = new Rect(rect.x + 8f, rect.y + 8f, rect.width - 16f, 36f);
 			string filter = GUI.TextField(search, searchFilter ?? string.Empty);
 			if (string.IsNullOrEmpty(filter) && Event.current.type == EventType.Repaint)
 			{
-				GUI.Label(new Rect(search.x + 8f, search.y, search.width - 8f, search.height), "搜索名称或编号", VLGui.Small);
+				GUI.Label(new Rect(search.x + 8f, search.y, search.width - 8f, search.height), "搜索名称或编号", ReSekaiGui.Small);
 			}
 			if (filter != searchFilter)
 			{
@@ -290,7 +296,7 @@ namespace Sekai.VLPlayer
 
 			Rect view = new Rect(rect.x + 8f, rect.y + 52f, rect.width - 16f, rect.height - 60f);
 			Rect content = new Rect(0f, 0f, view.width - 18f, lives.Count * RowHeight);
-			listScroll = VLGui.DragScroll(10, view, listScroll);
+			listScroll = ReSekaiGui.DragScroll(10, view, listScroll);
 			listScroll.y = Mathf.Min(listScroll.y, Mathf.Max(0f, content.height - view.height));
 			listScroll = GUI.BeginScrollView(view, listScroll, content);
 			// Only what is visible: the list has several hundred rows.
@@ -300,7 +306,7 @@ namespace Sekai.VLPlayer
 			{
 				MasterVirtualLive vl = lives[i];
 				bool isSelected = selected != null && selected.id == vl.id;
-				if (GUI.Button(new Rect(0f, i * RowHeight, content.width, RowHeight - 2f), $"{vl.id}   {vl.name}", isSelected ? VLGui.ListItemOn : VLGui.ListItem))
+				if (GUI.Button(new Rect(0f, i * RowHeight, content.width, RowHeight - 2f), $"{vl.id}   {vl.name}", isSelected ? ReSekaiGui.ListItemOn : ReSekaiGui.ListItem))
 				{
 					selected = vl;
 					detailScroll = Vector2.zero;
@@ -312,25 +318,25 @@ namespace Sekai.VLPlayer
 
 		private void DrawDetail(Rect rect)
 		{
-			GUI.Box(rect, GUIContent.none, VLGui.Panel);
+			GUI.Box(rect, GUIContent.none, ReSekaiGui.Panel);
 			Rect inner = new Rect(rect.x + 12f, rect.y + 10f, rect.width - 24f, rect.height - 20f);
 			if (selected == null)
 			{
-				GUI.Label(inner, "没有可显示的演出", VLGui.Center);
+				GUI.Label(inner, "没有可显示的演出", ReSekaiGui.Center);
 				return;
 			}
 			const float footer = 98f;
 			Rect scrollRect = new Rect(inner.x, inner.y, inner.width, inner.height - footer);
-			detailScroll = VLGui.DragScroll(11, scrollRect, detailScroll);
+			detailScroll = ReSekaiGui.DragScroll(11, scrollRect, detailScroll);
 			GUILayout.BeginArea(scrollRect);
 			detailScroll = GUILayout.BeginScrollView(detailScroll);
-			GUILayout.Label(selected.name, VLGui.Title);
-			foreach (string line in DescribeSetlist(selected)) GUILayout.Label(line, VLGui.Label);
+			GUILayout.Label(selected.name, ReSekaiGui.Title);
+			foreach (string line in DescribeSetlist(selected)) GUILayout.Label(line, ReSekaiGui.Label);
 			GUILayout.EndScrollView();
 			GUILayout.EndArea();
 
 			Rect options = new Rect(inner.x, inner.yMax - footer + 6f, inner.width, 36f);
-			bool audience = VLGui.Check(options, "加载观众席（关掉可少下载、更流畅）", includeAudience);
+			bool audience = ReSekaiGui.Check(options, "加载观众席（关掉可少下载、更流畅）", includeAudience);
 			if (audience != includeAudience)
 			{
 				includeAudience = audience;
@@ -339,8 +345,8 @@ namespace Sekai.VLPlayer
 			bool enabled = GUI.enabled;
 			GUI.enabled = enabled && !isBusy;
 			float half = (inner.width - 8f) * 0.4f;
-			if (GUI.Button(new Rect(inner.x, inner.yMax - 48f, half, 46f), "只下载", VLGui.ButtonStyle)) PrepareAndEnterAsync(selected, false).Forget();
-			if (GUI.Button(new Rect(inner.x + half + 8f, inner.yMax - 48f, inner.width - half - 8f, 46f), "▶ 进入演出", VLGui.Primary)) PrepareAndEnterAsync(selected, true).Forget();
+			if (GUI.Button(new Rect(inner.x, inner.yMax - 48f, half, 46f), "只下载", ReSekaiGui.ButtonStyle)) PrepareAndEnterAsync(selected, false).Forget();
+			if (GUI.Button(new Rect(inner.x + half + 8f, inner.yMax - 48f, inner.width - half - 8f, 46f), "▶ 进入演出", ReSekaiGui.Primary)) PrepareAndEnterAsync(selected, true).Forget();
 			GUI.enabled = enabled;
 		}
 
@@ -364,29 +370,26 @@ namespace Sekai.VLPlayer
 
 		private void DrawSettings(Rect rect)
 		{
-			GUI.Box(rect, GUIContent.none, VLGui.Panel);
+			GUI.Box(rect, GUIContent.none, ReSekaiGui.Panel);
 			Rect inner = new Rect(rect.x + 12f, rect.y + 10f, rect.width - 24f, rect.height - 20f);
-			settingsScroll = VLGui.DragScroll(12, inner, settingsScroll);
+			settingsScroll = ReSekaiGui.DragScroll(12, inner, settingsScroll);
 			GUILayout.BeginArea(inner);
 			settingsScroll = GUILayout.BeginScrollView(settingsScroll);
 			bool enabled = GUI.enabled;
 			GUI.enabled = enabled && !isBusy;
-			GUILayout.Label("主数据来源", VLGui.Title);
+			GUILayout.Label("主数据来源", ReSekaiGui.Title);
 			masterUrlInput = GUILayout.TextField(masterUrlInput, GUILayout.Height(36f));
 			GUILayout.BeginHorizontal();
 			SourceButton("GitHub", EnvironmentConfig.DEFAULT_MASTER_DATA_BASE_URL);
 			SourceButton("ghfast", EnvironmentConfig.MIRROR_GHFAST_MASTER_DATA_BASE_URL);
 			SourceButton("gh-proxy", EnvironmentConfig.MIRROR_GHPROXY_MASTER_DATA_BASE_URL);
 			GUILayout.EndHorizontal();
-			GUILayout.Label("连不上时会依次尝试另外两个；自己填写的地址不会被替换。", VLGui.Small);
+			GUILayout.Label("连不上时会依次尝试另外两个；自己填写的地址不会被替换。", ReSekaiGui.Small);
 
 			GUILayout.Space(10f);
-			GUILayout.Label("下载", VLGui.Title);
-			if (VLGui.Btn("重新获取下载签名并同步")) SyncAsync(true).Forget();
-			var bundles = CP.SingletonMonoBehaviour<AssetBundleManager>.Instance;
-			GUILayout.Label($"已下载 {bundles.GetClientBundleFileTotalSize() / (1024f * 1024f * 1024f):F2} GB", VLGui.Label);
-			GUILayout.Label(Application.persistentDataPath, VLGui.Small);
-			if (VLGui.Btn("删除全部已下载的资源")) confirmClear = true;
+			GUILayout.Label("下载", ReSekaiGui.Title);
+			if (ReSekaiGui.Btn("重新获取下载签名并同步")) SyncAsync(true).Forget();
+			ReSekaiCacheGui.Draw(() => confirmClear = true);
 			GUI.enabled = enabled;
 			DrawRemoteSettings();
 			GUILayout.EndScrollView();
@@ -396,35 +399,35 @@ namespace Sekai.VLPlayer
 		private static void DrawRemoteSettings()
 		{
 			GUILayout.Space(10f);
-			GUILayout.Label("远程控制（AI 助手）", VLGui.Title);
-			GUILayout.Label("开启后，拿到下面这句提示词的 AI 助手（任何能发 HTTP 请求的都行）可以控制本程序：进入演出、截图、摆机位、编辑关键帧、录制。令牌只能操作本程序，不能执行命令。不用时请关闭。", VLGui.Small);
-			bool running = VLRemote.IsRunning;
-			if (VLGui.Toggle(running ? "已开启（点此关闭）" : "开启", running))
+			GUILayout.Label("远程控制（AI 助手）", ReSekaiGui.Title);
+			GUILayout.Label("开启后，拿到下面这句提示词的 AI 助手（任何能发 HTTP 请求的都行）可以控制本程序：进入演出、截图、摆机位、编辑关键帧、录制。令牌只能操作本程序，不能执行命令。不用时请关闭。", ReSekaiGui.Small);
+			bool running = ReSekaiRemote.IsRunning;
+			if (ReSekaiGui.Toggle(running ? "已开启（点此关闭）" : "开启", running))
 			{
-				if (running) VLRemote.Stop();
-				else VLRemote.Start(VLRemote.DefaultPort, null, VLRemote.LanPreference);
+				if (running) ReSekaiRemote.Stop();
+				else ReSekaiRemote.Start(ReSekaiRemote.DefaultPort, null, ReSekaiRemote.LanPreference);
 			}
-			bool lan = VLGui.Check("允许局域网访问（手机不连 USB、用 Wi-Fi 时需要）", VLRemote.LanPreference);
-			if (lan != VLRemote.LanPreference)
+			bool lan = ReSekaiGui.Check("允许局域网访问（手机不连 USB、用 Wi-Fi 时需要）", ReSekaiRemote.LanPreference);
+			if (lan != ReSekaiRemote.LanPreference)
 			{
-				VLRemote.LanPreference = lan;
-				if (VLRemote.IsRunning) VLRemote.Start(VLRemote.Port, null, lan);
+				ReSekaiRemote.LanPreference = lan;
+				if (ReSekaiRemote.IsRunning) ReSekaiRemote.Start(ReSekaiRemote.Port, null, lan);
 			}
-			if (!string.IsNullOrEmpty(VLRemote.LastError)) GUILayout.Label(VLRemote.LastError, VLGui.Label);
-			if (!VLRemote.IsRunning) return;
-			foreach (string url in VLRemote.Urls) GUILayout.Label(url + "/help", VLGui.Label);
-			GUILayout.Label("令牌  " + VLRemote.Token, VLGui.Label);
-			GUILayout.Label("给 AI 的提示词：" + VLRemote.AgentPrompt(), VLGui.Small);
+			if (!string.IsNullOrEmpty(ReSekaiRemote.LastError)) GUILayout.Label(ReSekaiRemote.LastError, ReSekaiGui.Label);
+			if (!ReSekaiRemote.IsRunning) return;
+			foreach (string url in ReSekaiRemote.Urls) GUILayout.Label(url + "/help", ReSekaiGui.Label);
+			GUILayout.Label("令牌  " + ReSekaiRemote.Token, ReSekaiGui.Label);
+			GUILayout.Label("给 AI 的提示词：" + ReSekaiRemote.AgentPrompt(), ReSekaiGui.Small);
 			GUILayout.BeginHorizontal();
-			if (VLGui.Btn("复制给 AI 的提示词")) GUIUtility.systemCopyBuffer = VLRemote.AgentPrompt();
-			if (VLGui.Btn("换令牌")) VLRemote.NewToken();
+			if (ReSekaiGui.Btn("复制给 AI 的提示词")) GUIUtility.systemCopyBuffer = ReSekaiRemote.AgentPrompt();
+			if (ReSekaiGui.Btn("换令牌")) ReSekaiRemote.NewToken();
 			GUILayout.EndHorizontal();
-			GUILayout.Label($"把提示词粘贴给 AI，后面接上你要它做的事。手机用 USB 时先 adb forward tcp:{VLRemote.Port} tcp:{VLRemote.Port}。", VLGui.Small);
+			GUILayout.Label($"把提示词粘贴给 AI，后面接上你要它做的事。手机用 USB 时先 adb forward tcp:{ReSekaiRemote.Port} tcp:{ReSekaiRemote.Port}。", ReSekaiGui.Small);
 		}
 
 		private void SourceButton(string text, string url)
 		{
-			if (!VLGui.Toggle(text, masterUrlInput == url)) return;
+			if (!ReSekaiGui.Toggle(text, masterUrlInput == url)) return;
 			masterUrlInput = url;
 			EnvironmentConfig.MasterDataBaseUrl = url;
 		}
@@ -432,29 +435,24 @@ namespace Sekai.VLPlayer
 		private void ClearDownloads()
 		{
 			confirmClear = false;
-			try
+			ReSekaiCacheGui.CleanNow(() =>
 			{
 				CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ClearCache();
-				VLDesktopBundlePatcher.ClearPatched();
 				VLCdnClient.LoadCachedAsync().Forget();
-				statusLog = "已删除下载的资源";
-			}
-			catch (System.IO.IOException ex)
-			{
-				statusLog = "删除失败：" + ex.Message;
-			}
+			});
+			statusLog = "已清理下载缓存";
 		}
 
 		private static void DrawConfirm(string text, Action yes, Action no)
 		{
-			VLGui.Fill(VLGui.Full, new Color(0f, 0f, 0f, 0.6f));
-			float w = Mathf.Min(420f, VLGui.Area.width - 40f);
-			Rect box = new Rect(VLGui.Area.center.x - w / 2f, VLGui.Area.center.y - 75f, w, 150f);
-			GUI.Box(box, GUIContent.none, VLGui.Panel);
-			GUI.Label(new Rect(box.x + 16f, box.y + 12f, w - 32f, 70f), text, VLGui.Center);
+			ReSekaiGui.Fill(ReSekaiGui.Full, new Color(0f, 0f, 0f, 0.6f));
+			float w = Mathf.Min(420f, ReSekaiGui.Area.width - 40f);
+			Rect box = new Rect(ReSekaiGui.Area.center.x - w / 2f, ReSekaiGui.Area.center.y - 75f, w, 150f);
+			GUI.Box(box, GUIContent.none, ReSekaiGui.Panel);
+			GUI.Label(new Rect(box.x + 16f, box.y + 12f, w - 32f, 70f), text, ReSekaiGui.Center);
 			float bw = (w - 48f) / 2f;
-			if (GUI.Button(new Rect(box.x + 16f, box.yMax - 56f, bw, 42f), "取消", VLGui.ButtonStyle)) no();
-			if (GUI.Button(new Rect(box.x + 32f + bw, box.yMax - 56f, bw, 42f), "确定", VLGui.Primary)) yes();
+			if (GUI.Button(new Rect(box.x + 16f, box.yMax - 56f, bw, 42f), "取消", ReSekaiGui.ButtonStyle)) no();
+			if (GUI.Button(new Rect(box.x + 32f + bw, box.yMax - 56f, bw, 42f), "确定", ReSekaiGui.Primary)) yes();
 		}
 	}
 }

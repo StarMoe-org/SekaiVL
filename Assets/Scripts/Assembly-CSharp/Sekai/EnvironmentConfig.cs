@@ -8,7 +8,7 @@ namespace Sekai
 		public const string DEFAULT_MASTER_DATA_BASE_URL = "https://raw.githubusercontent.com/StarMoe-org/moesekai-masterdata-jp/main/";
 		public const string MIRROR_GHFAST_MASTER_DATA_BASE_URL = "https://ghfast.top/https://raw.githubusercontent.com/StarMoe-org/moesekai-masterdata-jp/main/";
 		public const string MIRROR_GHPROXY_MASTER_DATA_BASE_URL = "https://gh-proxy.com/https://raw.githubusercontent.com/StarMoe-org/moesekai-masterdata-jp/main/";
-		public const string PREF_MASTER_DATA_BASE_URL = "VL_MASTER_DATA_BASE_URL";
+		public const string PREF_MASTER_DATA_BASE_URL = "MASTER_DATA_BASE_URL";
 		public const string SIGNED_COOKIE_URL_BASE = "https://issue.sekai.colorfulpalette.org/";
 		public const string VERSION_API_URL_BASE_FORMAT = "https://game-version.sekai.colorfulpalette.org/{0}/{1}";
 

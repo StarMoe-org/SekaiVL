@@ -72,7 +72,7 @@ namespace Sekai.Core.VirtualLive
 
 		private int msaaSamples = 1;
 
-		/// <summary>ReSekai VL: MSAA samples of the render target (1 = off). Recreates the target when it changes.</summary>
+		/// <summary>SekaiVL: MSAA samples of the render target (1 = off). Recreates the target when it changes.</summary>
 		public void SetRenderFormat(int msaa)
 		{
 			msaa = msaa >= 8 ? 8 : msaa >= 4 ? 4 : msaa >= 2 ? 2 : 1;

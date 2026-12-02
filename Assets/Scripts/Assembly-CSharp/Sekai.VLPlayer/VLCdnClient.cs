@@ -21,8 +21,8 @@ namespace Sekai.VLPlayer
 	/// </summary>
 	public static class VLCdnClient
 	{
-		private const string PREF_CACHED_COOKIE = "VL_CDN_COOKIE";
-		private const string PREF_CACHED_COOKIE_UTC = "VL_CDN_COOKIE_UTC";
+		private const string PREF_CACHED_COOKIE = "CDN_COOKIE";
+		private const string PREF_CACHED_COOKIE_UTC = "CDN_COOKIE_UTC";
 		private const double COOKIE_TTL_HOURS = 3.0;
 
 		[Serializable]
@@ -43,7 +43,7 @@ namespace Sekai.VLPlayer
 		public static string GetMasterCacheDir(string dataVersion)
 		{
 			string safeVer = string.IsNullOrEmpty(dataVersion) ? "local" : dataVersion;
-			return Path.Combine(Application.persistentDataPath, "vl_master", safeVer);
+			return Path.Combine(ReSekai.ReSekaiPaths.Master, safeVer);
 		}
 
 		/// <summary>Manifest and masterdata of the last sync are loaded: cached lives can be opened without network.</summary>
@@ -123,7 +123,8 @@ namespace Sekai.VLPlayer
 				catch (JsonException)
 				{
 					// Cut off or an error page saved as data: start over next time instead of failing forever.
-					Directory.Delete(cacheDir, true);
+					// Only the tables this app reads; the folder is shared with the other apps.
+					foreach (string file in global::Sekai.MasterDataManager.RequiredMasterJsonFiles) ReSekai.ReSekaiCache.TryDelete(Path.Combine(cacheDir, file));
 					throw new Exception("主数据文件损坏，已清除，请重试");
 				}
 
@@ -220,12 +221,8 @@ namespace Sekai.VLPlayer
 						}
 					}
 					string path = Path.Combine(cacheDir, file);
-					await UniTask.RunOnThreadPool(() =>
-					{
-						File.WriteAllBytes(path + ".tmp", data);
-						if (File.Exists(path)) File.Delete(path);
-						File.Move(path + ".tmp", path);
-					});
+					// Shared by all apps; another one may store the same table meanwhile.
+					await UniTask.RunOnThreadPool(() => ReSekai.ReSekaiCache.WriteAllBytes(path, data, replace: true));
 					done++;
 					onStatus?.Invoke($"5/5 下载主数据 {done}/{missing.Count}");
 				}
@@ -233,19 +230,10 @@ namespace Sekai.VLPlayer
 			await UniTask.WhenAll(Worker(), Worker(), Worker(), Worker());
 		}
 
+		/// <summary>Other apps may still be on an older version of the shared master data: keep the newest two.</summary>
 		private static void DeleteOtherMasterVersions(string keep)
 		{
-			try
-			{
-				foreach (string dir in Directory.GetDirectories(Path.GetDirectoryName(keep)))
-				{
-					if (!string.Equals(Path.GetFileName(dir), Path.GetFileName(keep), StringComparison.Ordinal)) Directory.Delete(dir, true);
-				}
-			}
-			catch (IOException ex)
-			{
-				Debug.LogWarning("[VLCdnClient] " + ex.Message);
-			}
+			ReSekai.ReSekaiCache.KeepNewest(Path.GetDirectoryName(keep), 2, keep, folders: true);
 		}
 
 		public static async UniTask<bool> EnsureSignedCookieAsync(bool forceRefresh = false, Action<string> onStatus = null, CancellationToken ct = default)

@@ -17,7 +17,7 @@ namespace DG.Tweening.Core
 		private bool _duplicateToDestroy;
 
 		/// <summary>
-		/// ReSekai VL replay: the replay clock drives Time.timeScale and Time.captureDeltaTime (pause, speed,
+		/// SekaiVL replay: the replay clock drives Time.timeScale and Time.captureDeltaTime (pause, speed,
 		/// fixed-step video rendering), so "time-scale independent" tweens follow game time too. The game uses
 		/// them through DOVirtual.DelayedCall (ignoreTimeScale defaults to true) to end MC walks and turns; on
 		/// wall-clock time those fire early while a video renders slower than real time, during pause and at

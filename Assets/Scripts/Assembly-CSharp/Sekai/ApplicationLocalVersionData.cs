@@ -8,7 +8,7 @@ namespace Sekai
 	[global::MessagePack.MessagePackObjectAttribute(false)]
 	public class ApplicationLocalVersionData
 	{
-		private const string PREF_KEY = "VL_LOCAL_VERSION_DATA";
+		private const string PREF_KEY = "LOCAL_VERSION_DATA";
 
 		[global::MessagePack.KeyAttribute("DataVersion")]
 		public string DataVersion { get; set; }

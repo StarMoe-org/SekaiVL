@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using CP;
+using ReSekai;
 using Sekai.Core;
 using Sekai.Core.Live;
 using Sekai.Core.VirtualLive;
@@ -11,12 +13,10 @@ namespace Sekai.VLPlayer
 {
 	/// <summary>
 	/// Standalone Virtual Live player spawned inside Core.unity: loading, playback, seeking and the camera path.
-	/// The on-screen controls live in <see cref="VLPlayerHud"/>, video output in <see cref="VLOfflineRecorder"/>.
+	/// The on-screen controls live in <see cref="ReSekaiPlayerHud"/>, video output in <see cref="ReSekaiOfflineRecorder"/>.
 	/// </summary>
-	public class VLPlayerController : VirtualLiveController
+	public class VLPlayerController : VirtualLiveController, IReSekaiPlayer
 	{
-		public enum PlayerPhase { Loading, Ready, Failed, Exiting }
-
 		private const double AudioRestartThresholdSec = 0.25;
 		private const double AudioIgnoreThresholdSec = 0.012;
 		private const float AudioRestartCooldownSec = 3f;
@@ -24,10 +24,11 @@ namespace Sekai.VLPlayer
 
 		private VLResourceManager vlResource;
 		private StageManager stage;
-		private VLFrontView vlFrontView;
-		private VLFreeCamera freeCamera;
-		private VLOfflineRecorder recorder;
-		private VLPlayerHud hud;
+		private ReSekaiFrontView vlFrontView;
+		private VLFrontViewBridge frontViewBridge;
+		private ReSekaiFreeCamera freeCamera;
+		private ReSekaiOfflineRecorder recorder;
+		private ReSekaiPlayerHud hud;
 
 		private bool songAudioStale;
 		private float nextAudioRestartTime;
@@ -38,20 +39,63 @@ namespace Sekai.VLPlayer
 		private long pathAppliedMs = long.MinValue;
 		private int pathAppliedRevision = -1;
 
-		public PlayerPhase Phase { get; private set; } = PlayerPhase.Loading;
+		public ReSekaiPlayerPhase Phase { get; private set; } = ReSekaiPlayerPhase.Loading;
 		public string LoadingText { get; private set; } = string.Empty;
 		public float LoadingProgress { get; private set; }
 		public string FailureText { get; private set; } = string.Empty;
 
-		public VLClock Clock { get; private set; }
-		public VLReplayTimeline ReplayTimeline { get; private set; }
+		public ReSekaiClock Clock { get; private set; }
+		public ReSekaiReplayTimeline ReplayTimeline { get; private set; }
 		public LivePerformanceManager PerformanceManager { get; private set; }
-		public VLFreeCamera FreeCamera => freeCamera;
-		public VLOfflineRecorder Recorder => recorder;
-		public VLFrontView VlFrontView => vlFrontView;
+		public ReSekaiFreeCamera FreeCamera => freeCamera;
+		public ReSekaiOfflineRecorder Recorder => recorder;
+		public ReSekaiFrontView VlFrontView => vlFrontView;
 		public StageManager StageManager => stage;
 		public int VirtualLiveId => BootData?.MasterVirtualLive?.id ?? 0;
 		public string VirtualLiveName => BootData?.MasterVirtualLive?.name ?? string.Empty;
+
+		// ------------------------------------------------------------------ IReSekaiPlayer (the shared player code)
+
+		public int ContentId => VirtualLiveId;
+		public string ContentTitle => VirtualLiveName;
+		/// <summary>The HUD shows the chapter under the title instead.</summary>
+		public string Subtitle => string.Empty;
+		/// <summary>The game's FrontView is the bridge that hands its fades to this.</summary>
+		ReSekaiFrontView IReSekaiPlayer.FrontView => vlFrontView;
+		public Camera MainCamera => VirtualLiveCameraManager != null ? VirtualLiveCameraManager.Camera : null;
+		public RenderTexture RenderTexture => VirtualLiveCameraManager != null ? VirtualLiveCameraManager.VLRenderTexture : null;
+		public int CharacterCount => vlResource?.CharacterCount ?? 0;
+		public Sekai.Core.CharacterModel GetCharacterAtIndex(int index) => vlResource?.GetCharacterAtIndex(index);
+
+		/// <summary>The live wraps each performer's CharacterModel in a PerformerModel.</summary>
+		public int CharacterIndexOf(Component motion)
+		{
+			var performer = motion.GetComponentInParent<PerformerModel>();
+			if (performer == null || performer.Character == null || vlResource == null) return -1;
+			for (int i = 0; i < vlResource.CharacterCount; i++)
+			{
+				if (vlResource.GetCharacterAtIndex(i) == performer.Character) return i;
+			}
+			return -1;
+		}
+
+		public int CurrentChapterIndex => PerformanceManager?.CurrentState?.Index ?? -1;
+
+		/// <summary>A live has no camera of its own next to the free camera.</summary>
+		public bool UseOriginalCamera
+		{
+			get => false;
+			set { }
+		}
+
+		public bool? AudienceVisible
+		{
+			get => Avatar != null ? Avatar.AudienceVisible : (bool?)null;
+			set
+			{
+				if (Avatar != null && value.HasValue) Avatar.AudienceVisible = value.Value;
+			}
+		}
 
 		public override IVLResourceManager VlResource => vlResource;
 		public override IStageManager Stage => stage;
@@ -67,9 +111,10 @@ namespace Sekai.VLPlayer
 
 		protected override void Setup()
 		{
-			Clock = new VLClock();
-			ReplayTimeline = new VLReplayTimeline();
-			hud = gameObject.AddComponent<VLPlayerHud>();
+			ReSekaiPlayer.Current = this;
+			Clock = new ReSekaiClock();
+			ReplayTimeline = new ReSekaiReplayTimeline();
+			hud = gameObject.AddComponent<ReSekaiPlayerHud>();
 			hud.Setup(this);
 			if (BootData == null)
 			{
@@ -101,7 +146,7 @@ namespace Sekai.VLPlayer
 				// Two frames so the text is on screen before the main thread is busy.
 				yield return null;
 				yield return null;
-				if (Phase != PlayerPhase.Loading) yield break;
+				if (Phase != ReSekaiPlayerPhase.Loading) yield break;
 				try
 				{
 					steps[i].run();
@@ -113,7 +158,7 @@ namespace Sekai.VLPlayer
 				}
 			}
 			LoadingProgress = 1f;
-			Phase = PlayerPhase.Ready;
+			Phase = ReSekaiPlayerPhase.Ready;
 		}
 
 		private void LoadScene()
@@ -137,16 +182,18 @@ namespace Sekai.VLPlayer
 			VirtualLiveCameraManager.Setup(this, global::Sekai.VLQuality.High);
 			VirtualLiveCameraManager.FreeCameraOverride = true;
 
-			vlFrontView = gameObject.AddComponent<VLFrontView>();
+			vlFrontView = gameObject.AddComponent<ReSekaiFrontView>();
 			vlFrontView.InitializeDisplay(VirtualLiveCameraManager.VLRenderTexture);
-			vlFrontView.Setup(this);
-			FrontView = vlFrontView;
+			frontViewBridge = gameObject.AddComponent<VLFrontViewBridge>();
+			frontViewBridge.View = vlFrontView;
+			frontViewBridge.Setup(this);
+			FrontView = frontViewBridge;
 
-			freeCamera = gameObject.AddComponent<VLFreeCamera>();
-			freeCamera.Setup(this, VirtualLiveCameraManager.Camera);
+			freeCamera = gameObject.AddComponent<ReSekaiFreeCamera>();
+			freeCamera.Setup(this, transform, VirtualLiveCameraManager.Camera);
 			freeCamera.IsOverUi = hud.IsOverUi;
 
-			recorder = gameObject.AddComponent<VLOfflineRecorder>();
+			recorder = gameObject.AddComponent<ReSekaiOfflineRecorder>();
 			recorder.Setup(this);
 
 			PerformanceManager = new LivePerformanceManager();
@@ -162,18 +209,90 @@ namespace Sekai.VLPlayer
 			vlResource.RegisterMusicVideoLightModel(stage);
 		}
 
+		/// <summary>One chapter per setlist state: countdown, songs, MCs, voice messages, the end.</summary>
+		private List<ReSekaiReplayTimeline.ChapterInfo> BuildChapters()
+		{
+			var chapters = new List<ReSekaiReplayTimeline.ChapterInfo>();
+			LivePerformanceManager perfManager = PerformanceManager;
+			if (perfManager?.States == null) return chapters;
+			var states = perfManager.States;
+			var mdm = CP.SingletonMonoBehaviour<global::Sekai.MasterDataManager>.Instance;
+
+			int mcNum = 0;
+			int songNum = 0;
+			for (int i = 0; i < states.Length; i++)
+			{
+				var st = states[i];
+				long startMs = perfManager.GetStateStartTimeMs(i);
+				long endMs = startMs + st.Duration;
+				string label;
+				bool isAux = false;
+
+				if (st is WaitState)
+				{
+					label = "开场倒计时";
+					isAux = true;
+				}
+				else if (st is FinalState)
+				{
+					label = "散场";
+					isAux = true;
+				}
+				else if (st is LiveState ls)
+				{
+					songNum++;
+					string title = $"歌曲 {songNum}";
+					if (ls.LiveData?.Vocal != null)
+					{
+						var mAll = mdm?.GetMasterMusicAll(ls.LiveData.Vocal.musicId);
+						if (mAll?.music != null && !string.IsNullOrEmpty(mAll.music.title))
+							title = mAll.music.title;
+					}
+					label = title;
+				}
+				else if (st is VirtualMessageState)
+				{
+					label = "语音留言";
+				}
+				else if (st is MCTimelineStateBase)
+				{
+					mcNum++;
+					label = $"MC {mcNum}";
+				}
+				else if (st is MCState)
+				{
+					mcNum++;
+					label = $"MC {mcNum}";
+				}
+				else
+				{
+					label = $"第 {i + 1} 段";
+				}
+
+				chapters.Add(new ReSekaiReplayTimeline.ChapterInfo
+				{
+					stateIndex = i,
+					label = label,
+					startMs = startMs,
+					endMs = endMs,
+					isWaitOrFinal = isAux
+				});
+			}
+			return chapters;
+		}
+
 		private void FinishLoad()
 		{
 			PerformanceManager.OnFinishLive = OnPlaybackFinished;
 			PerformanceManager.OnErrorLive = () => ReportProblem("切换章节时出错，可用滑条或章节列表跳到别处。", null);
 			LockOnModule.GlobalSpotLight = stage.GlobalSpotLight;
 
-			ReplayTimeline.BuildChapters(PerformanceManager);
+			ReplayTimeline.SetChapters(BuildChapters());
 			long startMs = ReplayTimeline.GetFirstMainContentStartMs();
 			Clock.SetRange(startMs, ReplayTimeline.GetLastMainContentEndMs());
 			Clock.Reset(startMs);
 			Clock.AcquireEngineTime();
-			VLAudio.Apply();
+			ReSekaiAudio.Apply();
 
 			if (VirtualLiveId > 0)
 			{
@@ -189,7 +308,7 @@ namespace Sekai.VLPlayer
 					ReportProblem("关键帧文件损坏，已忽略。", ex);
 				}
 			}
-			ApplyQuality(VLRenderQuality.Preview);
+			ApplyQuality(ReSekaiRenderQuality.Preview);
 			PerformanceManager.ForceSeekToGlobalTimeMs(startMs);
 			FrameMessageSpeaker();
 		}
@@ -208,7 +327,7 @@ namespace Sekai.VLPlayer
 		{
 			if (ex != null) Debug.LogException(ex);
 			FailureText = ex != null ? $"{message}\n{ex.GetType().Name}: {ex.Message}" : message;
-			Phase = PlayerPhase.Failed;
+			Phase = ReSekaiPlayerPhase.Failed;
 		}
 
 		private void ReportProblem(string message, Exception ex)
@@ -219,7 +338,7 @@ namespace Sekai.VLPlayer
 
 		private void Update()
 		{
-			if (Phase != PlayerPhase.Ready) return;
+			if (Phase != ReSekaiPlayerPhase.Ready) return;
 			hud.HandleKeyboard();
 			ApplyDisplayResolution();
 
@@ -323,7 +442,7 @@ namespace Sekai.VLPlayer
 
 		public void TogglePause()
 		{
-			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
 			if (Clock.IsPaused && Clock.IsAtEnd)
 			{
 				Seek(Clock.StartMs);
@@ -335,7 +454,7 @@ namespace Sekai.VLPlayer
 		{
 			if (Clock.IsPaused == paused) return;
 			Clock.IsPaused = paused;
-			VLAudio.SetPaused(paused);
+			ReSekaiAudio.SetPaused(paused);
 			if (!paused && songAudioStale)
 			{
 				songAudioStale = false;
@@ -357,26 +476,26 @@ namespace Sekai.VLPlayer
 
 		public void RefreshAudioMute()
 		{
-			VLAudio.SetMuted(IsAudioMutedForRender);
+			ReSekaiAudio.SetMuted(IsAudioMutedForRender);
 		}
 
 		public void Seek(long targetMs)
 		{
-			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
 			SeekInternal(targetMs, restartAudio: !Clock.IsPaused);
 		}
 
 		/// <summary>Preview while the slider is held. Only moves inside the running song; everything else waits for release.</summary>
 		public void ScrubPreview(long targetMs)
 		{
-			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
 			if (Time.unscaledTime - lastScrubTime < LiveScrubIntervalMs / 1000f) return;
 			if (!PerformanceManager.IsSameLiveState(targetMs)) return;
 			lastScrubTime = Time.unscaledTime;
 			SeekInternal(targetMs, restartAudio: false);
 		}
 
-		internal bool SeekInternal(long targetMs, bool restartAudio)
+		public bool SeekInternal(long targetMs, bool restartAudio)
 		{
 			Clock.SetTimeMs(targetMs);
 			try
@@ -398,7 +517,7 @@ namespace Sekai.VLPlayer
 
 		public void StepFrame(int direction)
 		{
-			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
 			SetPaused(true);
 			if (direction > 0)
 			{
@@ -410,7 +529,7 @@ namespace Sekai.VLPlayer
 			}
 			else
 			{
-				SeekInternal((long)Math.Round((Clock.CurrentTimeSec - VLClock.SimulationStepSec) * 1000.0), restartAudio: false);
+				SeekInternal((long)Math.Round((Clock.CurrentTimeSec - ReSekaiClock.SimulationStepSec) * 1000.0), restartAudio: false);
 			}
 		}
 
@@ -440,17 +559,17 @@ namespace Sekai.VLPlayer
 
 		// ------------------------------------------------------------------ camera keyframes
 
-		public VLReplayTimeline.CameraKeyframe CaptureKeyframe() => CaptureKeyframeAt(Clock.CurrentTimeMs);
+		public ReSekaiReplayTimeline.CameraKeyframe CaptureKeyframe() => CaptureKeyframeAt(Clock.CurrentTimeMs);
 
 		/// <summary>The current camera as the keyframe at this time (a new one, or the pose of the one already there).</summary>
-		public VLReplayTimeline.CameraKeyframe CaptureKeyframeAt(long timeMs)
+		public ReSekaiReplayTimeline.CameraKeyframe CaptureKeyframeAt(long timeMs)
 		{
-			if (Phase != PlayerPhase.Ready || IsRecorderBusy) return null;
+			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return null;
 			bool existed = ReplayTimeline.FindAt(timeMs) != null;
 			var kf = ReplayTimeline.AddOrUpdateKeyframe(timeMs, freeCamera.Position, freeCamera.CurrentRotation,
 				freeCamera.FieldOfView, freeCamera.Roll, freeCamera.LockOnCharacterIndex);
 			SaveKeyframes();
-			hud.Toast($"{(existed ? "已更新" : "已添加")}关键帧 {VLClock.FormatTimeMs(timeMs - Clock.StartMs)}（共 {ReplayTimeline.Keyframes.Count} 个）");
+			hud.Toast($"{(existed ? "已更新" : "已添加")}关键帧 {ReSekaiClock.FormatTimeMs(timeMs - Clock.StartMs)}（共 {ReplayTimeline.Keyframes.Count} 个）");
 			return kf;
 		}
 
@@ -472,10 +591,10 @@ namespace Sekai.VLPlayer
 		/// <summary>0 = follow the window.</summary>
 		public int DisplayHeight
 		{
-			get => PlayerPrefs.GetInt("VL_DISPLAY_HEIGHT", Application.isMobilePlatform ? 720 : 0);
+			get => PlayerPrefs.GetInt("DISPLAY_HEIGHT", Application.isMobilePlatform ? 720 : 0);
 			set
 			{
-				PlayerPrefs.SetInt("VL_DISPLAY_HEIGHT", value);
+				PlayerPrefs.SetInt("DISPLAY_HEIGHT", value);
 				ApplyDisplayResolution();
 			}
 		}
@@ -501,19 +620,38 @@ namespace Sekai.VLPlayer
 			}
 		}
 
-		private VLQualityProfile activeQuality;
+		private ReSekaiQualityProfile activeQuality;
 
 		/// <summary>The picture options in use (a copy of the watching or the rendering profile).</summary>
-		public VLQualityProfile ActiveQuality => activeQuality;
+		public ReSekaiQualityProfile ActiveQuality => activeQuality;
 
 		/// <summary>Switch picture options. While a video renders, the recorder sets the output size itself.</summary>
-		public void ApplyQuality(VLQualityProfile quality)
+		public void ApplyQuality(ReSekaiQualityProfile quality)
 		{
 			activeQuality = quality.Clone();
-			VLRenderQuality.ApplyGlobal(activeQuality, VirtualLiveCameraManager, stage);
+			int msaa = ReSekaiRenderQuality.ApplyGlobal(activeQuality);
+			var cameras = VirtualLiveCameraManager;
+			if (cameras != null)
+			{
+				if (cameras.Camera != null) cameras.Camera.allowMSAA = msaa > 1;
+				cameras.SetRenderFormat(msaa);
+				cameras.PostEffect?.SetQuality(activeQuality.smaa, activeQuality.bloom);
+			}
+			int monitor = Mathf.Clamp(activeQuality.monitor, 0, MonitorSizes.Length - 1);
+			// Resizing the screens rebuilds their render textures, so only when it changes (sliders apply every frame).
+			if (stage != null && monitor != appliedMonitor)
+			{
+				appliedMonitor = monitor;
+				stage.SetMonitorResolution(MonitorSizes[monitor].x, MonitorSizes[monitor].y);
+			}
 			requestedResolution = Vector2Int.zero;
 			ApplyDisplayResolution();
 		}
+
+		/// <summary>Stage screens for ReSekaiPlayerApp.MonitorLabels: low, medium (the game), high, highest.</summary>
+		private static readonly Vector2Int[] MonitorSizes =
+			{ new Vector2Int(512, 256), new Vector2Int(1024, 512), new Vector2Int(2048, 1024), new Vector2Int(4096, 2048) };
+		private int appliedMonitor = -1;
 
 		private void ApplyDisplayResolution()
 		{
@@ -530,7 +668,7 @@ namespace Sekai.VLPlayer
 			var wanted = new Vector2Int(width, height);
 			if (wanted == requestedResolution || width < 16 || height < 16) return;
 			requestedResolution = wanted;
-			float scale = activeQuality != null ? VLRenderQuality.EffectiveScale(activeQuality, width, height) : 1f;
+			float scale = activeQuality != null ? ReSekaiRenderQuality.EffectiveScale(activeQuality, width, height) : 1f;
 			VirtualLiveCameraManager.SetCustomResolution(Mathf.RoundToInt(width * scale) & ~1, Mathf.RoundToInt(height * scale) & ~1);
 			vlFrontView.SetRenderTexture(VirtualLiveCameraManager.VLRenderTexture, wanted, activeQuality);
 		}
@@ -539,21 +677,21 @@ namespace Sekai.VLPlayer
 
 		protected override void OnSystemPause(bool pause)
 		{
-			if (!pause || Phase != PlayerPhase.Ready) return;
+			if (!pause || Phase != ReSekaiPlayerPhase.Ready) return;
 			recorder.OnAppSuspended();
 			if (!IsRecorderBusy) SetPaused(true);
 		}
 
 		public void ReturnToDashboard()
 		{
-			if (Phase == PlayerPhase.Exiting) return;
+			if (Phase == ReSekaiPlayerPhase.Exiting) return;
 			PreExit();
 			CP.SingletonMonoBehaviour<global::Sekai.SceneManager>.Instance.RequestScene(global::Sekai.SceneManager.Scene.VLBoot);
 		}
 
 		protected override void PreExit()
 		{
-			Phase = PlayerPhase.Exiting;
+			Phase = ReSekaiPlayerPhase.Exiting;
 			Release();
 		}
 
@@ -565,13 +703,13 @@ namespace Sekai.VLPlayer
 			// Each part is independent: one failing must not leave the app muted, frozen or in fixed-step time.
 			Guard(() => recorder?.Abort("已退出"));
 			Guard(() => Clock.ReleaseEngineTime());
-			Guard(VLAudio.Reset);
+			Guard(ReSekaiAudio.Reset);
 			Guard(() => PerformanceManager?.Unload());
 			Guard(() => stage?.Unload());
 			Guard(() => Avatar?.OnExit());
 			Guard(() => { if (VirtualLiveCameraManager != null) VirtualLiveCameraManager.Unload(); });
 			Guard(() => vlResource?.Unload());
-			Guard(VLRenderQuality.RestoreGlobal);
+			Guard(ReSekaiRenderQuality.RestoreGlobal);
 			Guard(() => CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance?.StopBGM(0f));
 			Guard(() => CP.SingletonMonoBehaviour<global::Sekai.SoundManager>.Instance?.StopVoiceAll(requreCallback: false));
 		}
@@ -590,8 +728,9 @@ namespace Sekai.VLPlayer
 
 		private void OnDestroy()
 		{
+			if (ReSekaiPlayer.Current == (IReSekaiPlayer)this) ReSekaiPlayer.Current = null;
 			Guard(() => Clock?.ReleaseEngineTime());
-			Guard(VLAudio.Reset);
+			Guard(ReSekaiAudio.Reset);
 		}
 
 		public override void OnUpdateSettings() { }

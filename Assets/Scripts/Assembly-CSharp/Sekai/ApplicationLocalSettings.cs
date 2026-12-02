@@ -6,7 +6,7 @@ namespace Sekai
 	[Serializable]
 	public class ApplicationLocalSettings
 	{
-		private const string PREF_KEY = "VL_LOCAL_SETTINGS_JSON";
+		private const string PREF_KEY = "LOCAL_SETTINGS_JSON";
 		private static ApplicationLocalSettings cache;
 
 		public VLQuality VirtualLiveQuality = VLQuality.High;
