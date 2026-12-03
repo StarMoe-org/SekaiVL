@@ -361,41 +361,11 @@ namespace MagicaCloth
 		public static global::Unity.Mathematics.quaternion ClampAngle(global::Unity.Mathematics.quaternion from, global::Unity.Mathematics.quaternion to, float maxAngle)
 		{
 			double num = global::ReSekai.Decompiler.NativeImports.acos(((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y))) & 0x7FFFFFFF) <= 2139095040u && !(from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y)) > 1f)) ? (from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y))) & 0x7FFFFFFF) <= 2139095040u && !(from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y)) > 1f)) ? (from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y))) : 1f) < -1f)) ? ((double)(((uint)(global::System.BitConverter.SingleToInt32Bits(from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y))) & 0x7FFFFFFF) <= 2139095040u && !(from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y)) > 1f)) ? (from.value.w * to.value.w + (from.value.z * to.value.z + (from.value.x * to.value.x + from.value.y * to.value.y))) : 1f)) : (-1.0));
-			float w;
-			float z2;
-			float y2;
-			float x2;
 			if (((!((float)num + (float)num > (float)3.141592653589793)) ? ((float)num + (float)num) : ((float)3.141592653589793 * 2f - ((float)num + (float)num))) <= maxAngle)
 			{
-				float x = to.value.x;
-				float y = to.value.y;
-				float z = to.value.z;
-				w = to.value.w;
-				z2 = z;
-				y2 = y;
-				x2 = x;
+				return to;
 			}
-			else
-			{
-				global::ReSekai.Decompiler.Unrecovered.At(169254852uL);
-				float num2 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169254872uL);
-				float num3 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169254872uL);
-				float num4 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169254872uL);
-				w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169254872uL);
-				z2 = num4;
-				y2 = num3;
-				x2 = num2;
-			}
-			return new global::Unity.Mathematics.quaternion
-			{
-				value = 
-				{
-					x = x2,
-					y = y2,
-					z = z2,
-					w = w
-				}
-			};
+			return global::Unity.Mathematics.math.slerp(from, to, maxAngle / ((!((float)num + (float)num > (float)3.141592653589793)) ? ((float)num + (float)num) : ((float)3.141592653589793 * 2f - ((float)num + (float)num))));
 		}
 
 		[MethodImpl((MethodImplOptions)256)]
@@ -837,6 +807,9 @@ namespace MagicaCloth
 			p = default;
 			if (global::System.Math.Abs(1f - r1 / r2) > 0.001f)
 			{
+				if (1 == 0)
+				{
+				}
 				float num8;
 				float num9;
 				float z2;
@@ -895,6 +868,9 @@ namespace MagicaCloth
 					num13 = y3;
 					num14 = num16;
 					num15 = x3;
+				}
+				if (1 == 0)
+				{
 				}
 				return IntersectLineConeSurface(a, default, new global::Unity.Mathematics.float3
 				{
@@ -1477,15 +1453,33 @@ namespace MagicaCloth
 			if (1 == 0)
 			{
 			}
-			global::ReSekai.Decompiler.Unrecovered.At(169265984uL);
-			throw global::ReSekai.Decompiler.Unrecovered.Fail(169265984uL);
+			return global::Unity.Mathematics.quaternion.LookRotation(new global::Unity.Mathematics.float3
+			{
+				x = (p0.x - (p0.x + p1.x + p2.x) / 3f) * (1f / (float)global::System.Math.Sqrt((p0.z - (p0.z + p1.z + p2.z) / 3f) * (p0.z - (p0.z + p1.z + p2.z) / 3f) + ((p0.x - (p0.x + p1.x + p2.x) / 3f) * (p0.x - (p0.x + p1.x + p2.x) / 3f) + (p0.y - (p0.y + p1.y + p2.y) / 3f) * (p0.y - (p0.y + p1.y + p2.y) / 3f)))),
+				y = (p0.y - (p0.y + p1.y + p2.y) / 3f) * (1f / (float)global::System.Math.Sqrt((p0.z - (p0.z + p1.z + p2.z) / 3f) * (p0.z - (p0.z + p1.z + p2.z) / 3f) + ((p0.x - (p0.x + p1.x + p2.x) / 3f) * (p0.x - (p0.x + p1.x + p2.x) / 3f) + (p0.y - (p0.y + p1.y + p2.y) / 3f) * (p0.y - (p0.y + p1.y + p2.y) / 3f)))),
+				z = (p0.z - (p0.z + p1.z + p2.z) / 3f) * (1f / (float)global::System.Math.Sqrt((p0.z - (p0.z + p1.z + p2.z) / 3f) * (p0.z - (p0.z + p1.z + p2.z) / 3f) + ((p0.x - (p0.x + p1.x + p2.x) / 3f) * (p0.x - (p0.x + p1.x + p2.x) / 3f) + (p0.y - (p0.y + p1.y + p2.y) / 3f) * (p0.y - (p0.y + p1.y + p2.y) / 3f))))
+			}, new global::Unity.Mathematics.float3
+			{
+				x = ((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) * (1f / (float)global::System.Math.Sqrt(((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) * ((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) + (((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) * ((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) + ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z)) * ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z))))),
+				y = ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z)) * (1f / (float)global::System.Math.Sqrt(((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) * ((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) + (((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) * ((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) + ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z)) * ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z))))),
+				z = ((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) * (1f / (float)global::System.Math.Sqrt(((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) * ((p1.x - p0.x) * (p2.y - p0.y) - (p1.y - p0.y) * (p2.x - p0.x)) + (((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) * ((p1.y - p0.y) * (p2.z - p0.z) - (p1.z - p0.z) * (p2.y - p0.y)) + ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z)) * ((p1.z - p0.z) * (p2.x - p0.x) - (p1.x - p0.x) * (p2.z - p0.z)))))
+			});
 		}
 
 		[MethodImpl((MethodImplOptions)256)]
 		public static global::Unity.Mathematics.quaternion TriangleCenterRotation(global::Unity.Mathematics.float3 p0, global::Unity.Mathematics.float3 p1, global::Unity.Mathematics.float3 p2, global::Unity.Mathematics.float3 p3)
 		{
-			global::ReSekai.Decompiler.Unrecovered.At(169266624uL);
-			throw global::ReSekai.Decompiler.Unrecovered.Fail(169266624uL);
+			return global::Unity.Mathematics.quaternion.LookRotation(new global::Unity.Mathematics.float3
+			{
+				x = (p3.x - p2.x) * (1f / (float)global::System.Math.Sqrt((p3.z - p2.z) * (p3.z - p2.z) + ((p3.x - p2.x) * (p3.x - p2.x) + (p3.y - p2.y) * (p3.y - p2.y)))),
+				y = (p3.y - p2.y) * (1f / (float)global::System.Math.Sqrt((p3.z - p2.z) * (p3.z - p2.z) + ((p3.x - p2.x) * (p3.x - p2.x) + (p3.y - p2.y) * (p3.y - p2.y)))),
+				z = (p3.z - p2.z) * (1f / (float)global::System.Math.Sqrt((p3.z - p2.z) * (p3.z - p2.z) + ((p3.x - p2.x) * (p3.x - p2.x) + (p3.y - p2.y) * (p3.y - p2.y))))
+			}, new global::Unity.Mathematics.float3
+			{
+				x = (((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) * (1f / (float)global::System.Math.Sqrt(((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) * ((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) + (((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) * ((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) + ((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z)) * ((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z))))) + ((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) * (1f / (float)global::System.Math.Sqrt(((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) * ((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) + (((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) * ((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) + ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)) * ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)))))) * 0.5f,
+				y = (((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z)) * (1f / (float)global::System.Math.Sqrt(((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) * ((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) + (((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) * ((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) + ((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z)) * ((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z))))) + ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)) * (1f / (float)global::System.Math.Sqrt(((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) * ((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) + (((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) * ((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) + ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)) * ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)))))) * 0.5f,
+				z = (((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) * (1f / (float)global::System.Math.Sqrt(((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) * ((p2.x - p0.x) * (p3.y - p0.y) - (p2.y - p0.y) * (p3.x - p0.x)) + (((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) * ((p2.y - p0.y) * (p3.z - p0.z) - (p2.z - p0.z) * (p3.y - p0.y)) + ((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z)) * ((p2.z - p0.z) * (p3.x - p0.x) - (p2.x - p0.x) * (p3.z - p0.z))))) + ((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) * (1f / (float)global::System.Math.Sqrt(((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) * ((p2.y - p1.y) * (p3.x - p1.x) - (p2.x - p1.x) * (p3.y - p1.y)) + (((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) * ((p2.z - p1.z) * (p3.y - p1.y) - (p2.y - p1.y) * (p3.z - p1.z)) + ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)) * ((p2.x - p1.x) * (p3.z - p1.z) - (p2.z - p1.z) * (p3.x - p1.x)))))) * 0.5f
+			});
 		}
 
 		[MethodImpl((MethodImplOptions)256)]

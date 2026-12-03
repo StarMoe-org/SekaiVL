@@ -267,9 +267,920 @@ namespace MagicaCloth
 			[global::Unity.Collections.ReadOnlyAttribute]
 			public global::Unity.Collections.NativeArray<global::MagicaCloth.PhysicsManagerWindData.WindData> windData;
 
-			public void Execute(int teamId)
+			public unsafe void Execute(int teamId)
 			{
-				throw global::ReSekai.Decompiler.Unrecovered.Fail(169143320uL);
+				//The blocks IL_558d are reachable both inside and outside the pinned region starting at IL_552f. ILSpy has duplicated these blocks in order to place them both within and outside the `fixed` statement.
+				//The blocks IL_558d, IL_55c1, IL_55c5 are reachable both inside and outside the pinned region starting at IL_0513. ILSpy has duplicated these blocks in order to place them both within and outside the `fixed` statement.
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamData);
+				TeamData tdata = *(TeamData*)((byte*)unsafeBufferPointerWithoutChecks + teamId * (uint)sizeof(TeamData));
+				TeamData* ptr = (TeamData*)((byte*)unsafeBufferPointerWithoutChecks + teamId * (uint)sizeof(TeamData));
+				ChunkData particleChunk = ptr->particleChunk;
+				ChunkData colliderChunk = ptr->colliderChunk;
+				ChunkData skinningBoneChunk = ptr->skinningBoneChunk;
+				uint num = ptr->flag;
+				float dynamicFriction = ptr->dynamicFriction;
+				float staticFriction = ptr->staticFriction;
+				float selfCollisionRange = ptr->selfCollisionRange;
+				int boneIndex = ptr->boneIndex;
+				float x = ptr->initScale.x;
+				global::Unity.Mathematics.float3 initScale = ptr->initScale;
+				float y = ptr->initScale.y;
+				float z = ptr->initScale.z;
+				float num2 = ptr->scaleRatio;
+				float x2 = ptr->scaleDirection.x;
+				global::Unity.Mathematics.float3 scaleDirection = ptr->scaleDirection;
+				global::Unity.Mathematics.float4 quaternionScale = ptr->quaternionScale;
+				float time = ptr->time;
+				float oldTime = ptr->oldTime;
+				float addTime = ptr->addTime;
+				float timeScale = ptr->timeScale;
+				float nowTime = ptr->nowTime;
+				float startTime = ptr->startTime;
+				int updateCount = ptr->updateCount;
+				float blendRatio = ptr->blendRatio;
+				global::Unity.Mathematics.float3 externalForce = ptr->externalForce;
+				float z2 = ptr->externalForce.z;
+				float forceMassInfluence = ptr->forceMassInfluence;
+				float forceWindInfluence = ptr->forceWindInfluence;
+				float forceWindRandomScale = ptr->forceWindRandomScale;
+				float forceWindSynchronization = ptr->forceWindSynchronization;
+				float velocityWeight = ptr->velocityWeight;
+				float velocityRecoverySpeed = ptr->velocityRecoverySpeed;
+				float x3 = ptr->gravityDirection.x;
+				global::Unity.Mathematics.float3 gravityDirection = ptr->gravityDirection;
+				ForceMode forceMode = ptr->forceMode;
+				float x4 = ptr->impactForce.x;
+				global::Unity.Mathematics.float3 impactForce = ptr->impactForce;
+				int calcCount = ptr->calcCount;
+				short restoreDistanceGroupIndex = ptr->restoreDistanceGroupIndex;
+				short triangleBendGroupIndex = ptr->triangleBendGroupIndex;
+				short clampDistanceGroupIndex = ptr->clampDistanceGroupIndex;
+				short clampDistance2GroupIndex = ptr->clampDistance2GroupIndex;
+				short clampPositionGroupIndex = ptr->clampPositionGroupIndex;
+				short clampRotationGroupIndex = ptr->clampRotationGroupIndex;
+				short restoreRotationGroupIndex = ptr->restoreRotationGroupIndex;
+				short adjustRotationGroupIndex = ptr->adjustRotationGroupIndex;
+				short springGroupIndex = ptr->springGroupIndex;
+				short volumeGroupIndex = ptr->volumeGroupIndex;
+				short airLineGroupIndex = ptr->airLineGroupIndex;
+				short lineWorkerGroupIndex = ptr->lineWorkerGroupIndex;
+				short triangleWorkerGroupIndex = ptr->triangleWorkerGroupIndex;
+				short selfCollisionGroupIndex = ptr->selfCollisionGroupIndex;
+				short edgeCollisionGroupIndex = ptr->edgeCollisionGroupIndex;
+				short penetrationGroupIndex = ptr->penetrationGroupIndex;
+				short baseSkinningGroupIndex = ptr->baseSkinningGroupIndex;
+				short twistGroupIndex = ptr->twistGroupIndex;
+				short compositeRotationGroupIndex = ptr->compositeRotationGroupIndex;
+				if ((byte)(num & 1) != 0)
+				{
+					if (teamId == 0)
+					{
+						fixed (float* ptr2 = &deltaTime)
+						{
+							UpdateTime(ref tdata, reset: false, ptr2[(num >> 7) & 1]);
+							*(TeamData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamData) + teamId * (uint)sizeof(TeamData)) = tdata;
+						}
+						return;
+					}
+					if ((uint)boneIndex >> 31 << 31 == 0)
+					{
+						void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(boneRotList);
+						void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(bonePosList);
+						fixed (float* ptr2 = &deltaTime)
+						{
+							float num3 = ptr2[(num >> 7) & 1];
+							float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3));
+							float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							float x6 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+							global::Unity.Mathematics.quaternion nowRotation = *(global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.quaternion));
+							void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(boneSclList);
+							float y3 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
+							float z3 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+							float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							float x7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							float w = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
+							float z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (long)(uint)boneIndex * (long)(uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							if (x > 0f)
+							{
+								num2 = (float)global::System.Math.Sqrt(z5 * z5 + (x7 * x7 + y4 * y4)) / (float)global::System.Math.Sqrt(z * z + (x * x + y * y));
+							}
+							WorldInfluence* ptr3 = (WorldInfluence*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamWorldInfluenceList) + teamId * (uint)sizeof(WorldInfluence));
+							CurveParam moveInfluence = ptr3->moveInfluence;
+							CurveParam rotInfluence = ptr3->rotInfluence;
+							float num4 = ptr3->oldRotation.value.x;
+							float num5 = ptr3->oldRotation.value.y;
+							float maxMoveSpeed = ptr3->maxMoveSpeed;
+							float maxRotationSpeed = ptr3->maxRotationSpeed;
+							float num6 = ptr3->oldPosition.x;
+							float num7 = ptr3->oldPosition.y;
+							float num8 = ptr3->oldRotation.value.z;
+							float num9 = ptr3->oldPosition.z;
+							int resetTeleport = ptr3->resetTeleport;
+							ClothParams.TeleportMode teleportMode = ptr3->teleportMode;
+							float num10 = ptr3->oldRotation.value.w;
+							float teleportDistance = ptr3->teleportDistance;
+							float teleportRotation = ptr3->teleportRotation;
+							float stabilizationTime = ptr3->stabilizationTime;
+							float clampRotationLimit = ptr3->clampRotationLimit;
+							double num11 = global::ReSekai.Decompiler.NativeImports.acos(((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5))) & 0x7FFFFFFF) <= 2139095040u && !(w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5)) > 1f)) ? (w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5))) & 0x7FFFFFFF) <= 2139095040u && !(w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5)) > 1f)) ? (w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5))) : 1f) < -1f)) ? ((double)(((uint)(global::System.BitConverter.SingleToInt32Bits(w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5))) & 0x7FFFFFFF) <= 2139095040u && !(w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5)) > 1f)) ? (w * num10 + (z3 * num8 + (x6 * num4 + y3 * num5))) : 1f)) : (-1.0));
+							TeamData tdata2;
+							global::Unity.Mathematics.float4 quaternionScale2;
+							global::Unity.Mathematics.float3 scaleDirection2;
+							bool flag;
+							if (resetTeleport != 1)
+							{
+								byte b = (byte)((num >> 19) & 1);
+								global::Unity.Mathematics.float3 float6 = new global::Unity.Mathematics.float3
+								{
+									x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+									y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+									z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+								};
+								global::Unity.Mathematics.float4 float7 = new global::Unity.Mathematics.float4
+								{
+									x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+									y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+									z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+									w = 1f
+								};
+								tdata2 = new TeamData
+								{
+									particleChunk = particleChunk,
+									colliderChunk = colliderChunk,
+									skinningBoneChunk = skinningBoneChunk,
+									flag = num,
+									dynamicFriction = dynamicFriction,
+									staticFriction = staticFriction,
+									selfCollisionRange = selfCollisionRange,
+									boneIndex = boneIndex,
+									initScale = initScale,
+									scaleRatio = num2,
+									scaleDirection = 
+									{
+										x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+										y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+										z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+									},
+									quaternionScale = 
+									{
+										x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+										y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+										z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+										w = 1f
+									},
+									time = time,
+									oldTime = oldTime,
+									addTime = addTime,
+									timeScale = timeScale,
+									nowTime = nowTime,
+									startTime = startTime,
+									updateCount = updateCount,
+									blendRatio = blendRatio,
+									externalForce = externalForce,
+									forceMassInfluence = forceMassInfluence,
+									forceWindInfluence = forceWindInfluence,
+									forceWindRandomScale = forceWindRandomScale,
+									forceWindSynchronization = forceWindSynchronization,
+									velocityWeight = velocityWeight,
+									velocityRecoverySpeed = velocityRecoverySpeed,
+									gravityDirection = gravityDirection,
+									forceMode = forceMode,
+									impactForce = impactForce,
+									calcCount = calcCount,
+									restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+									triangleBendGroupIndex = triangleBendGroupIndex,
+									clampDistanceGroupIndex = clampDistanceGroupIndex,
+									clampDistance2GroupIndex = clampDistance2GroupIndex,
+									clampPositionGroupIndex = clampPositionGroupIndex,
+									clampRotationGroupIndex = clampRotationGroupIndex,
+									restoreRotationGroupIndex = restoreRotationGroupIndex,
+									adjustRotationGroupIndex = adjustRotationGroupIndex,
+									springGroupIndex = springGroupIndex,
+									volumeGroupIndex = volumeGroupIndex,
+									airLineGroupIndex = airLineGroupIndex,
+									lineWorkerGroupIndex = lineWorkerGroupIndex,
+									triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+									selfCollisionGroupIndex = selfCollisionGroupIndex,
+									edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+									penetrationGroupIndex = penetrationGroupIndex,
+									baseSkinningGroupIndex = baseSkinningGroupIndex,
+									twistGroupIndex = twistGroupIndex,
+									compositeRotationGroupIndex = compositeRotationGroupIndex
+								};
+								quaternionScale2 = float7;
+								scaleDirection2 = float6;
+								flag = b != 0;
+							}
+							else if (!(((!((float)num11 + (float)num11 > (float)3.141592653589793)) ? ((float)num11 + (float)num11) : ((float)3.141592653589793 * 2f - ((float)num11 + (float)num11))) * 57.29578f >= teleportRotation) && !((float)global::System.Math.Sqrt((z4 - num9) * (z4 - num9) + ((x5 - num6) * (x5 - num6) + (y2 - num7) * (y2 - num7))) >= teleportDistance * num2))
+							{
+								byte b2 = (byte)((num >> 19) & 1);
+								global::Unity.Mathematics.float3 float8 = new global::Unity.Mathematics.float3
+								{
+									x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+									y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+									z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+								};
+								global::Unity.Mathematics.float4 float9 = new global::Unity.Mathematics.float4
+								{
+									x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+									y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+									z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+									w = 1f
+								};
+								tdata2 = new TeamData
+								{
+									particleChunk = particleChunk,
+									colliderChunk = colliderChunk,
+									skinningBoneChunk = skinningBoneChunk,
+									flag = num,
+									dynamicFriction = dynamicFriction,
+									staticFriction = staticFriction,
+									selfCollisionRange = selfCollisionRange,
+									boneIndex = boneIndex,
+									initScale = initScale,
+									scaleRatio = num2,
+									scaleDirection = 
+									{
+										x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+										y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+										z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+									},
+									quaternionScale = 
+									{
+										x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+										y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+										z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+										w = 1f
+									},
+									time = time,
+									oldTime = oldTime,
+									addTime = addTime,
+									timeScale = timeScale,
+									nowTime = nowTime,
+									startTime = startTime,
+									updateCount = updateCount,
+									blendRatio = blendRatio,
+									externalForce = externalForce,
+									forceMassInfluence = forceMassInfluence,
+									forceWindInfluence = forceWindInfluence,
+									forceWindRandomScale = forceWindRandomScale,
+									forceWindSynchronization = forceWindSynchronization,
+									velocityWeight = velocityWeight,
+									velocityRecoverySpeed = velocityRecoverySpeed,
+									gravityDirection = gravityDirection,
+									forceMode = forceMode,
+									impactForce = impactForce,
+									calcCount = calcCount,
+									restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+									triangleBendGroupIndex = triangleBendGroupIndex,
+									clampDistanceGroupIndex = clampDistanceGroupIndex,
+									clampDistance2GroupIndex = clampDistance2GroupIndex,
+									clampPositionGroupIndex = clampPositionGroupIndex,
+									clampRotationGroupIndex = clampRotationGroupIndex,
+									restoreRotationGroupIndex = restoreRotationGroupIndex,
+									adjustRotationGroupIndex = adjustRotationGroupIndex,
+									springGroupIndex = springGroupIndex,
+									volumeGroupIndex = volumeGroupIndex,
+									airLineGroupIndex = airLineGroupIndex,
+									lineWorkerGroupIndex = lineWorkerGroupIndex,
+									triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+									selfCollisionGroupIndex = selfCollisionGroupIndex,
+									edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+									penetrationGroupIndex = penetrationGroupIndex,
+									baseSkinningGroupIndex = baseSkinningGroupIndex,
+									twistGroupIndex = twistGroupIndex,
+									compositeRotationGroupIndex = compositeRotationGroupIndex
+								};
+								quaternionScale2 = float9;
+								scaleDirection2 = float8;
+								flag = b2 != 0;
+							}
+							else
+							{
+								switch (teleportMode)
+								{
+								default:
+								{
+									byte b3 = (byte)((num >> 19) & 1);
+									global::Unity.Mathematics.float3 float14 = new global::Unity.Mathematics.float3
+									{
+										x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+										y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+										z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+									};
+									global::Unity.Mathematics.float4 float15 = new global::Unity.Mathematics.float4
+									{
+										x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+										y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+										z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+										w = 1f
+									};
+									tdata2 = new TeamData
+									{
+										particleChunk = particleChunk,
+										colliderChunk = colliderChunk,
+										skinningBoneChunk = skinningBoneChunk,
+										flag = num,
+										dynamicFriction = dynamicFriction,
+										staticFriction = staticFriction,
+										selfCollisionRange = selfCollisionRange,
+										boneIndex = boneIndex,
+										initScale = initScale,
+										scaleRatio = num2,
+										scaleDirection = 
+										{
+											x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+											y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+											z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+										},
+										quaternionScale = 
+										{
+											x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+											y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+											z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+											w = 1f
+										},
+										time = time,
+										oldTime = oldTime,
+										addTime = addTime,
+										timeScale = timeScale,
+										nowTime = nowTime,
+										startTime = startTime,
+										updateCount = updateCount,
+										blendRatio = blendRatio,
+										externalForce = externalForce,
+										forceMassInfluence = forceMassInfluence,
+										forceWindInfluence = forceWindInfluence,
+										forceWindRandomScale = forceWindRandomScale,
+										forceWindSynchronization = forceWindSynchronization,
+										velocityWeight = velocityWeight,
+										velocityRecoverySpeed = velocityRecoverySpeed,
+										gravityDirection = gravityDirection,
+										forceMode = forceMode,
+										impactForce = impactForce,
+										calcCount = calcCount,
+										restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+										triangleBendGroupIndex = triangleBendGroupIndex,
+										clampDistanceGroupIndex = clampDistanceGroupIndex,
+										clampDistance2GroupIndex = clampDistance2GroupIndex,
+										clampPositionGroupIndex = clampPositionGroupIndex,
+										clampRotationGroupIndex = clampRotationGroupIndex,
+										restoreRotationGroupIndex = restoreRotationGroupIndex,
+										adjustRotationGroupIndex = adjustRotationGroupIndex,
+										springGroupIndex = springGroupIndex,
+										volumeGroupIndex = volumeGroupIndex,
+										airLineGroupIndex = airLineGroupIndex,
+										lineWorkerGroupIndex = lineWorkerGroupIndex,
+										triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+										selfCollisionGroupIndex = selfCollisionGroupIndex,
+										edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+										penetrationGroupIndex = penetrationGroupIndex,
+										baseSkinningGroupIndex = baseSkinningGroupIndex,
+										twistGroupIndex = twistGroupIndex,
+										compositeRotationGroupIndex = compositeRotationGroupIndex
+									};
+									quaternionScale2 = float15;
+									scaleDirection2 = float14;
+									flag = b3 != 0;
+									break;
+								}
+								case ClothParams.TeleportMode.Reset:
+								{
+									flag = (byte)((num >> 19) & 1) != 0;
+									num |= 0x30000;
+									global::Unity.Mathematics.float3 float12 = new global::Unity.Mathematics.float3
+									{
+										x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+										y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+										z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+									};
+									global::Unity.Mathematics.float4 float13 = new global::Unity.Mathematics.float4
+									{
+										x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+										y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+										z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+										w = 1f
+									};
+									tdata2 = new TeamData
+									{
+										particleChunk = particleChunk,
+										colliderChunk = colliderChunk,
+										skinningBoneChunk = skinningBoneChunk,
+										flag = num,
+										dynamicFriction = dynamicFriction,
+										staticFriction = staticFriction,
+										selfCollisionRange = selfCollisionRange,
+										boneIndex = boneIndex,
+										initScale = initScale,
+										scaleRatio = num2,
+										scaleDirection = 
+										{
+											x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+											y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+											z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+										},
+										quaternionScale = 
+										{
+											x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+											y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+											z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+											w = 1f
+										},
+										time = time,
+										oldTime = oldTime,
+										addTime = addTime,
+										timeScale = timeScale,
+										nowTime = nowTime,
+										startTime = startTime,
+										updateCount = updateCount,
+										blendRatio = blendRatio,
+										externalForce = externalForce,
+										forceMassInfluence = forceMassInfluence,
+										forceWindInfluence = forceWindInfluence,
+										forceWindRandomScale = forceWindRandomScale,
+										forceWindSynchronization = forceWindSynchronization,
+										velocityWeight = velocityWeight,
+										velocityRecoverySpeed = velocityRecoverySpeed,
+										gravityDirection = gravityDirection,
+										forceMode = forceMode,
+										impactForce = impactForce,
+										calcCount = calcCount,
+										restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+										triangleBendGroupIndex = triangleBendGroupIndex,
+										clampDistanceGroupIndex = clampDistanceGroupIndex,
+										clampDistance2GroupIndex = clampDistance2GroupIndex,
+										clampPositionGroupIndex = clampPositionGroupIndex,
+										clampRotationGroupIndex = clampRotationGroupIndex,
+										restoreRotationGroupIndex = restoreRotationGroupIndex,
+										adjustRotationGroupIndex = adjustRotationGroupIndex,
+										springGroupIndex = springGroupIndex,
+										volumeGroupIndex = volumeGroupIndex,
+										airLineGroupIndex = airLineGroupIndex,
+										lineWorkerGroupIndex = lineWorkerGroupIndex,
+										triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+										selfCollisionGroupIndex = selfCollisionGroupIndex,
+										edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+										penetrationGroupIndex = penetrationGroupIndex,
+										baseSkinningGroupIndex = baseSkinningGroupIndex,
+										twistGroupIndex = twistGroupIndex,
+										compositeRotationGroupIndex = compositeRotationGroupIndex
+									};
+									quaternionScale2 = float13;
+									scaleDirection2 = float12;
+									break;
+								}
+								case ClothParams.TeleportMode.Keep:
+								{
+									int num12 = (((byte)((num >> 19) & 1) != 0) ? 1 : 1);
+									num |= 0x80000;
+									flag = (byte)num12 != 0;
+									global::Unity.Mathematics.float3 float10 = new global::Unity.Mathematics.float3
+									{
+										x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+										y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+										z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+									};
+									global::Unity.Mathematics.float4 float11 = new global::Unity.Mathematics.float4
+									{
+										x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+										y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+										z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+										w = 1f
+									};
+									tdata2 = new TeamData
+									{
+										particleChunk = particleChunk,
+										colliderChunk = colliderChunk,
+										skinningBoneChunk = skinningBoneChunk,
+										flag = num,
+										dynamicFriction = dynamicFriction,
+										staticFriction = staticFriction,
+										selfCollisionRange = selfCollisionRange,
+										boneIndex = boneIndex,
+										initScale = initScale,
+										scaleRatio = num2,
+										scaleDirection = 
+										{
+											x = ((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f),
+											y = ((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f),
+											z = ((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)
+										},
+										quaternionScale = 
+										{
+											x = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(x7 > 0f)) ? 0f : 1f) - ((!(x7 < 0f)) ? 0f : 1f)))),
+											y = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(y4 > 0f)) ? 0f : 1f) - ((!(y4 < 0f)) ? 0f : 1f)))),
+											z = ((!((x7 < 0f) | (y4 < 0f) | (z5 < 0f))) ? 1f : (-(((!(z5 > 0f)) ? 0f : 1f) - ((!(z5 < 0f)) ? 0f : 1f)))),
+											w = 1f
+										},
+										time = time,
+										oldTime = oldTime,
+										addTime = addTime,
+										timeScale = timeScale,
+										nowTime = nowTime,
+										startTime = startTime,
+										updateCount = updateCount,
+										blendRatio = blendRatio,
+										externalForce = externalForce,
+										forceMassInfluence = forceMassInfluence,
+										forceWindInfluence = forceWindInfluence,
+										forceWindRandomScale = forceWindRandomScale,
+										forceWindSynchronization = forceWindSynchronization,
+										velocityWeight = velocityWeight,
+										velocityRecoverySpeed = velocityRecoverySpeed,
+										gravityDirection = gravityDirection,
+										forceMode = forceMode,
+										impactForce = impactForce,
+										calcCount = calcCount,
+										restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+										triangleBendGroupIndex = triangleBendGroupIndex,
+										clampDistanceGroupIndex = clampDistanceGroupIndex,
+										clampDistance2GroupIndex = clampDistance2GroupIndex,
+										clampPositionGroupIndex = clampPositionGroupIndex,
+										clampRotationGroupIndex = clampRotationGroupIndex,
+										restoreRotationGroupIndex = restoreRotationGroupIndex,
+										adjustRotationGroupIndex = adjustRotationGroupIndex,
+										springGroupIndex = springGroupIndex,
+										volumeGroupIndex = volumeGroupIndex,
+										airLineGroupIndex = airLineGroupIndex,
+										lineWorkerGroupIndex = lineWorkerGroupIndex,
+										triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+										selfCollisionGroupIndex = selfCollisionGroupIndex,
+										edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+										penetrationGroupIndex = penetrationGroupIndex,
+										baseSkinningGroupIndex = baseSkinningGroupIndex,
+										twistGroupIndex = twistGroupIndex,
+										compositeRotationGroupIndex = compositeRotationGroupIndex
+									};
+									quaternionScale2 = float11;
+									scaleDirection2 = float10;
+									break;
+								}
+								}
+							}
+							float moveIgnoreRatio;
+							float x8;
+							float y5;
+							float z6;
+							if (flag)
+							{
+								moveIgnoreRatio = 0f;
+								x8 = x5 - num6;
+								y5 = y2 - num7;
+								z6 = z4 - num9;
+							}
+							else if (num3 > 1E-06f)
+							{
+								if (!((float)global::System.Math.Sqrt((z4 - num9) * (z4 - num9) + ((x5 - num6) * (x5 - num6) + (y2 - num7) * (y2 - num7))) > 1E-06f))
+								{
+									x8 = 0f;
+									y5 = 0f;
+									z6 = 0f;
+									moveIgnoreRatio = 0f;
+								}
+								else
+								{
+									float num13 = (float)global::System.Math.Sqrt((z4 - num9) * (z4 - num9) + ((x5 - num6) * (x5 - num6) + (y2 - num7) * (y2 - num7))) / num3 - maxMoveSpeed * clampRotationLimit;
+									float num14 = 0f;
+									float num15 = num13;
+									uint num16 = (uint)global::System.BitConverter.SingleToInt32Bits(num15);
+									uint num17 = (uint)global::System.BitConverter.SingleToInt32Bits(num14);
+									moveIgnoreRatio = ((num15 == num14) ? global::System.BitConverter.Int32BitsToSingle((int)(num16 & num17)) : (((num16 & 0x7FFFFFFF) > 2139095040 && (num16 & 0x400000) == 0) ? global::System.BitConverter.Int32BitsToSingle((int)(num16 | 0x400000)) : (((num17 & 0x7FFFFFFF) > 2139095040 && (num17 & 0x400000) == 0) ? global::System.BitConverter.Int32BitsToSingle((int)(num17 | 0x400000)) : (((num16 & 0x7FFFFFFF) > 2139095040) ? (((num17 & 0x7FFFFFFF) > 2139095040) ? global::System.BitConverter.Int32BitsToSingle((int)(num16 | 0x400000)) : global::System.BitConverter.Int32BitsToSingle((int)num17)) : (((num17 & 0x7FFFFFFF) > 2139095040) ? (((num16 & 0x7FFFFFFF) > 2139095040) ? global::System.BitConverter.Int32BitsToSingle((int)(num17 | 0x400000)) : global::System.BitConverter.Int32BitsToSingle((int)num16)) : ((!(num15 > num14)) ? num14 : num15)))))) / ((float)global::System.Math.Sqrt((z4 - num9) * (z4 - num9) + ((x5 - num6) * (x5 - num6) + (y2 - num7) * (y2 - num7))) / num3);
+									x8 = x5 - num6;
+									y5 = y2 - num7;
+									z6 = z4 - num9;
+								}
+							}
+							else
+							{
+								x8 = 0f;
+								y5 = 0f;
+								z6 = 0f;
+								moveIgnoreRatio = 0f;
+							}
+							float rotationIgnoreRatio;
+							float w2;
+							float z7;
+							float y6;
+							float x9;
+							if (num3 > 1E-06f && ((!((float)num11 + (float)num11 > (float)3.141592653589793)) ? ((float)num11 + (float)num11) : ((float)3.141592653589793 * 2f - ((float)num11 + (float)num11))) * 57.29578f > 1E-06f)
+							{
+								float num18 = w * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num4) + (x6 * (num10 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))))) + y3 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num8)) - z3 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num5);
+								float num19 = w * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num5) + (y3 * (num10 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))))) + z3 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num4)) - x6 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num8);
+								float num20 = w * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num8) + (z3 * (num10 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))))) + x6 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num5)) - y3 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num4);
+								float num21 = w * (num10 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))))) - (x6 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num4) + y3 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num5)) - z3 * (1f / (num10 * num10 + (num8 * num8 + (num4 * num4 + num5 * num5))) * -num8);
+								float num22 = ((!((float)num11 + (float)num11 > (float)3.141592653589793)) ? ((float)num11 + (float)num11) : ((float)3.141592653589793 * 2f - ((float)num11 + (float)num11))) * 57.29578f / num3 - maxRotationSpeed * (clampRotationLimit * 0.5f + 0.5f);
+								float num23 = 0f;
+								float num24 = num22;
+								uint num25 = (uint)global::System.BitConverter.SingleToInt32Bits(num24);
+								uint num26 = (uint)global::System.BitConverter.SingleToInt32Bits(num23);
+								rotationIgnoreRatio = ((num24 == num23) ? global::System.BitConverter.Int32BitsToSingle((int)(num25 & num26)) : (((num25 & 0x7FFFFFFF) > 2139095040 && (num25 & 0x400000) == 0) ? global::System.BitConverter.Int32BitsToSingle((int)(num25 | 0x400000)) : (((num26 & 0x7FFFFFFF) > 2139095040 && (num26 & 0x400000) == 0) ? global::System.BitConverter.Int32BitsToSingle((int)(num26 | 0x400000)) : (((num25 & 0x7FFFFFFF) > 2139095040) ? (((num26 & 0x7FFFFFFF) > 2139095040) ? global::System.BitConverter.Int32BitsToSingle((int)(num25 | 0x400000)) : global::System.BitConverter.Int32BitsToSingle((int)num26)) : (((num26 & 0x7FFFFFFF) > 2139095040) ? (((num25 & 0x7FFFFFFF) > 2139095040) ? global::System.BitConverter.Int32BitsToSingle((int)(num26 | 0x400000)) : global::System.BitConverter.Int32BitsToSingle((int)num25)) : ((!(num24 > num23)) ? num23 : num24)))))) / (((!((float)num11 + (float)num11 > (float)3.141592653589793)) ? ((float)num11 + (float)num11) : ((float)3.141592653589793 * 2f - ((float)num11 + (float)num11))) * 57.29578f / num3);
+								w2 = num21;
+								z7 = num20;
+								y6 = num19;
+								x9 = num18;
+							}
+							else
+							{
+								x9 = global::Unity.Mathematics.quaternion.identity.value.x;
+								y6 = global::Unity.Mathematics.quaternion.identity.value.y;
+								z7 = global::Unity.Mathematics.quaternion.identity.value.z;
+								w2 = global::Unity.Mathematics.quaternion.identity.value.w;
+								rotationIgnoreRatio = 0f;
+							}
+							if (velocityWeight < 1f)
+							{
+								tdata2 = new TeamData
+								{
+									particleChunk = particleChunk,
+									colliderChunk = colliderChunk,
+									skinningBoneChunk = skinningBoneChunk,
+									flag = num,
+									dynamicFriction = dynamicFriction,
+									staticFriction = staticFriction,
+									selfCollisionRange = selfCollisionRange,
+									boneIndex = boneIndex,
+									initScale = initScale,
+									scaleRatio = num2,
+									scaleDirection = scaleDirection2,
+									quaternionScale = quaternionScale2,
+									time = time,
+									oldTime = oldTime,
+									addTime = addTime,
+									timeScale = timeScale,
+									nowTime = nowTime,
+									startTime = startTime,
+									updateCount = updateCount,
+									blendRatio = blendRatio,
+									externalForce = externalForce,
+									forceMassInfluence = forceMassInfluence,
+									forceWindInfluence = forceWindInfluence,
+									forceWindRandomScale = forceWindRandomScale,
+									forceWindSynchronization = forceWindSynchronization,
+									velocityWeight = (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed))) & 0x7FFFFFFF) <= 2139095040u && !(velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed)) > 1f)) ? (velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed))) & 0x7FFFFFFF) <= 2139095040u && !(velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed)) > 1f)) ? (velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed))) & 0x7FFFFFFF) <= 2139095040u && !(velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed)) > 1f)) ? (velocityWeight + ((!(velocityRecoverySpeed > 1E-06f)) ? 1f : (num3 / velocityRecoverySpeed))) : 1f) : 0f),
+									velocityRecoverySpeed = velocityRecoverySpeed,
+									gravityDirection = gravityDirection,
+									forceMode = forceMode,
+									impactForce = impactForce,
+									calcCount = calcCount,
+									restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+									triangleBendGroupIndex = triangleBendGroupIndex,
+									clampDistanceGroupIndex = clampDistanceGroupIndex,
+									clampDistance2GroupIndex = clampDistance2GroupIndex,
+									clampPositionGroupIndex = clampPositionGroupIndex,
+									clampRotationGroupIndex = clampRotationGroupIndex,
+									restoreRotationGroupIndex = restoreRotationGroupIndex,
+									adjustRotationGroupIndex = adjustRotationGroupIndex,
+									springGroupIndex = springGroupIndex,
+									volumeGroupIndex = volumeGroupIndex,
+									airLineGroupIndex = airLineGroupIndex,
+									lineWorkerGroupIndex = lineWorkerGroupIndex,
+									triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+									selfCollisionGroupIndex = selfCollisionGroupIndex,
+									edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+									penetrationGroupIndex = penetrationGroupIndex,
+									baseSkinningGroupIndex = baseSkinningGroupIndex,
+									twistGroupIndex = twistGroupIndex,
+									compositeRotationGroupIndex = compositeRotationGroupIndex
+								};
+							}
+							if (((num >> 16) & 3) << 16 != 0)
+							{
+								float nowTime2 = updateDeltaTime;
+								x9 = global::Unity.Mathematics.quaternion.identity.value.x;
+								y6 = global::Unity.Mathematics.quaternion.identity.value.y;
+								z7 = global::Unity.Mathematics.quaternion.identity.value.z;
+								w2 = global::Unity.Mathematics.quaternion.identity.value.w;
+								tdata2 = new TeamData
+								{
+									particleChunk = particleChunk,
+									colliderChunk = colliderChunk,
+									skinningBoneChunk = skinningBoneChunk,
+									flag = num,
+									dynamicFriction = dynamicFriction,
+									staticFriction = staticFriction,
+									selfCollisionRange = selfCollisionRange,
+									boneIndex = boneIndex,
+									initScale = initScale,
+									scaleRatio = num2,
+									scaleDirection = scaleDirection2,
+									quaternionScale = quaternionScale2,
+									time = time,
+									oldTime = oldTime,
+									addTime = addTime,
+									timeScale = timeScale,
+									nowTime = nowTime2,
+									startTime = startTime,
+									updateCount = updateCount,
+									blendRatio = blendRatio,
+									externalForce = externalForce,
+									forceMassInfluence = forceMassInfluence,
+									forceWindInfluence = forceWindInfluence,
+									forceWindRandomScale = forceWindRandomScale,
+									forceWindSynchronization = forceWindSynchronization,
+									velocityWeight = ((!(stabilizationTime > 1E-06f)) ? 1f : 0f),
+									velocityRecoverySpeed = stabilizationTime,
+									gravityDirection = gravityDirection,
+									forceMode = forceMode,
+									impactForce = impactForce,
+									calcCount = calcCount,
+									restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+									triangleBendGroupIndex = triangleBendGroupIndex,
+									clampDistanceGroupIndex = clampDistanceGroupIndex,
+									clampDistance2GroupIndex = clampDistance2GroupIndex,
+									clampPositionGroupIndex = clampPositionGroupIndex,
+									clampRotationGroupIndex = clampRotationGroupIndex,
+									restoreRotationGroupIndex = restoreRotationGroupIndex,
+									adjustRotationGroupIndex = adjustRotationGroupIndex,
+									springGroupIndex = springGroupIndex,
+									volumeGroupIndex = volumeGroupIndex,
+									airLineGroupIndex = airLineGroupIndex,
+									lineWorkerGroupIndex = lineWorkerGroupIndex,
+									triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+									selfCollisionGroupIndex = selfCollisionGroupIndex,
+									edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+									penetrationGroupIndex = penetrationGroupIndex,
+									baseSkinningGroupIndex = baseSkinningGroupIndex,
+									twistGroupIndex = twistGroupIndex,
+									compositeRotationGroupIndex = compositeRotationGroupIndex
+								};
+								rotationIgnoreRatio = 0f;
+								num10 = w;
+								num8 = z3;
+								num5 = y3;
+								num4 = x6;
+								moveIgnoreRatio = 0f;
+								z6 = 0f;
+								y5 = 0f;
+								x8 = 0f;
+								num9 = z4;
+								num7 = y2;
+								num6 = x5;
+							}
+							int num27 = (int)(((num >> 16) & 3) << 16);
+							*(WorldInfluence*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamWorldInfluenceList) + teamId * (uint)sizeof(WorldInfluence)) = new WorldInfluence
+							{
+								moveInfluence = moveInfluence,
+								rotInfluence = rotInfluence,
+								maxMoveSpeed = maxMoveSpeed,
+								maxRotationSpeed = maxRotationSpeed,
+								nowPosition = float5,
+								oldPosition = 
+								{
+									x = num6,
+									y = num7,
+									z = num9
+								},
+								moveOffset = 
+								{
+									x = x8,
+									y = y5,
+									z = z6
+								},
+								moveIgnoreRatio = moveIgnoreRatio,
+								nowRotation = nowRotation,
+								oldRotation = 
+								{
+									value = 
+									{
+										x = num4,
+										y = num5,
+										z = num8,
+										w = num10
+									}
+								},
+								rotationOffset = 
+								{
+									value = 
+									{
+										x = x9,
+										y = y6,
+										z = z7,
+										w = w2
+									}
+								},
+								rotationIgnoreRatio = rotationIgnoreRatio,
+								resetTeleport = resetTeleport,
+								teleportDistance = teleportDistance,
+								teleportRotation = teleportRotation,
+								teleportMode = teleportMode,
+								stabilizationTime = stabilizationTime,
+								clampRotationLimit = clampRotationLimit
+							};
+							UpdateTime(ref tdata2, num27 != 0, num3);
+							tdata = new TeamData
+							{
+								particleChunk = tdata2.particleChunk,
+								colliderChunk = tdata2.colliderChunk,
+								skinningBoneChunk = tdata2.skinningBoneChunk,
+								flag = ((tdata2.flag & 0xFFFF) | (tdata2.flag >> 17 << 17)),
+								dynamicFriction = tdata2.dynamicFriction,
+								staticFriction = tdata2.staticFriction,
+								selfCollisionRange = tdata2.selfCollisionRange,
+								boneIndex = tdata2.boneIndex,
+								initScale = tdata2.initScale,
+								scaleRatio = tdata2.scaleRatio,
+								scaleDirection = tdata2.scaleDirection,
+								quaternionScale = tdata2.quaternionScale,
+								time = tdata2.time,
+								oldTime = tdata2.oldTime,
+								addTime = tdata2.addTime,
+								timeScale = tdata2.timeScale,
+								nowTime = tdata2.nowTime,
+								startTime = tdata2.startTime,
+								updateCount = tdata2.updateCount,
+								blendRatio = tdata2.blendRatio,
+								externalForce = tdata2.externalForce,
+								forceMassInfluence = tdata2.forceMassInfluence,
+								forceWindInfluence = tdata2.forceWindInfluence,
+								forceWindRandomScale = tdata2.forceWindRandomScale,
+								forceWindSynchronization = tdata2.forceWindSynchronization,
+								velocityWeight = tdata2.velocityWeight,
+								velocityRecoverySpeed = tdata2.velocityRecoverySpeed,
+								gravityDirection = tdata2.gravityDirection,
+								forceMode = tdata2.forceMode,
+								impactForce = tdata2.impactForce,
+								calcCount = tdata2.calcCount,
+								restoreDistanceGroupIndex = tdata2.restoreDistanceGroupIndex,
+								triangleBendGroupIndex = tdata2.triangleBendGroupIndex,
+								clampDistanceGroupIndex = tdata2.clampDistanceGroupIndex,
+								clampDistance2GroupIndex = tdata2.clampDistance2GroupIndex,
+								clampPositionGroupIndex = tdata2.clampPositionGroupIndex,
+								clampRotationGroupIndex = tdata2.clampRotationGroupIndex,
+								restoreRotationGroupIndex = tdata2.restoreRotationGroupIndex,
+								adjustRotationGroupIndex = tdata2.adjustRotationGroupIndex,
+								springGroupIndex = tdata2.springGroupIndex,
+								volumeGroupIndex = tdata2.volumeGroupIndex,
+								airLineGroupIndex = tdata2.airLineGroupIndex,
+								lineWorkerGroupIndex = tdata2.lineWorkerGroupIndex,
+								triangleWorkerGroupIndex = tdata2.triangleWorkerGroupIndex,
+								selfCollisionGroupIndex = tdata2.selfCollisionGroupIndex,
+								edgeCollisionGroupIndex = tdata2.edgeCollisionGroupIndex,
+								penetrationGroupIndex = tdata2.penetrationGroupIndex,
+								baseSkinningGroupIndex = tdata2.baseSkinningGroupIndex,
+								twistGroupIndex = tdata2.twistGroupIndex,
+								compositeRotationGroupIndex = tdata2.compositeRotationGroupIndex
+							};
+							Wind(ref tdata, float5, teamId);
+							*(TeamData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamData) + teamId * (uint)sizeof(TeamData)) = tdata;
+							return;
+						}
+					}
+				}
+				tdata = new TeamData
+				{
+					particleChunk = particleChunk,
+					colliderChunk = colliderChunk,
+					skinningBoneChunk = skinningBoneChunk,
+					flag = num,
+					dynamicFriction = dynamicFriction,
+					staticFriction = staticFriction,
+					selfCollisionRange = selfCollisionRange,
+					boneIndex = boneIndex,
+					initScale = initScale,
+					scaleRatio = num2,
+					scaleDirection = scaleDirection,
+					quaternionScale = quaternionScale,
+					time = time,
+					oldTime = oldTime,
+					addTime = addTime,
+					timeScale = timeScale,
+					nowTime = nowTime,
+					startTime = startTime,
+					blendRatio = blendRatio,
+					externalForce = externalForce,
+					forceMassInfluence = forceMassInfluence,
+					forceWindInfluence = forceWindInfluence,
+					forceWindRandomScale = forceWindRandomScale,
+					forceWindSynchronization = forceWindSynchronization,
+					velocityWeight = velocityWeight,
+					velocityRecoverySpeed = velocityRecoverySpeed,
+					gravityDirection = gravityDirection,
+					forceMode = forceMode,
+					impactForce = impactForce,
+					calcCount = calcCount,
+					restoreDistanceGroupIndex = restoreDistanceGroupIndex,
+					triangleBendGroupIndex = triangleBendGroupIndex,
+					clampDistanceGroupIndex = clampDistanceGroupIndex,
+					clampDistance2GroupIndex = clampDistance2GroupIndex,
+					clampPositionGroupIndex = clampPositionGroupIndex,
+					clampRotationGroupIndex = clampRotationGroupIndex,
+					restoreRotationGroupIndex = restoreRotationGroupIndex,
+					adjustRotationGroupIndex = adjustRotationGroupIndex,
+					springGroupIndex = springGroupIndex,
+					volumeGroupIndex = volumeGroupIndex,
+					airLineGroupIndex = airLineGroupIndex,
+					lineWorkerGroupIndex = lineWorkerGroupIndex,
+					triangleWorkerGroupIndex = triangleWorkerGroupIndex,
+					selfCollisionGroupIndex = selfCollisionGroupIndex,
+					edgeCollisionGroupIndex = edgeCollisionGroupIndex,
+					penetrationGroupIndex = penetrationGroupIndex,
+					baseSkinningGroupIndex = baseSkinningGroupIndex,
+					twistGroupIndex = twistGroupIndex,
+					compositeRotationGroupIndex = compositeRotationGroupIndex
+				};
+				*(TeamData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamData) + teamId * (uint)sizeof(TeamData)) = tdata;
 			}
 
 			private void UpdateTime(ref TeamData tdata, bool reset, float dtime)
@@ -558,89 +1469,89 @@ namespace MagicaCloth
 
 			public unsafe void Execute(int index)
 			{
-				ref TeamData team = ref global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.ArrayElementAsRef<TeamData>(global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamData), index);
-				ChunkData colliderChunk = team.colliderChunk;
-				ChunkData skinningBoneChunk = team.skinningBoneChunk;
-				ChunkData particleChunk = team.particleChunk;
-				uint num = team.flag;
-				global::Unity.Mathematics.float4 quaternionScale = team.quaternionScale;
-				float x = team.scaleDirection.x;
-				float y = team.scaleDirection.y;
-				float z = team.scaleDirection.z;
-				float x2 = team.quaternionScale.x;
-				float x3 = team.initScale.x;
-				float y2 = team.initScale.y;
-				float z2 = team.initScale.z;
-				float scaleRatio = team.scaleRatio;
-				float dynamicFriction = team.dynamicFriction;
-				float staticFriction = team.staticFriction;
-				float selfCollisionRange = team.selfCollisionRange;
-				int boneIndex = team.boneIndex;
-				float oldTime = team.time;
-				float oldTime2 = team.oldTime;
-				float addTime = team.addTime;
-				float timeScale = team.timeScale;
-				float nowTime = team.nowTime;
-				float startTime = team.startTime;
-				float z3 = team.gravityDirection.z;
-				float velocityWeight = team.velocityWeight;
-				float velocityRecoverySpeed = team.velocityRecoverySpeed;
-				float x4 = team.gravityDirection.x;
-				float y3 = team.gravityDirection.y;
-				float forceMassInfluence = team.forceMassInfluence;
-				float forceWindInfluence = team.forceWindInfluence;
-				float forceWindRandomScale = team.forceWindRandomScale;
-				float forceWindSynchronization = team.forceWindSynchronization;
-				float blendRatio = team.blendRatio;
-				float x5 = team.externalForce.x;
-				float y4 = team.externalForce.y;
-				float z4 = team.externalForce.z;
-				int updateCount = team.updateCount;
-				ForceMode forceMode = team.forceMode;
-				float x6 = team.impactForce.x;
-				float y5 = team.impactForce.y;
-				float z5 = team.impactForce.z;
-				int num2 = team.calcCount;
-				short baseSkinningGroupIndex = team.baseSkinningGroupIndex;
-				short twistGroupIndex = team.twistGroupIndex;
-				short compositeRotationGroupIndex = team.compositeRotationGroupIndex;
-				short springGroupIndex = team.springGroupIndex;
-				short volumeGroupIndex = team.volumeGroupIndex;
-				short airLineGroupIndex = team.airLineGroupIndex;
-				short lineWorkerGroupIndex = team.lineWorkerGroupIndex;
-				short triangleWorkerGroupIndex = team.triangleWorkerGroupIndex;
-				short selfCollisionGroupIndex = team.selfCollisionGroupIndex;
-				short edgeCollisionGroupIndex = team.edgeCollisionGroupIndex;
-				short penetrationGroupIndex = team.penetrationGroupIndex;
-				short restoreDistanceGroupIndex = team.restoreDistanceGroupIndex;
-				short triangleBendGroupIndex = team.triangleBendGroupIndex;
-				short clampDistanceGroupIndex = team.clampDistanceGroupIndex;
-				short clampDistance2GroupIndex = team.clampDistance2GroupIndex;
-				short clampPositionGroupIndex = team.clampPositionGroupIndex;
-				short clampRotationGroupIndex = team.clampRotationGroupIndex;
-				short restoreRotationGroupIndex = team.restoreRotationGroupIndex;
-				short adjustRotationGroupIndex = team.adjustRotationGroupIndex;
+				TeamData* ptr = (TeamData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamData) + index * (uint)sizeof(TeamData));
+				ChunkData colliderChunk = ptr->colliderChunk;
+				ChunkData skinningBoneChunk = ptr->skinningBoneChunk;
+				ChunkData particleChunk = ptr->particleChunk;
+				uint num = ptr->flag;
+				global::Unity.Mathematics.float4 quaternionScale = ptr->quaternionScale;
+				float x = ptr->scaleDirection.x;
+				float y = ptr->scaleDirection.y;
+				float z = ptr->scaleDirection.z;
+				float x2 = ptr->quaternionScale.x;
+				float x3 = ptr->initScale.x;
+				float y2 = ptr->initScale.y;
+				float z2 = ptr->initScale.z;
+				float scaleRatio = ptr->scaleRatio;
+				float dynamicFriction = ptr->dynamicFriction;
+				float staticFriction = ptr->staticFriction;
+				float selfCollisionRange = ptr->selfCollisionRange;
+				int boneIndex = ptr->boneIndex;
+				float oldTime = ptr->time;
+				float oldTime2 = ptr->oldTime;
+				float addTime = ptr->addTime;
+				float timeScale = ptr->timeScale;
+				float nowTime = ptr->nowTime;
+				float startTime = ptr->startTime;
+				float z3 = ptr->gravityDirection.z;
+				float velocityWeight = ptr->velocityWeight;
+				float velocityRecoverySpeed = ptr->velocityRecoverySpeed;
+				float x4 = ptr->gravityDirection.x;
+				float y3 = ptr->gravityDirection.y;
+				float forceMassInfluence = ptr->forceMassInfluence;
+				float forceWindInfluence = ptr->forceWindInfluence;
+				float forceWindRandomScale = ptr->forceWindRandomScale;
+				float forceWindSynchronization = ptr->forceWindSynchronization;
+				float blendRatio = ptr->blendRatio;
+				float x5 = ptr->externalForce.x;
+				float y4 = ptr->externalForce.y;
+				float z4 = ptr->externalForce.z;
+				int updateCount = ptr->updateCount;
+				ForceMode forceMode = ptr->forceMode;
+				float x6 = ptr->impactForce.x;
+				float y5 = ptr->impactForce.y;
+				float z5 = ptr->impactForce.z;
+				int num2 = ptr->calcCount;
+				short baseSkinningGroupIndex = ptr->baseSkinningGroupIndex;
+				short twistGroupIndex = ptr->twistGroupIndex;
+				short compositeRotationGroupIndex = ptr->compositeRotationGroupIndex;
+				short springGroupIndex = ptr->springGroupIndex;
+				short volumeGroupIndex = ptr->volumeGroupIndex;
+				short airLineGroupIndex = ptr->airLineGroupIndex;
+				short lineWorkerGroupIndex = ptr->lineWorkerGroupIndex;
+				short triangleWorkerGroupIndex = ptr->triangleWorkerGroupIndex;
+				short selfCollisionGroupIndex = ptr->selfCollisionGroupIndex;
+				short edgeCollisionGroupIndex = ptr->edgeCollisionGroupIndex;
+				short penetrationGroupIndex = ptr->penetrationGroupIndex;
+				short restoreDistanceGroupIndex = ptr->restoreDistanceGroupIndex;
+				short triangleBendGroupIndex = ptr->triangleBendGroupIndex;
+				short clampDistanceGroupIndex = ptr->clampDistanceGroupIndex;
+				short clampDistance2GroupIndex = ptr->clampDistance2GroupIndex;
+				short clampPositionGroupIndex = ptr->clampPositionGroupIndex;
+				short clampRotationGroupIndex = ptr->clampRotationGroupIndex;
+				short restoreRotationGroupIndex = ptr->restoreRotationGroupIndex;
+				short adjustRotationGroupIndex = ptr->adjustRotationGroupIndex;
 				if ((num & 1) != 0)
 				{
-					ref WorldInfluence influence = ref global::Unity.Collections.LowLevel.Unsafe.UnsafeUtility.ArrayElementAsRef<WorldInfluence>(global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamWorldInfluenceList), index);
-					CurveParam moveInfluence = influence.moveInfluence;
-					CurveParam rotInfluence = influence.rotInfluence;
-					float maxMoveSpeed = influence.maxMoveSpeed;
-					float maxRotationSpeed = influence.maxRotationSpeed;
-					global::Unity.Mathematics.float3 nowPosition = influence.nowPosition;
-					global::Unity.Mathematics.float3 moveOffset = influence.moveOffset;
-					float z6 = influence.moveOffset.z;
-					float moveIgnoreRatio = influence.moveIgnoreRatio;
-					global::Unity.Mathematics.quaternion nowRotation = influence.nowRotation;
-					global::Unity.Mathematics.quaternion rotationOffset = influence.rotationOffset;
-					float rotationIgnoreRatio = influence.rotationIgnoreRatio;
-					int resetTeleport = influence.resetTeleport;
-					float teleportDistance = influence.teleportDistance;
-					float teleportRotation = influence.teleportRotation;
-					ClothParams.TeleportMode teleportMode = influence.teleportMode;
-					float stabilizationTime = influence.stabilizationTime;
-					float clampRotationLimit = influence.clampRotationLimit;
-					global::Unity.Mathematics.float3 nowPosition2 = influence.nowPosition;
+					WorldInfluence* ptr2 = (WorldInfluence*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamWorldInfluenceList) + index * (uint)sizeof(WorldInfluence));
+					CurveParam moveInfluence = ptr2->moveInfluence;
+					CurveParam rotInfluence = ptr2->rotInfluence;
+					float maxMoveSpeed = ptr2->maxMoveSpeed;
+					float maxRotationSpeed = ptr2->maxRotationSpeed;
+					global::Unity.Mathematics.float3 nowPosition = ptr2->nowPosition;
+					global::Unity.Mathematics.float3 moveOffset = ptr2->moveOffset;
+					float z6 = ptr2->moveOffset.z;
+					float moveIgnoreRatio = ptr2->moveIgnoreRatio;
+					global::Unity.Mathematics.quaternion nowRotation = ptr2->nowRotation;
+					global::Unity.Mathematics.quaternion rotationOffset = ptr2->rotationOffset;
+					float rotationIgnoreRatio = ptr2->rotationIgnoreRatio;
+					int resetTeleport = ptr2->resetTeleport;
+					float teleportDistance = ptr2->teleportDistance;
+					float teleportRotation = ptr2->teleportRotation;
+					ClothParams.TeleportMode teleportMode = ptr2->teleportMode;
+					float stabilizationTime = ptr2->stabilizationTime;
+					float clampRotationLimit = ptr2->clampRotationLimit;
+					global::Unity.Mathematics.float3 nowPosition2 = ptr2->nowPosition;
 					if (updateCount >= 1)
 					{
 						num = (num & 0x1FFFF) | (((num >> 18) & 1) << 18) | (num >> 20 << 20);
@@ -654,68 +1565,68 @@ namespace MagicaCloth
 					{
 						oldTime = oldTime2;
 					}
-					team.colliderChunk = colliderChunk;
-					team.skinningBoneChunk = skinningBoneChunk;
-					team.particleChunk = particleChunk;
-					team.flag = num;
-					team.quaternionScale = quaternionScale;
-					team.initScale.x = x3;
-					team.initScale.y = y2;
-					team.initScale.z = z2;
-					team.scaleRatio = scaleRatio;
-					team.scaleDirection.x = x;
-					team.scaleDirection.y = y;
-					team.scaleDirection.z = z;
-					team.quaternionScale.x = x2;
-					team.dynamicFriction = dynamicFriction;
-					team.staticFriction = staticFriction;
-					team.selfCollisionRange = selfCollisionRange;
-					team.boneIndex = boneIndex;
-					team.oldTime = oldTime;
-					team.addTime = addTime;
-					team.timeScale = timeScale;
-					team.nowTime = nowTime;
-					team.startTime = startTime;
-					team.gravityDirection.z = z3;
-					team.forceMassInfluence = forceMassInfluence;
-					team.forceWindInfluence = forceWindInfluence;
-					team.forceWindRandomScale = forceWindRandomScale;
-					team.forceWindSynchronization = forceWindSynchronization;
-					team.velocityWeight = velocityWeight;
-					team.velocityRecoverySpeed = velocityRecoverySpeed;
-					team.gravityDirection.x = x4;
-					team.gravityDirection.y = y3;
-					team.blendRatio = blendRatio;
-					team.externalForce.x = x5;
-					team.externalForce.y = y4;
-					team.externalForce.z = z4;
-					team.forceMode = forceMode;
-					team.impactForce = new global::Unity.Mathematics.float3
+					ptr->colliderChunk = colliderChunk;
+					ptr->skinningBoneChunk = skinningBoneChunk;
+					ptr->particleChunk = particleChunk;
+					ptr->flag = num;
+					ptr->quaternionScale = quaternionScale;
+					ptr->initScale.x = x3;
+					ptr->initScale.y = y2;
+					ptr->initScale.z = z2;
+					ptr->scaleRatio = scaleRatio;
+					ptr->scaleDirection.x = x;
+					ptr->scaleDirection.y = y;
+					ptr->scaleDirection.z = z;
+					ptr->quaternionScale.x = x2;
+					ptr->dynamicFriction = dynamicFriction;
+					ptr->staticFriction = staticFriction;
+					ptr->selfCollisionRange = selfCollisionRange;
+					ptr->boneIndex = boneIndex;
+					ptr->oldTime = oldTime;
+					ptr->addTime = addTime;
+					ptr->timeScale = timeScale;
+					ptr->nowTime = nowTime;
+					ptr->startTime = startTime;
+					ptr->gravityDirection.z = z3;
+					ptr->forceMassInfluence = forceMassInfluence;
+					ptr->forceWindInfluence = forceWindInfluence;
+					ptr->forceWindRandomScale = forceWindRandomScale;
+					ptr->forceWindSynchronization = forceWindSynchronization;
+					ptr->velocityWeight = velocityWeight;
+					ptr->velocityRecoverySpeed = velocityRecoverySpeed;
+					ptr->gravityDirection.x = x4;
+					ptr->gravityDirection.y = y3;
+					ptr->blendRatio = blendRatio;
+					ptr->externalForce.x = x5;
+					ptr->externalForce.y = y4;
+					ptr->externalForce.z = z4;
+					ptr->forceMode = forceMode;
+					ptr->impactForce = new global::Unity.Mathematics.float3
 					{
 						x = x6,
 						y = y5,
 						z = z5
 					};
-					team.calcCount = num2;
-					team.baseSkinningGroupIndex = baseSkinningGroupIndex;
-					team.twistGroupIndex = twistGroupIndex;
-					team.compositeRotationGroupIndex = compositeRotationGroupIndex;
-					team.restoreDistanceGroupIndex = restoreDistanceGroupIndex;
-					team.triangleBendGroupIndex = triangleBendGroupIndex;
-					team.clampDistanceGroupIndex = clampDistanceGroupIndex;
-					team.clampDistance2GroupIndex = clampDistance2GroupIndex;
-					team.clampPositionGroupIndex = clampPositionGroupIndex;
-					team.clampRotationGroupIndex = clampRotationGroupIndex;
-					team.restoreRotationGroupIndex = restoreRotationGroupIndex;
-					team.adjustRotationGroupIndex = adjustRotationGroupIndex;
-					team.springGroupIndex = springGroupIndex;
-					team.volumeGroupIndex = volumeGroupIndex;
-					team.airLineGroupIndex = airLineGroupIndex;
-					team.lineWorkerGroupIndex = lineWorkerGroupIndex;
-					team.triangleWorkerGroupIndex = triangleWorkerGroupIndex;
-					team.selfCollisionGroupIndex = selfCollisionGroupIndex;
-					team.edgeCollisionGroupIndex = edgeCollisionGroupIndex;
-					team.penetrationGroupIndex = penetrationGroupIndex;
+					ptr->calcCount = num2;
+					ptr->baseSkinningGroupIndex = baseSkinningGroupIndex;
+					ptr->twistGroupIndex = twistGroupIndex;
+					ptr->compositeRotationGroupIndex = compositeRotationGroupIndex;
+					ptr->restoreDistanceGroupIndex = restoreDistanceGroupIndex;
+					ptr->triangleBendGroupIndex = triangleBendGroupIndex;
+					ptr->clampDistanceGroupIndex = clampDistanceGroupIndex;
+					ptr->clampDistance2GroupIndex = clampDistance2GroupIndex;
+					ptr->clampPositionGroupIndex = clampPositionGroupIndex;
+					ptr->clampRotationGroupIndex = clampRotationGroupIndex;
+					ptr->restoreRotationGroupIndex = restoreRotationGroupIndex;
+					ptr->adjustRotationGroupIndex = adjustRotationGroupIndex;
+					ptr->springGroupIndex = springGroupIndex;
+					ptr->volumeGroupIndex = volumeGroupIndex;
+					ptr->airLineGroupIndex = airLineGroupIndex;
+					ptr->lineWorkerGroupIndex = lineWorkerGroupIndex;
+					ptr->triangleWorkerGroupIndex = triangleWorkerGroupIndex;
+					ptr->selfCollisionGroupIndex = selfCollisionGroupIndex;
+					ptr->edgeCollisionGroupIndex = edgeCollisionGroupIndex;
+					ptr->penetrationGroupIndex = penetrationGroupIndex;
 					*(WorldInfluence*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamWorldInfluenceList) + index * (uint)sizeof(WorldInfluence)) = new WorldInfluence
 					{
 						moveInfluence = moveInfluence,
@@ -1547,7 +2458,6 @@ namespace MagicaCloth
 		public void SetClampRotation(int teamId, bool useClampRotation, BezierParam clampRotation)
 		{
 			WorldInfluence worldInfluence = teamWorldInfluenceList[teamId];
-			global::ReSekai.Decompiler.Unrecovered.At(169133020uL);
 			float clampRotationLimit = CalcClampRotationLimit(useClampRotation, clampRotation);
 			teamWorldInfluenceList[teamId] = new WorldInfluence
 			{
@@ -2499,21 +3409,7 @@ namespace MagicaCloth
 			{
 				return;
 			}
-			global::UnityEngine.Behaviour behaviour;
-			if (global::UnityEngine.Camera.main != null)
-			{
-				global::UnityEngine.Camera main = global::UnityEngine.Camera.main;
-				if (main is null)
-				{
-					throw new global::System.NullReferenceException();
-				}
-				behaviour = main;
-			}
-			else
-			{
-				behaviour = manager;
-			}
-			global::UnityEngine.Transform transform = behaviour.transform;
+			global::UnityEngine.Transform transform = ((!(global::UnityEngine.Camera.main != null)) ? ((global::UnityEngine.Behaviour)manager) : ((global::UnityEngine.Behaviour)global::UnityEngine.Camera.main)).transform;
 			foreach (PhysicsTeam value in teamComponentDict.Values)
 			{
 				BaseCloth baseCloth = ((value is null || !(value is BaseCloth)) ? null : (value as BaseCloth));

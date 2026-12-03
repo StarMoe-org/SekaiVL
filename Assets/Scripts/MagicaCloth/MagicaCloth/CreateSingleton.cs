@@ -1,5 +1,4 @@
 using System;
-using ReSekai.Decompiler;
 using UnityEngine;
 
 namespace MagicaCloth
@@ -49,26 +48,7 @@ namespace MagicaCloth
 			{
 				T val = instance;
 				UnityEngine.Object.DontDestroyOnLoad(val.gameObject);
-				T val2 = instance;
-				if (val2 is null)
-				{
-					throw new global::System.NullReferenceException();
-				}
-				if (!(val2 is CreateSingleton<T>))
-				{
-					throw new global::System.NullReferenceException();
-				}
-				CreateSingleton<T> createSingleton = val2 as CreateSingleton<T>;
-				bool flag = val2 is CreateSingleton<T>;
-				if (!flag)
-				{
-					global::ReSekai.Decompiler.Unrecovered.At(165795960uL);
-				}
-				else
-				{
-					CreateSingleton<T> createSingleton2 = val2 as CreateSingleton<T>;
-					((!flag) ? null : createSingleton).InitSingleton();
-				}
+				(instance as CreateSingleton<T>).InitSingleton();
 				initInstance = instance;
 			}
 		}
@@ -118,17 +98,6 @@ namespace MagicaCloth
 					throw new global::System.NullReferenceException();
 				}
 				CreateSingleton<T> createSingleton = val4 as CreateSingleton<T>;
-				bool flag = val4 is CreateSingleton<T>;
-				CreateSingleton<T> createSingleton2;
-				if (!flag)
-				{
-					createSingleton2 = null;
-				}
-				else
-				{
-					CreateSingleton<T> createSingleton3 = val4 as CreateSingleton<T>;
-					createSingleton2 = ((!flag) ? null : createSingleton);
-				}
 				T val6;
 				if (this is T val5)
 				{
@@ -142,7 +111,7 @@ namespace MagicaCloth
 				{
 					val6 = null;
 				}
-				createSingleton2.DuplicateDetection(val6);
+				createSingleton.DuplicateDetection(val6);
 				UnityEngine.Object.Destroy(gameObject);
 			}
 		}
@@ -159,6 +128,6 @@ namespace MagicaCloth
 		{
 		}
 
-		public abstract void InitSingleton();
+		protected abstract void InitSingleton();
 	}
 }

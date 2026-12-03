@@ -268,12 +268,11 @@ namespace MagicaReductionMesh
 							z = vector.z + vector2.z * axisSize
 						});
 					}
-					if (wposList2 != null)
+					if (wposList2 == null)
 					{
-						num2++;
-						continue;
+						throw new global::System.NullReferenceException();
 					}
-					throw new global::System.NullReferenceException();
+					num2++;
 				}
 				if (drawTriangle)
 				{

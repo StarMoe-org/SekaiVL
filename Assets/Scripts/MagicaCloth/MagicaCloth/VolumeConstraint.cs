@@ -91,56 +91,57 @@ namespace MagicaCloth
 
 			public unsafe void Execute(int index)
 			{
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(dataList);
-				int vindex = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->vindex0;
-				int vindex2 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->vindex1;
-				global::Unity.Mathematics.float3 c = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->ivMat.c2;
-				global::Unity.Mathematics.float3x3 float3x5 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->ivMat;
-				global::Unity.Mathematics.float3 c2 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->ivMat.c1;
-				global::Unity.Mathematics.float3 c3 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->ivMat.c0;
-				int vindex3 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->vindex2;
-				int vindex4 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->vindex3;
+				VolumeData* ptr = (VolumeData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(dataList) + index * (uint)sizeof(VolumeData));
+				int vindex = ptr->vindex0;
+				int vindex2 = ptr->vindex1;
+				global::Unity.Mathematics.float3 c = ptr->ivMat.c2;
+				global::Unity.Mathematics.float3x3 float3x5 = ptr->ivMat;
+				global::Unity.Mathematics.float3 c2 = ptr->ivMat.c1;
+				global::Unity.Mathematics.float3 c3 = ptr->ivMat.c0;
+				int vindex3 = ptr->vindex2;
+				int vindex4 = ptr->vindex3;
 				if (vindex < 1 || vindex2 < 1)
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(groupIndexList);
-				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(groupDataList);
-				float depth = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->depth;
-				short num = *(short*)((byte*)unsafeBufferPointerWithoutChecks2 + (index & 0x7FFFFFFFFFFFFFFFL) * (uint)sizeof(short));
-				int writeIndex = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->writeIndex0;
-				int writeIndex2 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->writeIndex1;
-				int writeIndex3 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->writeIndex2;
-				int writeIndex4 = ((VolumeData*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(VolumeData)))->writeIndex3;
-				int teamId = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + num * (uint)sizeof(GroupData)))->teamId;
-				int active = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + num * (uint)sizeof(GroupData)))->active;
-				CurveParam stretchStiffness = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + num * (uint)sizeof(GroupData)))->stretchStiffness;
-				CurveParam shearStiffness = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + num * (uint)sizeof(GroupData)))->shearStiffness;
-				int chunkNo = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + num * (uint)sizeof(GroupData)))->writeDataChunk.chunkNo;
-				int startIndex = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + num * (uint)sizeof(GroupData)))->writeDataChunk.startIndex;
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(groupIndexList);
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(groupDataList);
+				float depth = ptr->depth;
+				short num = *(short*)((byte*)unsafeBufferPointerWithoutChecks + (index & 0x7FFFFFFFFFFFFFFFL) * (uint)sizeof(short));
+				int writeIndex = ptr->writeIndex0;
+				int writeIndex2 = ptr->writeIndex1;
+				int writeIndex3 = ptr->writeIndex2;
+				int writeIndex4 = ptr->writeIndex3;
+				GroupData* ptr2 = (GroupData*)((byte*)unsafeBufferPointerWithoutChecks2 + num * (uint)sizeof(GroupData));
+				int teamId = ptr2->teamId;
+				int active = ptr2->active;
+				CurveParam stretchStiffness = ptr2->stretchStiffness;
+				CurveParam shearStiffness = ptr2->shearStiffness;
+				int chunkNo = ptr2->writeDataChunk.chunkNo;
+				int startIndex = ptr2->writeDataChunk.startIndex;
 				if (teamId == 0 || active == 0)
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDataList);
-				if ((byte)(sbyte)((byte)((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks4 + teamId * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->flag & (byte)1) == (byte)0 || ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks4 + teamId * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->updateCount <= runCount)
+				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDataList);
+				if ((byte)(sbyte)((byte)((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks3 + teamId * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->flag & (byte)1) == (byte)0 || ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks3 + teamId * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->updateCount <= runCount)
 				{
 					return;
 				}
-				int startIndex2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks4 + teamId * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->particleChunk.startIndex;
-				void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
-				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex4) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex4) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (startIndex2 + vindex4) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				int startIndex2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks3 + teamId * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->particleChunk.startIndex;
+				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
+				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex4) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex4) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex2 + vindex4) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				double num2 = global::System.Math.Pow(1f - stretchStiffness.Evaluate(depth), updatePower);
 				double num3 = global::System.Math.Pow(1f - shearStiffness.Evaluate(depth), updatePower);
 				global::Unity.Mathematics.float3x3 float3x6 = default;

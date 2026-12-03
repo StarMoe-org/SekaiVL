@@ -69,7 +69,7 @@ namespace MagicaCloth
 			CreateSingleton<SimpleInputManager>.InitMember();
 		}
 
-		public override void InitSingleton()
+		protected override void InitSingleton()
 		{
 			float dpi = global::UnityEngine.Screen.dpi;
 			screenDpi = ((dpi != 0f) ? dpi : 96f);

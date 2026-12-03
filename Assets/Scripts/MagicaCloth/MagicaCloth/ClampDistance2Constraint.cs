@@ -172,7 +172,7 @@ namespace MagicaCloth
 							goto IL_0893;
 						}
 					}
-					IL_0aa7:
+					IL_0a66:
 					if (num3 == 1L)
 					{
 						break;
@@ -181,23 +181,23 @@ namespace MagicaCloth
 					num3 += -1L;
 					continue;
 					IL_0893:
-					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 					{
 						x = x2 + num4,
 						y = y2 + num5,
 						z = z2 + num6
 					};
 					void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
-					float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-					float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-					*(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+					float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					*(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 					{
 						x = (1f - velocityInfluence) * (x2 + num4 - x) + x3,
 						y = (1f - velocityInfluence) * (y2 + num5 - y) + y3,
 						z = (1f - velocityInfluence) * (z2 + num6 - z) + z3
 					};
-					goto IL_0aa7;
+					goto IL_0a66;
 				}
 			}
 		}

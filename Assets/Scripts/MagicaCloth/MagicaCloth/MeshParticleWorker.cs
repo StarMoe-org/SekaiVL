@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using ReSekai.Decompiler;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -144,9 +143,19 @@ namespace MagicaCloth
 				float num5 = 0f;
 				float num6 = 0f;
 				float num7 = 0f;
+				float num8 = 0f;
+				float num9 = 0f;
+				float num10 = 0f;
+				float num11 = 0f;
+				float num12 = 0f;
+				float num13 = 0f;
 				float z;
+				float z2;
+				float w;
 				float x;
 				float y;
+				float x2;
+				float y2;
 				while (true)
 				{
 					if (((PhysicsManagerParticleData.ParticleFlag)(*(PhysicsManagerParticleData.ParticleFlag*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(particleFlagList) + (num3 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag)))).IsKinematic())
@@ -158,9 +167,14 @@ namespace MagicaCloth
 						}
 					}
 					void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(particlePosList);
+					void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(particleRotList);
 					z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					z2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+					w = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
 					x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
 					y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					x2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+					y2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
 					if (!vertexToParticleMap.TryGetNextValue(out var item2, ref iterator))
 					{
 						break;
@@ -170,6 +184,12 @@ namespace MagicaCloth
 					num5 += x;
 					num6 += y;
 					num7 += z;
+					num8 += w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2)));
+					num9 += w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f)));
+					num10 += w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)));
+					num11 += w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)));
+					num12 += w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2)));
+					num13 += z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f);
 				}
 				if (num4 + 1 >= 1)
 				{
@@ -182,17 +202,18 @@ namespace MagicaCloth
 						y = (num6 + y) / (float)(num4 + 1),
 						z = (num7 + z) / (float)(num4 + 1)
 					};
-					global::ReSekai.Decompiler.Unrecovered.At(169183924uL);
-					*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (long)(uint)num * (long)(uint)sizeof(global::Unity.Mathematics.quaternion)) = new global::Unity.Mathematics.quaternion
+					global::Unity.Mathematics.quaternion quaternion2 = global::Unity.Mathematics.quaternion.LookRotation(new global::Unity.Mathematics.float3
 					{
-						value = 
-						{
-							x = global::ReSekai.Decompiler.Unrecovered.Value<float>(169183940uL),
-							y = global::ReSekai.Decompiler.Unrecovered.Value<float>(169183940uL),
-							z = global::ReSekai.Decompiler.Unrecovered.Value<float>(169183940uL),
-							w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169183940uL)
-						}
-					};
+						x = (num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) * (1f / (float)global::System.Math.Sqrt((num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) * (num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) + ((num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) * (num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) + (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f))))) * (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)))))))),
+						y = (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f))))) * (1f / (float)global::System.Math.Sqrt((num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) * (num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) + ((num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) * (num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) + (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f))))) * (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)))))))),
+						z = (num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) * (1f / (float)global::System.Math.Sqrt((num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) * (num9 + (w * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) + 1f + (x2 * (z2 * 0f - x2 + (z2 * 0f - x2)) - y2 * (y2 - z2 * 0f + (y2 - z2 * 0f))))) + ((num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) * (num8 + (w * (y2 - z2 * 0f + (y2 - z2 * 0f)) + 0f + (y2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f)) - z2 * (z2 * 0f - x2 + (z2 * 0f - x2))))) + (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f))))) * (num10 + (w * (z2 * 0f - x2 + (z2 * 0f - x2)) + 0f + (z2 * (y2 - z2 * 0f + (y2 - z2 * 0f)) - x2 * (x2 * 0f - y2 * 0f + (x2 * 0f - y2 * 0f))))))))
+					}, new global::Unity.Mathematics.float3
+					{
+						x = (num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) * (1f / (float)global::System.Math.Sqrt((num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) * (num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) + ((num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) * (num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) + (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f))) * (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f)))))),
+						y = (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f))) * (1f / (float)global::System.Math.Sqrt((num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) * (num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) + ((num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) * (num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) + (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f))) * (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f)))))),
+						z = (num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) * (1f / (float)global::System.Math.Sqrt((num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) * (num12 + (w * (x2 - y2 * 0f + (x2 - y2 * 0f)) + 0f + (x2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) - y2 * (y2 * 0f - z2 + (y2 * 0f - z2))))) + ((num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) * (num11 + (w * (y2 * 0f - z2 + (y2 * 0f - z2)) + 0f + (y2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) - z2 * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f))))) + (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f))) * (num13 + (z2 * (y2 * 0f - z2 + (y2 * 0f - z2)) - x2 * (x2 - y2 * 0f + (x2 - y2 * 0f)) + (w * (z2 * 0f - x2 * 0f + (z2 * 0f - x2 * 0f)) + 1f))))))
+					});
+					*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (long)(uint)num * (long)(uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion2;
 					((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexFlagList))[(long)(uint)num * (long)(uint)sizeof(byte)] = 1;
 				}
 			}

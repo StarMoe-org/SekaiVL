@@ -764,7 +764,7 @@ namespace MagicaCloth
 					int chunkNo2;
 					if (triangleCount >= 1)
 					{
-						ChunkData chunkData3 = sharedVirtualTriangleList.AddChunk(triangleCount + ((triangleCount & 0x7FFFFFFF) << 1));
+						ChunkData chunkData3 = sharedVirtualTriangleList.AddChunk(triangleCount * 3);
 						int chunkNo = chunkData3.chunkNo;
 						int startIndex = chunkData3.startIndex;
 						int dataLength = chunkData3.dataLength;

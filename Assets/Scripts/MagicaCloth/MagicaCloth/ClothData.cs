@@ -684,12 +684,6 @@ namespace MagicaCloth
 											global::Unity.Mathematics.float3 float6 = vector4;
 											global::Unity.Mathematics.float3 float7 = vector5;
 											global::Unity.Mathematics.float3 float8 = vector3;
-											object obj = global::ReSekai.Decompiler.Unrecovered.Value<object>(168852616uL);
-											if (global::ReSekai.Decompiler.Unrecovered.Value<int>(168852624uL) == 0)
-											{
-												global::ReSekai.Decompiler.Unrecovered.At(168852664uL);
-											}
-											object obj2 = global::ReSekai.Decompiler.Unrecovered.Value<object>(168852684uL);
 											restoreDistanceWork.dist = (float)global::System.Math.Sqrt((float6.z + (float7.z - float6.z) * (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) : 0f) - float8.z) * (float6.z + (float7.z - float6.z) * (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) : 0f) - float8.z) + ((float6.x + (float7.x - float6.x) * (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) : 0f) - float8.x) * (float6.x + (float7.x - float6.x) * (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) : 0f) - float8.x) + (float6.y + (float7.y - float6.y) * (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) : 0f) - float8.y) * (float6.y + (float7.y - float6.y) * (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) & 0x7FFFFFFF) <= 2139095040u && !(((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y))) > 1f)) ? (((float5.z - float6.z) * (float7.z - float6.z) + ((float5.x - float6.x) * (float7.x - float6.x) + (float5.y - float6.y) * (float7.y - float6.y))) / ((float7.z - float6.z) * (float7.z - float6.z) + ((float7.x - float6.x) * (float7.x - float6.x) + (float7.y - float6.y) * (float7.y - float6.y)))) : 1f) : 0f) - float8.y)));
 											list8.Add(restoreDistanceWork);
 										}
@@ -1210,7 +1204,7 @@ namespace MagicaCloth
 					twistReferenceList = directReferenceData6.Item1.ToArray();
 				}
 			}
-			MagicaBoneCloth magicaBoneCloth2 = ((team is null || !(team is MagicaBoneCloth)) ? null : ((team as MagicaBoneCloth) as MagicaBoneCloth));
+			MagicaBoneCloth magicaBoneCloth2 = ((team is null) ? null : (team as MagicaBoneCloth));
 			if (magicaBoneCloth2 != null && (uint)(magicaBoneCloth2.ClothTarget.Connection + -1) <= 2u && triangleList.Count >= 1)
 			{
 				global::System.Collections.Generic.List<global::MagicaCloth.TriangleWorker.TriangleRotationData> list25 = new global::System.Collections.Generic.List<global::MagicaCloth.TriangleWorker.TriangleRotationData>();
@@ -1236,13 +1230,13 @@ namespace MagicaCloth
 						{
 							num49 = 0;
 							num45 = -1;
-							goto IL_97fb;
+							goto IL_8a1b;
 						}
 						num45 = childVertexList[0];
 						if ((uint)num45 >> 31 << 31 != 0)
 						{
 							num49 = 0;
-							goto IL_97fb;
+							goto IL_8a1b;
 						}
 					}
 					global::System.Collections.Generic.List<int> list28 = new global::System.Collections.Generic.List<int>();
@@ -1304,7 +1298,7 @@ namespace MagicaCloth
 							num51 += uint.MaxValue;
 						}
 					}
-					IL_97fb:
+					IL_8a1b:
 					float w2;
 					float z9;
 					float y9;
@@ -1555,47 +1549,46 @@ namespace MagicaCloth
 				{
 					DataUtility.UnpackPair(item18.Key, out var v5, out var v6);
 					int num76 = useVertexList.IndexOf(v5);
-					int num77 = useVertexList.IndexOf(v6);
-					int num78;
-					if ((((uint)num76 >> 31) | ((((uint)((int)((uint)num76 >> 31 << 31) >> 31) >> 7) & 1) << 7)) != 0)
+					int num77 = (int)((uint)num76 >> 31);
+					num77 |= (int)((((uint)(num77 << 31 >> 31) >> 7) & 1) << 7);
+					int num78 = useVertexList.IndexOf(v6);
+					if (num77 == 0)
 					{
-						num78 = (int)(((uint)num76 >> 31) | ((((uint)((int)((uint)num76 >> 31 << 31) >> 31) >> 7) & 1) << 7));
-					}
-					else
-					{
-						if ((((uint)num77 >> 31) | ((((uint)((int)((uint)num77 >> 31 << 31) >> 31) >> 7) & 1) << 7)) == 129)
+						int num79 = (int)((uint)num78 >> 31);
+						switch (num79 | (int)((((uint)(num79 << 31 >> 31) >> 7) & 1) << 7))
 						{
+						case 129:
 							continue;
-						}
-						if ((((uint)num77 >> 31) | ((((uint)((int)((uint)num77 >> 31 << 31) >> 31) >> 7) & 1) << 7)) != 0)
-						{
+						default:
 							return;
+						case 0:
+							break;
 						}
 						bool flag7 = IsInvalidVertex(num76);
 						if (flag7 && 129 != 0)
 						{
-							num78 = (flag7 ? 129 : 0);
+							num77 = (flag7 ? 129 : 0);
 						}
 						else
 						{
 							bool flag8 = IsExtendVertex(num76);
 							if (flag8 && 129 != 0)
 							{
-								num78 = (flag8 ? 129 : 0);
+								num77 = (flag8 ? 129 : 0);
 							}
 							else
 							{
-								bool flag9 = IsInvalidVertex(num77);
+								bool flag9 = IsInvalidVertex(num78);
 								if (flag9 && 129 != 0)
 								{
-									num78 = (flag9 ? 129 : 0);
+									num77 = (flag9 ? 129 : 0);
 								}
 								else
 								{
-									bool flag10 = IsExtendVertex(num77);
+									bool flag10 = IsExtendVertex(num78);
 									if (flag10 && 129 != 0)
 									{
-										num78 = (flag10 ? 129 : 0);
+										num77 = (flag10 ? 129 : 0);
 									}
 									else
 									{
@@ -1616,54 +1609,51 @@ namespace MagicaCloth
 												{
 													return;
 												}
-												goto IL_b32b;
+												goto IL_a1ad;
 											}
 										}
-										bool flag13 = IsFixedVertex(num77);
+										bool flag13 = IsFixedVertex(num78);
 										if (flag13 && 129 != 0)
 										{
-											num78 = (flag13 ? 129 : 0);
+											num77 = (flag13 ? 129 : 0);
 										}
 										else
 										{
-											bool flag14 = IsExtendVertex(num77);
+											bool flag14 = IsExtendVertex(num78);
 											if (!flag14 || 129 == 0)
 											{
-												goto IL_b32b;
+												goto IL_a1ad;
 											}
-											num78 = (flag14 ? 129 : 0);
+											num77 = (flag14 ? 129 : 0);
 										}
 									}
 								}
 							}
 						}
 					}
-					if (num78 == 129)
+					if (num77 == 129)
 					{
 						continue;
 					}
 					return;
-					IL_b32b:
+					IL_a1ad:
 					if (item18.Value.Count + -1 < 1)
 					{
 						continue;
 					}
-					int num79 = 0;
+					int num80 = 0;
 					while (true)
 					{
-						int item2 = MeshUtility.RestTriangleVertex(item18.Value[num79], v5, v6, triangleList);
-						int num80 = useVertexList.IndexOf(item2);
-						int num81;
-						if (((((int)((uint)num80 >> 31 << 31) >> 31) & 7) | (int)((((uint)((int)((uint)num80 >> 31 << 31) >> 31) >> 7) & 1) << 7)) != 0)
+						int item2 = MeshUtility.RestTriangleVertex(item18.Value[num80], v5, v6, triangleList);
+						int num81 = useVertexList.IndexOf(item2);
+						int num82 = (int)((uint)num81 >> 31 << 31) >> 31;
+						int num83 = (num82 & 7) | (int)((((uint)num82 >> 7) & 1) << 7);
+						if (num83 == 0)
 						{
-							num81 = (((int)((uint)num80 >> 31 << 31) >> 31) & 7) | (int)((((uint)((int)((uint)num80 >> 31 << 31) >> 31) >> 7) & 1) << 7);
-						}
-						else
-						{
-							bool flag15 = IsInvalidVertex(num80);
+							bool flag15 = IsInvalidVertex(num81);
 							if (!flag15 || 135 == 0)
 							{
-								bool flag16 = IsExtendVertex(num80);
+								bool flag16 = IsExtendVertex(num81);
 								if ((flag16 ? 135 : 0) != 135)
 								{
 									if (flag16 && 135 != 0)
@@ -1671,54 +1661,51 @@ namespace MagicaCloth
 										return;
 									}
 									int count9 = item18.Value.Count;
-									for (int num82 = num79 + 1; num82 < count9; count9 = item18.Value.Count, num82++)
+									for (int num84 = num80 + 1; num84 < count9; count9 = item18.Value.Count, num84++)
 									{
-										int item3 = MeshUtility.RestTriangleVertex(item18.Value[num82], v5, v6, triangleList);
-										int num83 = useVertexList.IndexOf(item3);
-										int num84;
-										if ((((((uint)((int)((uint)num83 >> 31 << 31) >> 31) >> 1) & 1) << 1) | ((((uint)((int)((uint)num83 >> 31 << 31) >> 31) >> 3) & 1) << 3) | ((((uint)((int)((uint)num83 >> 31 << 31) >> 31) >> 7) & 1) << 7)) != 0)
+										int item3 = MeshUtility.RestTriangleVertex(item18.Value[num84], v5, v6, triangleList);
+										int num85 = useVertexList.IndexOf(item3);
+										int num86 = (int)((uint)num85 >> 31 << 31) >> 31;
+										int num87 = (int)(((((uint)num86 >> 1) & 1) << 1) | ((((uint)num86 >> 3) & 1) << 3) | ((((uint)num86 >> 7) & 1) << 7));
+										if (num87 == 0)
 										{
-											num84 = (int)(((((uint)((int)((uint)num83 >> 31 << 31) >> 31) >> 1) & 1) << 1) | ((((uint)((int)((uint)num83 >> 31 << 31) >> 31) >> 3) & 1) << 3) | ((((uint)((int)((uint)num83 >> 31 << 31) >> 31) >> 7) & 1) << 7));
-										}
-										else
-										{
-											bool flag17 = IsInvalidVertex(num83);
+											bool flag17 = IsInvalidVertex(num85);
 											if (flag17 && 138 != 0)
 											{
-												num84 = (flag17 ? 138 : 0);
+												num87 = (flag17 ? 138 : 0);
 											}
 											else
 											{
-												bool flag18 = IsExtendVertex(num83);
+												bool flag18 = IsExtendVertex(num85);
 												if (!flag18 || 138 == 0)
 												{
-													RegistTriangleBend(num80, num83, num76, num77, wposList, clothParams, list35);
+													RegistTriangleBend(num81, num85, num76, num78, wposList, clothParams, list35);
 													continue;
 												}
-												num84 = (flag18 ? 138 : 0);
+												num87 = (flag18 ? 138 : 0);
 											}
 										}
-										if (num84 == 138)
+										if (num87 == 138)
 										{
 											continue;
 										}
 										return;
 									}
 								}
-								goto IL_baa3;
+								goto IL_a672;
 							}
-							num81 = (flag15 ? 135 : 0);
+							num83 = (flag15 ? 135 : 0);
 						}
-						if (num81 != 135)
+						if (num83 != 135)
 						{
 							return;
 						}
-						IL_baa3:
-						if (num79 + 1 >= item18.Value.Count + -1)
+						IL_a672:
+						if (num80 + 1 >= item18.Value.Count + -1)
 						{
 							break;
 						}
-						num79++;
+						num80++;
 					}
 				}
 				if (clothParams.AlgorithmType == ClothParams.Algorithm.Algorithm_2)
@@ -1736,33 +1723,33 @@ namespace MagicaCloth
 							{
 								continue;
 							}
-							int num85 = 0;
+							int num88 = 0;
 							while (true)
 							{
-								int num86 = list36[num85];
-								int num87 = list36[num85 + 1];
-								if (!MeshUtility.CheckAdjacentTriangle(num86, num87, triangleList))
+								int num89 = list36[num88];
+								int num90 = list36[num88 + 1];
+								if (!MeshUtility.CheckAdjacentTriangle(num89, num90, triangleList))
 								{
-									MeshUtility.RestTriangleVertex(num86, vertexToTriangle.Key, triangleList, out var v7, out var v8);
-									MeshUtility.RestTriangleVertex(num87, vertexToTriangle.Key, triangleList, out var v9, out var v10);
-									int num88 = useVertexList.IndexOf(vertexToTriangle.Key);
-									int num89 = useVertexList.IndexOf(v7);
-									int num90 = useVertexList.IndexOf(v8);
-									int num91 = useVertexList.IndexOf(v9);
-									int num92 = useVertexList.IndexOf(v10);
-									if (!((uint)num88 >> 31 != 0 || (uint)num89 >> 31 != 0 || (uint)num90 >> 31 != 0 || (uint)num91 >> 31 != 0 || (uint)num92 >> 31 != 0) && IsMoveVertex(num88))
+									MeshUtility.RestTriangleVertex(num89, vertexToTriangle.Key, triangleList, out var v7, out var v8);
+									MeshUtility.RestTriangleVertex(num90, vertexToTriangle.Key, triangleList, out var v9, out var v10);
+									int num91 = useVertexList.IndexOf(vertexToTriangle.Key);
+									int num92 = useVertexList.IndexOf(v7);
+									int num93 = useVertexList.IndexOf(v8);
+									int num94 = useVertexList.IndexOf(v9);
+									int num95 = useVertexList.IndexOf(v10);
+									if (!((uint)num91 >> 31 != 0 || (uint)num92 >> 31 != 0 || (uint)num93 >> 31 != 0 || (uint)num94 >> 31 != 0 || (uint)num95 >> 31 != 0) && IsMoveVertex(num91))
 									{
-										RegistTriangleBend(num89, num92, num88, num90, wposList, clothParams, list35);
-										RegistTriangleBend(num90, num91, num88, num92, wposList, clothParams, list35);
-										RegistTriangleBend(num92, num89, num88, num91, wposList, clothParams, list35);
-										RegistTriangleBend(num91, num90, num88, num89, wposList, clothParams, list35);
+										RegistTriangleBend(num92, num95, num91, num93, wposList, clothParams, list35);
+										RegistTriangleBend(num93, num94, num91, num95, wposList, clothParams, list35);
+										RegistTriangleBend(num95, num92, num91, num94, wposList, clothParams, list35);
+										RegistTriangleBend(num94, num93, num91, num92, wposList, clothParams, list35);
 									}
 								}
-								if (num85 + 1 >= list36.Count + -1)
+								if (num88 + 1 >= list36.Count + -1)
 								{
 									break;
 								}
-								num85++;
+								num88++;
 							}
 						}
 					}
@@ -1771,60 +1758,56 @@ namespace MagicaCloth
 						global::System.Collections.Generic.HashSet<int> hashSet5 = new global::System.Collections.Generic.HashSet<int>();
 						if (triangleList.Count >= 1)
 						{
-							int num93 = 0;
+							int num96 = 0;
 							while (true)
 							{
-								int num94 = triangleList[num93];
-								if (!hashSet5.Contains(num94))
+								int num97 = triangleList[num96];
+								if (!hashSet5.Contains(num97))
 								{
-									bool flag19 = hashSet5.Add(num94);
-									int num95 = lineList.IndexOf(num94);
-									if ((uint)num95 >> 31 << 31 == 0)
+									bool flag19 = hashSet5.Add(num97);
+									int num98 = lineList.IndexOf(num97);
+									if ((uint)num98 >> 31 << 31 == 0)
 									{
-										int num96 = lineList[(((num95 & 1) == 0) ? 1 : (-1)) + num95];
-										if (!triangleEdgePair.ContainsKey(DataUtility.PackPair(num94, num96)))
+										int num99 = lineList[(((num98 & 1) == 0) ? 1 : (-1)) + num98];
+										if (!triangleEdgePair.ContainsKey(DataUtility.PackPair(num97, num99)))
 										{
-											int num97;
-											int num98;
-											if (num93 + ((int)((ulong)((long)(uint)num93 * 2863311531L) >> 33) - ((int)(((ulong)((long)(uint)num93 * 2863311531L) >> 33) & 0x3FFFFFFFL) << 2)) != 0)
+											int num100 = num96 + ((int)((ulong)((long)(uint)num96 * 2863311531L) >> 33) - ((int)(((ulong)((long)(uint)num96 * 2863311531L) >> 33) & 0x3FFFFFFFL) << 2));
+											int num101;
+											switch (num100)
 											{
-												if (num93 + ((int)((ulong)((long)(uint)num93 * 2863311531L) >> 33) - ((int)(((ulong)((long)(uint)num93 * 2863311531L) >> 33) & 0x3FFFFFFFL) << 2)) == 1)
-												{
-													num97 = num93 + ((int)((ulong)((long)(uint)num93 * 2863311531L) >> 33) - ((int)(((ulong)((long)(uint)num93 * 2863311531L) >> 33) & 0x3FFFFFFFL) << 2));
-													num98 = -1;
-												}
-												else
-												{
-													num97 = -1;
-													num98 = -2;
-												}
+											case 1:
+												num101 = -1;
+												break;
+											default:
+												num100 = -1;
+												num101 = -2;
+												break;
+											case 0:
+												num100 = 1;
+												num101 = 2;
+												break;
 											}
-											else
+											int item4 = triangleList[num100 + num96];
+											int item5 = triangleList[num101 + num96];
+											int num102 = useVertexList.IndexOf(num97);
+											int num103 = useVertexList.IndexOf(item4);
+											int num104 = useVertexList.IndexOf(item5);
+											int num105 = useVertexList.IndexOf(num97);
+											int num106 = useVertexList.IndexOf(num99);
+											if (!((uint)num103 >> 31 != 0 || (uint)num102 >> 31 != 0 || (uint)num104 >> 31 != 0 || (uint)num105 >> 31 != 0 || (uint)num106 >> 31 != 0) && (IsMoveVertex(num102) || IsMoveVertex(num103) || IsMoveVertex(num104)))
 											{
-												num97 = 1;
-												num98 = 2;
-											}
-											int item4 = triangleList[num97 + num93];
-											int item5 = triangleList[num98 + num93];
-											int num99 = useVertexList.IndexOf(num94);
-											int num100 = useVertexList.IndexOf(item4);
-											int num101 = useVertexList.IndexOf(item5);
-											int num102 = useVertexList.IndexOf(num94);
-											int num103 = useVertexList.IndexOf(num96);
-											if (!((uint)num100 >> 31 != 0 || (uint)num99 >> 31 != 0 || (uint)num101 >> 31 != 0 || (uint)num102 >> 31 != 0 || (uint)num103 >> 31 != 0) && (IsMoveVertex(num99) || IsMoveVertex(num100) || IsMoveVertex(num101)))
-											{
-												RegistTriangleBend(num100, num101, num99, num103, wposList, clothParams, list35);
-												RegistTriangleBend(num103, num100, num99, num101, wposList, clothParams, list35);
-												RegistTriangleBend(num103, num101, num99, num100, wposList, clothParams, list35);
+												RegistTriangleBend(num103, num104, num102, num106, wposList, clothParams, list35);
+												RegistTriangleBend(num106, num103, num102, num104, wposList, clothParams, list35);
+												RegistTriangleBend(num106, num104, num102, num103, wposList, clothParams, list35);
 											}
 										}
 									}
 								}
-								if (num93 + 1 >= triangleList.Count)
+								if (num96 + 1 >= triangleList.Count)
 								{
 									break;
 								}
-								num93++;
+								num96++;
 							}
 						}
 					}
@@ -1839,9 +1822,9 @@ namespace MagicaCloth
 					if (item19.IsPositionBend())
 					{
 						int[] array = new int[3];
-						int num104 = array.Length;
+						int num107 = array.Length;
 						array[0] = item19.vindex0;
-						if (num104 == 1)
+						if (num107 == 1)
 						{
 							throw new global::System.IndexOutOfRangeException();
 						}
@@ -1851,15 +1834,15 @@ namespace MagicaCloth
 						continue;
 					}
 					int[] array2 = new int[4];
-					int num105 = array2.Length;
+					int num108 = array2.Length;
 					array2[0] = item19.vindex0;
-					if (num105 == 1)
+					if (num108 == 1)
 					{
 						throw new global::System.IndexOutOfRangeException();
 					}
 					array2[1] = item19.vindex1;
 					array2[2] = item19.vindex2;
-					if (num105 == 3)
+					if (num108 == 3)
 					{
 						throw new global::System.IndexOutOfRangeException();
 					}
@@ -1869,13 +1852,13 @@ namespace MagicaCloth
 				(global::System.Collections.Generic.List<global::MagicaCloth.ReferenceDataIndex>, global::System.Collections.Generic.List<int>, global::System.Collections.Generic.List<global::System.Collections.Generic.List<int>>) indirectReferenceData = referenceDataBuilder7.GetIndirectReferenceData();
 				if (list35.Count >= 1)
 				{
-					int num106 = 0;
+					int num109 = 0;
 					while (true)
 					{
-						TriangleBendConstraint.TriangleBendData triangleBendData = list35[num106];
-						int writeIndex = indirectReferenceData.Item3[num106][0];
-						int writeIndex2 = indirectReferenceData.Item3[num106][1];
-						int writeIndex3 = indirectReferenceData.Item3[num106][2];
+						TriangleBendConstraint.TriangleBendData triangleBendData = list35[num109];
+						int writeIndex = indirectReferenceData.Item3[num109][0];
+						int writeIndex2 = indirectReferenceData.Item3[num109][1];
+						int writeIndex3 = indirectReferenceData.Item3[num109][2];
 						TriangleBendConstraint.TriangleBendData triangleBendData2 = new TriangleBendConstraint.TriangleBendData
 						{
 							vindex0 = triangleBendData.vindex0,
@@ -1890,8 +1873,8 @@ namespace MagicaCloth
 							writeIndex2 = writeIndex3,
 							writeIndex3 = triangleBendData.writeIndex3
 						};
-						int writeIndex4 = ((!triangleBendData2.IsPositionBend()) ? indirectReferenceData.Item3[num106][3] : (-1));
-						list35[num106] = new TriangleBendConstraint.TriangleBendData
+						int writeIndex4 = ((!triangleBendData2.IsPositionBend()) ? indirectReferenceData.Item3[num109][3] : (-1));
+						list35[num109] = new TriangleBendConstraint.TriangleBendData
 						{
 							vindex0 = triangleBendData2.vindex0,
 							vindex1 = triangleBendData2.vindex1,
@@ -1905,11 +1888,11 @@ namespace MagicaCloth
 							writeIndex2 = triangleBendData2.writeIndex2,
 							writeIndex3 = writeIndex4
 						};
-						if (num106 + 1 >= list35.Count)
+						if (num109 + 1 >= list35.Count)
 						{
 							break;
 						}
-						num106++;
+						num109++;
 					}
 				}
 				triangleBendDataList = list35.ToArray();
@@ -1927,20 +1910,20 @@ namespace MagicaCloth
 			}
 			global::System.Collections.Generic.List<global::MagicaCloth.PenetrationConstraint.PenetrationData> list37 = new global::System.Collections.Generic.List<global::MagicaCloth.PenetrationConstraint.PenetrationData>();
 			global::System.Collections.Generic.List<int> list38 = useVertexList;
-			int num107 = 0;
-			short num108 = 0;
-			while (num107 < list38.Count)
+			int num110 = 0;
+			short num111 = 0;
+			while (num110 < list38.Count)
 			{
-				if (IsMoveVertex(num107))
+				if (IsMoveVertex(num110))
 				{
-					global::UnityEngine.Vector3 pos = wposList[useVertexList[num107]];
-					float num109 = vertexDepthList[num107];
+					global::UnityEngine.Vector3 pos = wposList[useVertexList[num110]];
+					float num112 = vertexDepthList[num110];
 					global::System.Collections.Generic.List<global::MagicaCloth.PenetrationConstraint.PenetrationData> list39 = new global::System.Collections.Generic.List<global::MagicaCloth.PenetrationConstraint.PenetrationData>();
 					switch (penetrationMode)
 					{
 					case ClothParams.PenetrationMode.SurfacePenetration:
 					{
-						if (!(num109 <= clothParams.PenetrationMaxDepth))
+						if (!(num112 <= clothParams.PenetrationMaxDepth))
 						{
 							break;
 						}
@@ -2002,7 +1985,7 @@ namespace MagicaCloth
 						}
 						list39.Add(new PenetrationConstraint.PenetrationData
 						{
-							vertexIndex = num108,
+							vertexIndex = num111,
 							localDir = 
 							{
 								x = float15.x,
@@ -2014,19 +1997,19 @@ namespace MagicaCloth
 					}
 					case ClothParams.PenetrationMode.ColliderPenetration:
 					{
-						if (num109 <= clothParams.PenetrationMaxDepth)
+						if (num112 <= clothParams.PenetrationMaxDepth)
 						{
 							if (teamData.ColliderCount >= 1)
 							{
-								int num110 = 0;
-								short num111 = 0;
+								int num113 = 0;
+								short num114 = 0;
 								while (true)
 								{
-									ColliderComponent colliderComponent = teamData.ColliderList[num110];
+									ColliderComponent colliderComponent = teamData.ColliderList[num113];
 									if (!(colliderComponent == null) && !teamData.PenetrationIgnoreColliderList.Contains(colliderComponent) && colliderComponent.CalcNearPoint(pos, out var p, out var _, out var d, skinning: false))
 									{
-										float num112 = clothParams.GetPenetrationConnectDistance().Evaluate(num109);
-										if (!((float)global::System.Math.Sqrt((pos.z - p.z) * (pos.z - p.z) + ((pos.x - p.x) * (pos.x - p.x) + (pos.y - p.y) * (pos.y - p.y))) > num112))
+										float num115 = clothParams.GetPenetrationConnectDistance().Evaluate(num112);
+										if (!((float)global::System.Math.Sqrt((pos.z - p.z) * (pos.z - p.z) + ((pos.x - p.x) * (pos.x - p.x) + (pos.y - p.y) * (pos.y - p.y))) > num115))
 										{
 											global::Unity.Mathematics.float3 float13 = colliderComponent.transform.InverseTransformPoint(d);
 											global::Unity.Mathematics.float3 float14 = colliderComponent.transform.InverseTransformDirection(new global::UnityEngine.Vector3
@@ -2037,8 +2020,8 @@ namespace MagicaCloth
 											});
 											list39.Add(new PenetrationConstraint.PenetrationData
 											{
-												vertexIndex = num108,
-												colliderIndex = num111,
+												vertexIndex = num111,
+												colliderIndex = num114,
 												localPos = 
 												{
 													x = float13.x,
@@ -2055,12 +2038,12 @@ namespace MagicaCloth
 											});
 										}
 									}
-									if (num110 + 1 >= teamData.ColliderCount)
+									if (num113 + 1 >= teamData.ColliderCount)
 									{
 										break;
 									}
-									num110++;
-									num111 = (short)((ushort)num111 + (ushort)1);
+									num113++;
+									num114 = (short)((ushort)num114 + (ushort)1);
 								}
 							}
 							if (list39.Count >= 2)
@@ -2075,21 +2058,21 @@ namespace MagicaCloth
 							count10 = list39.Count;
 							if (count10 > 1)
 							{
-								int num113 = 1;
+								int num116 = 1;
 								do
 								{
-									if (list39[num113].distance > penetrationData.distance * 1.5f)
+									if (list39[num116].distance > penetrationData.distance * 1.5f)
 									{
-										list39.RemoveAt(num113);
+										list39.RemoveAt(num116);
 										count10 = list39.Count;
 									}
 									else
 									{
 										count10 = list39.Count;
-										num113++;
+										num116++;
 									}
 								}
-								while (num113 < count10);
+								while (num116 < count10);
 								if (count10 >= 3)
 								{
 									list39.RemoveRange(2, count10 + -2);
@@ -2101,12 +2084,11 @@ namespace MagicaCloth
 						{
 							break;
 						}
-						int num114 = 0;
+						int num117 = 0;
 						while (true)
 						{
-							PenetrationConstraint.PenetrationData penetrationData2 = list39[num114];
-							object obj3 = global::ReSekai.Decompiler.Unrecovered.Value<object>(168871788uL);
-							list39[num114] = new PenetrationConstraint.PenetrationData
+							PenetrationConstraint.PenetrationData penetrationData2 = list39[num117];
+							list39[num117] = new PenetrationConstraint.PenetrationData
 							{
 								vertexIndex = penetrationData2.vertexIndex,
 								colliderIndex = penetrationData2.colliderIndex,
@@ -2119,11 +2101,11 @@ namespace MagicaCloth
 								},
 								distance = (float)global::System.Math.Sqrt(penetrationData2.localDir.z * penetrationData2.localDir.z + (penetrationData2.localDir.x * penetrationData2.localDir.x + penetrationData2.localDir.y * penetrationData2.localDir.y))
 							};
-							if (num114 + 1 >= list39.Count)
+							if (num117 + 1 >= list39.Count)
 							{
 								break;
 							}
-							num114++;
+							num117++;
 						}
 						break;
 					}
@@ -2134,8 +2116,8 @@ namespace MagicaCloth
 					}
 				}
 				list38 = useVertexList;
-				num107++;
-				num108 = (short)((ushort)num108 + (ushort)1);
+				num110++;
+				num111 = (short)((ushort)num111 + (ushort)1);
 			}
 			if (list37.Count < 1)
 			{
@@ -2155,7 +2137,77 @@ namespace MagicaCloth
 
 		private void RegistTriangleBend(int v0, int v1, int v2, int v3, global::System.Collections.Generic.List<global::UnityEngine.Vector3> wposList, ClothParams clothParams, global::System.Collections.Generic.List<global::MagicaCloth.TriangleBendConstraint.TriangleBendData> triangleBendData)
 		{
-			throw global::ReSekai.Decompiler.Unrecovered.Fail(168882720uL);
+			int index = useVertexList[v0];
+			int index2 = useVertexList[v1];
+			int index3 = useVertexList[v2];
+			int index4 = useVertexList[v3];
+			global::UnityEngine.Vector3 vector = wposList[index];
+			global::UnityEngine.Vector3 vector2 = wposList[index2];
+			global::UnityEngine.Vector3 vector3 = wposList[index3];
+			global::UnityEngine.Vector3 vector4 = wposList[index4];
+			if (!CalcTriangleBendRestAngle(vector, vector2, vector3, vector4, out var restAngle))
+			{
+				return;
+			}
+			float num = vertexDepthList[v2];
+			float num2 = vertexDepthList[v3];
+			switch (clothParams.AlgorithmType)
+			{
+			case ClothParams.Algorithm.Algorithm_1:
+				triangleBendData.Add(new TriangleBendConstraint.TriangleBendData
+				{
+					vindex0 = v0,
+					vindex1 = v1,
+					vindex2 = v2,
+					vindex3 = v3,
+					restAngle = restAngle,
+					depth = (num + num2) * 0.5f
+				});
+				break;
+			case ClothParams.Algorithm.Algorithm_2:
+				if (!(restAngle * 57.29578f >= 90f))
+				{
+					global::Unity.Mathematics.float3 float5 = new global::UnityEngine.Vector3
+					{
+						x = vector4.x - vector3.x,
+						y = vector4.y - vector3.y,
+						z = vector4.z - vector3.z
+					};
+					global::Unity.Mathematics.float3 float6 = vector;
+					global::Unity.Mathematics.float3 float7 = vector3;
+					global::Unity.Mathematics.float3 float8 = vector4;
+					float num3 = (float7.x - float6.x) * (float8.y - float6.y) - (float7.y - float6.y) * (float8.x - float6.x);
+					float num4 = (float7.y - float6.y) * (float8.z - float6.z) - (float7.z - float6.z) * (float8.y - float6.y);
+					float num5 = (float7.z - float6.z) * (float8.x - float6.x) - (float7.x - float6.x) * (float8.z - float6.z);
+					float num6 = 1f / (float)global::System.Math.Sqrt(num3 * num3 + (num4 * num4 + num5 * num5));
+					global::Unity.Mathematics.float3 float9 = vector2;
+					global::Unity.Mathematics.float3 float10 = vector4;
+					global::Unity.Mathematics.float3 float11 = vector3;
+					float num7 = (float10.x - float9.x) * (float11.y - float9.y) - (float10.y - float9.y) * (float11.x - float9.x);
+					float num8 = num4 * num6;
+					float num9 = num5 * num6;
+					float num10 = (float10.y - float9.y) * (float11.z - float9.z) - (float10.z - float9.z) * (float11.y - float9.y);
+					float num11 = (float10.z - float9.z) * (float11.x - float9.x) - (float10.x - float9.x) * (float11.z - float9.z);
+					float num12 = num3 * num6;
+					float num13 = 1f / (float)global::System.Math.Sqrt(num7 * num7 + (num10 * num10 + num11 * num11));
+					float num14 = num10 * num13;
+					float num15 = num11 * num13;
+					float num16 = num7 * num13;
+					float num17 = float5.z * (num8 * num15 - num9 * num14) + (float5.x * (num9 * num16 - num12 * num15) + float5.y * (num12 * num14 - num8 * num16));
+					float num18 = ((num17 != 0f) ? num17 : 1f);
+					triangleBendData.Add(new TriangleBendConstraint.TriangleBendData
+					{
+						vindex0 = v0,
+						vindex1 = v1,
+						vindex2 = v2,
+						vindex3 = v3,
+						restAngle = restAngle * (((!(0f < num18)) ? 0f : 1f) - ((!(num18 < 0f)) ? 0f : 1f)),
+						direction = num18,
+						depth = (num + num2) * 0.5f
+					});
+				}
+				break;
+			}
 		}
 
 		private global::System.Collections.Generic.List<int> SortTetra(int v0, int v1, int v2, int v3, global::System.Collections.Generic.List<float> meshVertexDepthList)

@@ -224,11 +224,11 @@ namespace MagicaCloth
 			{
 				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
 				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(outNextPosList);
-				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + (index & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + (index & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + (index & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + (index & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				*(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + (index & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = float5;
+				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(global::Unity.Mathematics.float3));
+				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				*(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + index * (uint)sizeof(global::Unity.Mathematics.float3)) = float5;
 				PhysicsManagerParticleData.ParticleFlag particleFlag = *(PhysicsManagerParticleData.ParticleFlag*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(flagList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag));
 				if (!particleFlag.IsValid() || particleFlag.IsFixed())
 				{
@@ -245,38 +245,38 @@ namespace MagicaCloth
 				uint flag = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks4 + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->flag;
 				int startIndex = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks4 + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->particleChunk.startIndex;
 				float scaleRatio = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks4 + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleRatio;
-				void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(restoreDistanceGroupDataList);
-				CurveParam mass = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->mass;
-				int useCurve = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->mass.useCurve;
-				float velocityInfluence = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->velocityInfluence;
-				float sval = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structStiffness.sval;
-				float eval = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structStiffness.eval;
-				float cval = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structStiffness.cval;
-				int useCurve2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structStiffness.useCurve;
-				int chunkNo = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structDataChunk.chunkNo;
-				int num2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structDataChunk.startIndex;
-				int chunkNo2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structRefChunk.chunkNo;
-				int num3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->structRefChunk.startIndex;
-				int useBend = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->useBend;
-				float sval2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendStiffness.sval;
-				float eval2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendStiffness.eval;
-				float cval2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendStiffness.cval;
-				int useCurve3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendStiffness.useCurve;
-				int chunkNo3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendDataChunk.chunkNo;
-				int startIndex2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendDataChunk.startIndex;
-				int dataLength = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendDataChunk.dataLength;
-				int startIndex3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendRefChunk.startIndex;
-				int dataLength2 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendRefChunk.dataLength;
-				int useLength = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->bendRefChunk.useLength;
-				int useNear = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->useNear;
-				float sval3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearStiffness.sval;
-				float eval3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearStiffness.eval;
-				float cval3 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearStiffness.cval;
-				int useCurve4 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearStiffness.useCurve;
-				int chunkNo4 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearDataChunk.chunkNo;
-				int startIndex4 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearDataChunk.startIndex;
-				int chunkNo5 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearRefChunk.chunkNo;
-				int startIndex5 = ((RestoreDistanceGroupData*)((byte*)unsafeBufferPointerWithoutChecks5 + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData)))->nearRefChunk.startIndex;
+				RestoreDistanceGroupData* ptr = (RestoreDistanceGroupData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(restoreDistanceGroupDataList) + (long)(ushort)restoreDistanceGroupIndex * (long)(uint)sizeof(RestoreDistanceGroupData));
+				CurveParam mass = ptr->mass;
+				int useCurve = ptr->mass.useCurve;
+				float velocityInfluence = ptr->velocityInfluence;
+				float sval = ptr->structStiffness.sval;
+				float eval = ptr->structStiffness.eval;
+				float cval = ptr->structStiffness.cval;
+				int useCurve2 = ptr->structStiffness.useCurve;
+				int chunkNo = ptr->structDataChunk.chunkNo;
+				int num2 = ptr->structDataChunk.startIndex;
+				int chunkNo2 = ptr->structRefChunk.chunkNo;
+				int num3 = ptr->structRefChunk.startIndex;
+				int useBend = ptr->useBend;
+				float sval2 = ptr->bendStiffness.sval;
+				float eval2 = ptr->bendStiffness.eval;
+				float cval2 = ptr->bendStiffness.cval;
+				int useCurve3 = ptr->bendStiffness.useCurve;
+				int chunkNo3 = ptr->bendDataChunk.chunkNo;
+				int startIndex2 = ptr->bendDataChunk.startIndex;
+				int dataLength = ptr->bendDataChunk.dataLength;
+				int startIndex3 = ptr->bendRefChunk.startIndex;
+				int dataLength2 = ptr->bendRefChunk.dataLength;
+				int useLength = ptr->bendRefChunk.useLength;
+				int useNear = ptr->useNear;
+				float sval3 = ptr->nearStiffness.sval;
+				float eval3 = ptr->nearStiffness.eval;
+				float cval3 = ptr->nearStiffness.cval;
+				int useCurve4 = ptr->nearStiffness.useCurve;
+				int chunkNo4 = ptr->nearDataChunk.chunkNo;
+				int startIndex4 = ptr->nearDataChunk.startIndex;
+				int chunkNo5 = ptr->nearRefChunk.chunkNo;
+				int startIndex5 = ptr->nearRefChunk.startIndex;
 				switch (type)
 				{
 				default:
@@ -307,17 +307,17 @@ namespace MagicaCloth
 					break;
 				}
 				long num4 = (index - startIndex + num3) & 0x1FFFFFFFFFFFFFFFL;
-				void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(refDataList);
-				int count = ((ReferenceDataIndex*)((byte*)unsafeBufferPointerWithoutChecks6 + num4 * (uint)sizeof(ReferenceDataIndex)))->count;
+				void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(refDataList);
+				int count = ((ReferenceDataIndex*)((byte*)unsafeBufferPointerWithoutChecks5 + num4 * (uint)sizeof(ReferenceDataIndex)))->count;
 				if (count < 1)
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(depthList);
-				void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(frictionList);
-				float t = *(float*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
-				int startIndex6 = ((ReferenceDataIndex*)((byte*)unsafeBufferPointerWithoutChecks6 + num4 * (uint)sizeof(ReferenceDataIndex)))->startIndex;
-				float num5 = *(float*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
+				void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(depthList);
+				void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(frictionList);
+				float t = *(float*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
+				int startIndex6 = ((ReferenceDataIndex*)((byte*)unsafeBufferPointerWithoutChecks5 + num4 * (uint)sizeof(ReferenceDataIndex)))->startIndex;
+				float num5 = *(float*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
 				float num6 = new CurveParam
 				{
 					sval = sval,
@@ -327,10 +327,10 @@ namespace MagicaCloth
 				}.Evaluate(t);
 				float num7 = updatePower;
 				float num8 = mass.Evaluate(t);
-				void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList);
-				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList);
+				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				int num9 = 0;
 				float num10 = 0f;
 				float num11 = 0f;
@@ -338,16 +338,16 @@ namespace MagicaCloth
 				while (true)
 				{
 					long num13 = (startIndex6 + num2 + num9) & 0x1FFFFFFFFFFFFFFFL;
-					void* unsafeBufferPointerWithoutChecks10 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(restoreDistanceDataList);
-					ushort vertexIndex = ((RestoreDistanceData*)((byte*)unsafeBufferPointerWithoutChecks10 + num13 * (uint)sizeof(RestoreDistanceData)))->vertexIndex;
-					ushort targetVertexIndex = ((RestoreDistanceData*)((byte*)unsafeBufferPointerWithoutChecks10 + num13 * (uint)sizeof(RestoreDistanceData)))->targetVertexIndex;
+					void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(restoreDistanceDataList);
+					ushort vertexIndex = ((RestoreDistanceData*)((byte*)unsafeBufferPointerWithoutChecks9 + num13 * (uint)sizeof(RestoreDistanceData)))->vertexIndex;
+					ushort targetVertexIndex = ((RestoreDistanceData*)((byte*)unsafeBufferPointerWithoutChecks9 + num13 * (uint)sizeof(RestoreDistanceData)))->targetVertexIndex;
 					if ((ushort)(vertexIndex | targetVertexIndex) != 0)
 					{
-						float length = ((RestoreDistanceData*)((byte*)unsafeBufferPointerWithoutChecks10 + num13 * (uint)sizeof(RestoreDistanceData)))->length;
-						void* unsafeBufferPointerWithoutChecks11 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
-						float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-						float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-						float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+						float length = ((RestoreDistanceData*)((byte*)unsafeBufferPointerWithoutChecks9 + num13 * (uint)sizeof(RestoreDistanceData)))->length;
+						void* unsafeBufferPointerWithoutChecks10 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
+						float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks10 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+						float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks10 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+						float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks10 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 						if (!((float)global::System.Math.Sqrt((z3 - z) * (z3 - z) + ((x3 - x) * (x3 - x) + (y3 - y) * (y3 - y))) < 1E-05f))
 						{
 							float num14;
@@ -357,10 +357,10 @@ namespace MagicaCloth
 							}
 							else
 							{
-								void* unsafeBufferPointerWithoutChecks12 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList);
-								float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-								float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-								float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+								void* unsafeBufferPointerWithoutChecks11 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList);
+								float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+								float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+								float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + (targetVertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 								num14 = (scaleRatio * length + (float)global::System.Math.Sqrt((z4 - z2) * (z4 - z2) + ((x4 - x2) * (x4 - x2) + (y4 - y2) * (y4 - y2)))) * 0.5f;
 							}
 							float num15 = mass.Evaluate(*(float*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(depthList) + ((targetVertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float)));
@@ -378,17 +378,17 @@ namespace MagicaCloth
 					}
 					num9++;
 				}
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(outNextPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(outNextPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = x + num10 / (float)count,
 					y = y + num11 / (float)count,
 					z = z + num12 / (float)count
 				};
-				void* unsafeBufferPointerWithoutChecks13 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
-				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				*(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				void* unsafeBufferPointerWithoutChecks12 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
+				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				*(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks12 + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = x5 + (x + num10 / (float)count - x) * (1f - velocityInfluence),
 					y = y5 + (y + num11 / (float)count - y) * (1f - velocityInfluence),

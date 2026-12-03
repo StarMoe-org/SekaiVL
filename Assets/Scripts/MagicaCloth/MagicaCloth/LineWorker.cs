@@ -1,5 +1,4 @@
 using System;
-using ReSekai.Decompiler;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -79,56 +78,56 @@ namespace MagicaCloth
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDataList);
-				uint flag = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->flag;
+				PhysicsManagerTeamData.TeamData* ptr = (PhysicsManagerTeamData.TeamData*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDataList) + num * (uint)sizeof(PhysicsManagerTeamData.TeamData));
+				uint flag = ptr->flag;
 				if (((flag & 1) | (((flag >> 8) & 1) << 8)) != 1)
 				{
 					return;
 				}
-				short lineWorkerGroupIndex = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->lineWorkerGroupIndex;
+				short lineWorkerGroupIndex = ptr->lineWorkerGroupIndex;
 				if ((uint)lineWorkerGroupIndex >> 31 << 31 != 0)
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(rootInfoList);
-				ushort dataLength = ((LineRotationRootInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + (rootIndex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(LineRotationRootInfo)))->dataLength;
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(rootInfoList);
+				ushort dataLength = ((LineRotationRootInfo*)((byte*)unsafeBufferPointerWithoutChecks + (rootIndex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(LineRotationRootInfo)))->dataLength;
 				if ((ulong)dataLength < 2uL)
 				{
 					return;
 				}
-				float x = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleDirection.x;
-				float y = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleDirection.y;
-				int startIndex = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->particleChunk.startIndex;
-				float z = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleDirection.z;
-				float x2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->quaternionScale.x;
-				ushort startIndex2 = ((LineRotationRootInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + (rootIndex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(LineRotationRootInfo)))->startIndex;
-				float y2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->quaternionScale.y;
-				float z2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->quaternionScale.z;
-				float w = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->quaternionScale.w;
-				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(groupList);
-				int startIndex3 = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + (long)(ushort)lineWorkerGroupIndex * (long)(uint)sizeof(GroupData)))->dataChunk.startIndex;
-				int avarage = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks3 + (long)(ushort)lineWorkerGroupIndex * (long)(uint)sizeof(GroupData)))->avarage;
+				float x = ptr->scaleDirection.x;
+				float y = ptr->scaleDirection.y;
+				int startIndex = ptr->particleChunk.startIndex;
+				float z = ptr->scaleDirection.z;
+				float x2 = ptr->quaternionScale.x;
+				ushort startIndex2 = ((LineRotationRootInfo*)((byte*)unsafeBufferPointerWithoutChecks + (rootIndex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(LineRotationRootInfo)))->startIndex;
+				float y2 = ptr->quaternionScale.y;
+				float z2 = ptr->quaternionScale.z;
+				float w = ptr->quaternionScale.w;
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(groupList);
+				int startIndex3 = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(ushort)lineWorkerGroupIndex * (long)(uint)sizeof(GroupData)))->dataChunk.startIndex;
+				int avarage = ((GroupData*)((byte*)unsafeBufferPointerWithoutChecks2 + (long)(ushort)lineWorkerGroupIndex * (long)(uint)sizeof(GroupData)))->avarage;
 				int num2 = 0;
 				long num3 = 0L;
 				while (true)
 				{
-					void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(dataList);
-					void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(flagList);
-					int vertexIndex = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex3 + startIndex2 + num2) * (uint)sizeof(LineRotationData)))->vertexIndex;
-					int childCount = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex3 + startIndex2 + num2) * (uint)sizeof(LineRotationData)))->childCount;
-					int childStartDataIndex = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks4 + (startIndex3 + startIndex2 + num2) * (uint)sizeof(LineRotationData)))->childStartDataIndex;
-					PhysicsManagerParticleData.ParticleFlag particleFlag = *(PhysicsManagerParticleData.ParticleFlag*)((byte*)unsafeBufferPointerWithoutChecks5 + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag));
+					void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(dataList);
+					void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(flagList);
+					int vertexIndex = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks3 + (startIndex3 + startIndex2 + num2) * (uint)sizeof(LineRotationData)))->vertexIndex;
+					int childCount = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks3 + (startIndex3 + startIndex2 + num2) * (uint)sizeof(LineRotationData)))->childCount;
+					int childStartDataIndex = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks3 + (startIndex3 + startIndex2 + num2) * (uint)sizeof(LineRotationData)))->childStartDataIndex;
+					PhysicsManagerParticleData.ParticleFlag particleFlag = *(PhysicsManagerParticleData.ParticleFlag*)((byte*)unsafeBufferPointerWithoutChecks4 + ((vertexIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag));
 					if (particleFlag.IsValid() && childCount >= 1)
 					{
-						void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
-						float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-						float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-						float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-						void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(rotList);
-						float x4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
-						float z4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
-						float y4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
-						float w2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
+						void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
+						float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+						float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+						float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (vertexIndex + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+						void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(rotList);
+						float x4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+						float z4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+						float y4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
+						float w2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
 						int num4 = startIndex3 + childStartDataIndex;
 						long num5 = (uint)childCount + -1L;
 						float num6 = 0f;
@@ -145,20 +144,20 @@ namespace MagicaCloth
 						float z7;
 						while (true)
 						{
-							void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(dataList);
-							void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(flagList);
-							int vertexIndex2 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->vertexIndex;
-							z5 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localPos.z;
-							float x5 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.x;
-							float y5 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.y;
-							x6 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localPos.x;
-							y6 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localPos.y;
-							PhysicsManagerParticleData.ParticleFlag particleFlag2 = *(PhysicsManagerParticleData.ParticleFlag*)((byte*)unsafeBufferPointerWithoutChecks9 + ((vertexIndex2 + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag));
-							float z6 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.z;
-							float w3 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks8 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.w;
-							x7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (vertexIndex2 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-							y7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (vertexIndex2 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-							z7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (vertexIndex2 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(dataList);
+							void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(flagList);
+							int vertexIndex2 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->vertexIndex;
+							z5 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localPos.z;
+							float x5 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.x;
+							float y5 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.y;
+							x6 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localPos.x;
+							y6 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localPos.y;
+							PhysicsManagerParticleData.ParticleFlag particleFlag2 = *(PhysicsManagerParticleData.ParticleFlag*)((byte*)unsafeBufferPointerWithoutChecks8 + ((vertexIndex2 + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag));
+							float z6 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.z;
+							float w3 = ((LineRotationData*)((byte*)unsafeBufferPointerWithoutChecks7 + num4 * (uint)sizeof(LineRotationData)))->localRot.value.w;
+							x7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (vertexIndex2 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							y7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (vertexIndex2 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							z7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (vertexIndex2 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 							if (!particleFlag2.IsFlag(1024u))
 							{
 								global::Unity.Mathematics.quaternion quaternion2 = MathUtility.FromToRotation(new global::Unity.Mathematics.float3
@@ -187,7 +186,7 @@ namespace MagicaCloth
 							{
 								break;
 							}
-							unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
+							unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
 							int num12 = num4 + 1;
 							long num13 = num5 + -1L;
 							float num14 = num6 + (x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) * (1f / (float)global::System.Math.Sqrt((z * z5 + w2 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) + (x4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) - y4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))))) * (z * z5 + w2 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) + (x4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) - y4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))))) + ((x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) * (x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) + (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))))) * (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))))))));
@@ -206,7 +205,7 @@ namespace MagicaCloth
 						}
 						if (!particleFlag.IsFlag(1024u) && (((flag >> 2) & 1) << 2 == 0 || !particleFlag.IsKinematic()))
 						{
-							global::Unity.Mathematics.quaternion quaternion3 = MathUtility.FromToRotation(new global::Unity.Mathematics.float3
+							global::Unity.Mathematics.quaternion q = MathUtility.FromToRotation(new global::Unity.Mathematics.float3
 							{
 								x = num6 + (x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) * (1f / (float)global::System.Math.Sqrt((z * z5 + w2 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) + (x4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) - y4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))))) * (z * z5 + w2 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) + (x4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) - y4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))))) + ((x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) * (x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) + (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))))) * (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6)))))))),
 								y = num7 + (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))))) * (1f / (float)global::System.Math.Sqrt((z * z5 + w2 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) + (x4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) - y4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))))) * (z * z5 + w2 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) + (x4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) - y4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))))) + ((x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) * (x * x6 + w2 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) + (y4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))) - z4 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))))) + (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6))))) * (y * y6 + w2 * (z4 * (x * x6) - x4 * (z * z5) + (z4 * (x * x6) - x4 * (z * z5))) + (z4 * (y4 * (z * z5) - z4 * (y * y6) + (y4 * (z * z5) - z4 * (y * y6))) - x4 * (x4 * (y * y6) - y4 * (x * x6) + (x4 * (y * y6) - y4 * (x * x6)))))))),
@@ -217,39 +216,39 @@ namespace MagicaCloth
 								y = num10 + (y7 - y3) * (1f / (float)global::System.Math.Sqrt((z7 - z3) * (z7 - z3) + ((x7 - x3) * (x7 - x3) + (y7 - y3) * (y7 - y3)))),
 								z = num11 + (z7 - z3) * (1f / (float)global::System.Math.Sqrt((z7 - z3) * (z7 - z3) + ((x7 - x3) * (x7 - x3) + (y7 - y3) * (y7 - y3))))
 							});
+							float z8;
 							float num19;
 							float num20;
 							float num21;
-							float num22;
 							if (avarage != 1)
 							{
-								float w4 = quaternion3.value.w;
-								float y8 = quaternion3.value.y;
-								float x8 = quaternion3.value.x;
-								num19 = quaternion3.value.z;
-								num20 = x8;
-								num21 = y8;
-								num22 = w4;
+								float w4 = q.value.w;
+								float y8 = q.value.y;
+								float x8 = q.value.x;
+								z8 = q.value.z;
+								num19 = x8;
+								num20 = y8;
+								num21 = w4;
 							}
 							else
 							{
-								global::ReSekai.Decompiler.Unrecovered.At(169179248uL);
-								float num23 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169179268uL);
-								float num24 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169179268uL);
-								float num25 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169179268uL);
-								num19 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169179268uL);
-								num20 = num25;
-								num21 = num24;
-								num22 = num23;
+								global::Unity.Mathematics.quaternion quaternion3 = global::Unity.Mathematics.math.slerp(global::Unity.Mathematics.quaternion.identity, q, 0.5f);
+								float w5 = quaternion3.value.w;
+								float y9 = quaternion3.value.y;
+								float x9 = quaternion3.value.x;
+								z8 = quaternion3.value.z;
+								num19 = x9;
+								num20 = y9;
+								num21 = w5;
 							}
 							*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(rotList) + ((vertexIndex + startIndex) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = new global::Unity.Mathematics.quaternion
 							{
 								value = 
 								{
-									x = (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19) * (1f / (float)global::System.Math.Sqrt((w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) * (w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) + ((z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) * (z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) + ((y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) * (y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) + (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19) * (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19))))),
-									y = (y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) * (1f / (float)global::System.Math.Sqrt((w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) * (w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) + ((z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) * (z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) + ((y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) * (y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) + (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19) * (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19))))),
-									z = (z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) * (1f / (float)global::System.Math.Sqrt((w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) * (w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) + ((z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) * (z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) + ((y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) * (y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) + (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19) * (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19))))),
-									w = (w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) * (1f / (float)global::System.Math.Sqrt((w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) * (w2 * num22 - (y4 * num21 + x4 * num20) - z4 * num19) + ((z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) * (z4 * num22 + (w2 * num19 + y4 * num20) - x4 * num21) + ((y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) * (y4 * num22 + (x4 * num19 + w2 * num21) - z4 * num20) + (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19) * (x4 * num22 + (z4 * num21 + w2 * num20) - y4 * num19)))))
+									x = (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8) * (1f / (float)global::System.Math.Sqrt((w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) * (w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) + ((z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) * (z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) + ((y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) * (y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) + (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8) * (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8))))),
+									y = (y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) * (1f / (float)global::System.Math.Sqrt((w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) * (w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) + ((z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) * (z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) + ((y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) * (y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) + (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8) * (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8))))),
+									z = (z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) * (1f / (float)global::System.Math.Sqrt((w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) * (w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) + ((z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) * (z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) + ((y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) * (y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) + (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8) * (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8))))),
+									w = (w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) * (1f / (float)global::System.Math.Sqrt((w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) * (w2 * num21 - (y4 * num20 + x4 * num19) - z4 * z8) + ((z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) * (z4 * num21 + (w2 * z8 + y4 * num19) - x4 * num20) + ((y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) * (y4 * num21 + (x4 * z8 + w2 * num20) - z4 * num19) + (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8) * (x4 * num21 + (z4 * num20 + w2 * num19) - y4 * z8)))))
 								}
 							};
 						}

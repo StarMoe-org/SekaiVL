@@ -718,14 +718,24 @@ namespace MagicaCloth
 					else
 					{
 						global::System.Collections.Generic.List<global::UnityEngine.Renderer> list = cullRendererList;
-						flag3 = list.Count == 0;
-						foreach (global::UnityEngine.Renderer renderer in list)
+						if (list.Count < 1)
 						{
-							if (renderer && renderer.isVisible)
+							flag3 = true;
+							goto IL_0300;
+						}
+						using (global::System.Collections.Generic.List<global::UnityEngine.Renderer>.Enumerator enumerator = list.GetEnumerator())
+						{
+							global::UnityEngine.Renderer current;
+							do
 							{
-								flag3 = true;
-								break;
+								flag3 = enumerator.MoveNext();
+								if (!flag3)
+								{
+									break;
+								}
+								current = enumerator.Current;
 							}
+							while (!current || !current.isVisible);
 						}
 					}
 				}
@@ -734,6 +744,7 @@ namespace MagicaCloth
 					flag3 = false;
 				}
 			}
+			IL_0300:
 			RuntimeStatus runtimeStatus = status;
 			IsVisible = flag3;
 			TeamCullingMode teamCullingMode2 = CullingMode;

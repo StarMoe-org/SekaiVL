@@ -563,8 +563,10 @@ namespace ReSekai
 			float tw = Mathf.Max(0f, right - tx);
 			string subtitle = editMode ? "镜头编辑 · 暂停时摆好机位，按 K 记录"
 				: ReSekaiPlayerApp.HasChapters ? ChapterSubtitle(Timeline.GetChapterAt(player.Clock.CurrentTimeMs)) : player.Subtitle;
-			G.ShadowText(new Rect(tx, y + 3f, tw, 22f), player.ContentTitle, 15, G.TextColor, true, TextAnchor.MiddleLeft, true);
-			G.ShadowText(new Rect(tx, y + 25f, tw, 18f), subtitle, 12, SubtitleColor, false, TextAnchor.MiddleLeft, true);
+			if (Event.current.type != EventType.Repaint) return;
+			// On a phone the member list runs into the buttons: end it in an ellipsis rather than cut a name in half.
+			G.ShadowText(new Rect(tx, y + 3f, tw, 22f), G.Fit(player.ContentTitle, tw, 15, true), 15, G.TextColor, true, TextAnchor.MiddleLeft, true);
+			G.ShadowText(new Rect(tx, y + 25f, tw, 18f), G.Fit(subtitle, tw, 12), 12, SubtitleColor, false, TextAnchor.MiddleLeft, true);
 		}
 
 		private static readonly Color SubtitleColor = new Color32(0xC9, 0xD0, 0xDB, 0xFF);
@@ -944,7 +946,8 @@ namespace ReSekai
 				pendingOutputTab = pendingQualityTarget = -1;
 			}
 			Rect box = Claim(DrawerRect(area));
-			G.Round(box, 20f, G.PanelFill);
+			// Over the bottom panel (a low screen) it is solid, or the panel's time and switches show through.
+			G.Round(box, 20f, CoversBottom(area) ? G.PanelColor : G.PanelFill);
 			G.RoundOutline(box, 20f, 1f, G.Hairline);
 			G.Text(new Rect(box.x + 20f, box.y + 12f, box.width - 80f, 40f), DrawerTitle, 16, G.TextColor, true);
 			if (G.Button(new Rect(box.xMax - 12f - 40f, box.y + 12f, 40f, 40f), null, ReSekaiIcon.Close, Look.Ghost, tip: "关闭（Esc）", radius: 20f))

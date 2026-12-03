@@ -55,10 +55,31 @@ public static class ReSekaiAndroidBuild
 		PlayerSettings.SetScriptingBackend(BuildTargetGroup.Android, ScriptingImplementation.IL2CPP);
 		PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 		PlayerSettings.stripEngineCode = false;
-		PlayerSettings.Android.useCustomKeystore = false;
 		EditorUserBuildSettings.buildAppBundle = false;
 
-		ReSekaiBuild.Build(destination, BuildTarget.Android);
+		// Release key from the environment (RESEKAI_ANDROID_KEYSTORE, _KEYSTORE_PASS, _KEY_ALIAS, _KEY_PASS), never from the
+		// repository; without it the APK gets the debug key. The path is cleared again so it is not saved in ProjectSettings.
+		string keystore = Environment.GetEnvironmentVariable("RESEKAI_ANDROID_KEYSTORE");
+		bool signed = !string.IsNullOrEmpty(keystore);
+		PlayerSettings.Android.useCustomKeystore = signed;
+		if (signed)
+		{
+			PlayerSettings.Android.keystoreName = keystore;
+			PlayerSettings.Android.keystorePass = Environment.GetEnvironmentVariable("RESEKAI_ANDROID_KEYSTORE_PASS");
+			PlayerSettings.Android.keyaliasName = Environment.GetEnvironmentVariable("RESEKAI_ANDROID_KEY_ALIAS");
+			PlayerSettings.Android.keyaliasPass = Environment.GetEnvironmentVariable("RESEKAI_ANDROID_KEY_PASS");
+		}
+		Debug.Log("[ReSekaiAndroidBuild] signing: " + (signed ? "release key " + PlayerSettings.Android.keyaliasName : "debug key"));
+		try
+		{
+			ReSekaiBuild.Build(destination, BuildTarget.Android);
+		}
+		finally
+		{
+			PlayerSettings.Android.useCustomKeystore = false;
+			PlayerSettings.Android.keystoreName = PlayerSettings.Android.keystorePass = string.Empty;
+			PlayerSettings.Android.keyaliasName = PlayerSettings.Android.keyaliasPass = string.Empty;
+		}
 	}
 }
 

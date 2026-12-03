@@ -105,30 +105,31 @@ namespace MagicaCloth
 				int num = *(int*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamIdList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
 				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDataList);
 				PhysicsManagerTeamData.TeamData teamData = *(PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData));
-				uint flag = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->flag;
-				float dynamicFriction = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->dynamicFriction;
-				float scaleRatio = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleRatio;
-				float x = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleDirection.x;
-				float time = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->time;
-				float oldTime = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->oldTime;
-				float nowTime = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->nowTime;
-				float startTime = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->startTime;
-				int updateCount = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->updateCount;
-				float blendRatio = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->blendRatio;
-				float x2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->externalForce.x;
-				float y = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->externalForce.y;
-				float z = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->externalForce.z;
-				float forceMassInfluence = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->forceMassInfluence;
-				float forceWindSynchronization = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->forceWindSynchronization;
-				float velocityWeight = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->velocityWeight;
-				float velocityRecoverySpeed = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->velocityRecoverySpeed;
-				float x3 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->gravityDirection.x;
-				float y2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->gravityDirection.y;
-				float z2 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->gravityDirection.z;
-				PhysicsManagerTeamData.ForceMode forceMode = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->forceMode;
-				float x4 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->impactForce.x;
-				float y3 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->impactForce.y;
-				float z3 = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->impactForce.z;
+				PhysicsManagerTeamData.TeamData* ptr = (PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData));
+				uint flag = ptr->flag;
+				float dynamicFriction = ptr->dynamicFriction;
+				float scaleRatio = ptr->scaleRatio;
+				float x = ptr->scaleDirection.x;
+				float time = ptr->time;
+				float oldTime = ptr->oldTime;
+				float nowTime = ptr->nowTime;
+				float startTime = ptr->startTime;
+				int updateCount = ptr->updateCount;
+				float blendRatio = ptr->blendRatio;
+				float x2 = ptr->externalForce.x;
+				float y = ptr->externalForce.y;
+				float z = ptr->externalForce.z;
+				float forceMassInfluence = ptr->forceMassInfluence;
+				float forceWindSynchronization = ptr->forceWindSynchronization;
+				float velocityWeight = ptr->velocityWeight;
+				float velocityRecoverySpeed = ptr->velocityRecoverySpeed;
+				float x3 = ptr->gravityDirection.x;
+				float y2 = ptr->gravityDirection.y;
+				float z2 = ptr->gravityDirection.z;
+				PhysicsManagerTeamData.ForceMode forceMode = ptr->forceMode;
+				float x4 = ptr->impactForce.x;
+				float y3 = ptr->impactForce.y;
+				float z3 = ptr->impactForce.z;
 				int num2 = runCount;
 				if (num != 0 && updateCount <= num2)
 				{
@@ -139,24 +140,28 @@ namespace MagicaCloth
 				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldBasePosList);
 				void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(snapBasePosList);
 				float num3 = *(float*)((byte*)unsafeBufferPointerWithoutChecks2 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
-				float num4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float num5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float num4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float num5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
 				void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldRotList);
-				float num6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float num6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldBaseRotList);
+				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
 				float num7 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
 				float num8 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
-				float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				global::Unity.Mathematics.quaternion q = *(global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
+				float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				float num9 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
 				float num10 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
-				float z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				global::Unity.Mathematics.float3 pos = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-				float x6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				global::Unity.Mathematics.float3 pos = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + index * (uint)sizeof(global::Unity.Mathematics.float3));
+				float x6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(snapBaseRotList);
 				float num11 = updateDeltaTime;
+				global::Unity.Mathematics.quaternion q2 = *(global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
 				float num12 = ((time - (startTime - num11) >= 1E-06f) ? (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11))) & 0x7FFFFFFF) <= 2139095040u && !((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11)) > 1f)) ? ((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11))) & 0x7FFFFFFF) <= 2139095040u && !((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11)) > 1f)) ? ((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11))) : 1f) < 0f)) ? (((uint)(global::System.BitConverter.SingleToInt32Bits((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11))) & 0x7FFFFFFF) <= 2139095040u && !((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11)) > 1f)) ? ((startTime + num11 * (float)num2 - (startTime - num11)) / (time - (startTime - num11))) : 1f) : 0f) : 0f);
-				global::ReSekai.Decompiler.Unrecovered.At(169083420uL);
+				global::Unity.Mathematics.quaternion quaternion2 = global::Unity.Mathematics.math.slerp(q, q2, num12);
 				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = x5 + (x6 - x5) * num12,
@@ -167,10 +172,10 @@ namespace MagicaCloth
 				{
 					value = 
 					{
-						x = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL))))),
-						y = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL))))),
-						z = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL))))),
-						w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083608uL)))))
+						x = quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+						y = quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+						z = quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+						w = quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))))
 					}
 				};
 				float w;
@@ -182,24 +187,25 @@ namespace MagicaCloth
 				float x8;
 				if (((particleFlag.flag >> 1) & 3) << 1 != 0)
 				{
-					void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
-					void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextRotList);
-					num4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					num5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-					num6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-					num7 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
-					num8 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
-					num9 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
-					num10 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
+					void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
+					void* unsafeBufferPointerWithoutChecks10 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextRotList);
+					num4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					num5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					num6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					num7 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks10 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+					global::Unity.Mathematics.quaternion q3 = *(global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks10 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
+					num8 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks10 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
+					num9 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks10 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+					num10 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks10 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
 					if (((particleFlag.flag >> 4) & 1) << 4 == 0)
 					{
 						float num13 = x5 + (x6 - x5) * num12;
 						float num14 = y4 + (y5 - y4) * num12;
 						float num15 = z4 + num12 * (z5 - z4);
-						float num16 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL)))));
-						float num17 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL)))));
-						float num18 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL)))));
-						w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083656uL)))));
+						float num16 = quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+						float num17 = quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+						float num18 = quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+						w = quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
 						z6 = num18;
 						y6 = num17;
 						x7 = num16;
@@ -212,10 +218,10 @@ namespace MagicaCloth
 						float num19 = x5 + (x6 - x5) * num12;
 						float num20 = y4 + (y5 - y4) * num12;
 						float num21 = z4 + num12 * (z5 - z4);
-						float num22 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL)))));
-						float num23 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL)))));
-						float num24 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL)))));
-						w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083660uL)))));
+						float num22 = quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+						float num23 = quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+						float num24 = quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+						w = quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
 						z6 = num24;
 						y6 = num23;
 						x7 = num22;
@@ -233,153 +239,169 @@ namespace MagicaCloth
 							num5 = num26;
 							num4 = num25;
 						}
-						double num27 = global::ReSekai.Decompiler.NativeImports.acos(((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8))) & 0x7FFFFFFF) <= 2139095040u && !(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8)) > 1f)) ? (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8))) & 0x7FFFFFFF) <= 2139095040u && !(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8)) > 1f)) ? (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8))) : 1f) < -1f)) ? ((double)(((uint)(global::System.BitConverter.SingleToInt32Bits(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8))) & 0x7FFFFFFF) <= 2139095040u && !(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8)) > 1f)) ? (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num10 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num9 + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num7 + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169083976uL))))) * num8))) : 1f)) : (-1.0));
+						double num27 = global::ReSekai.Decompiler.NativeImports.acos(((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8))) & 0x7FFFFFFF) <= 2139095040u && !(quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8)) > 1f)) ? (quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8))) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8))) & 0x7FFFFFFF) <= 2139095040u && !(quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8)) > 1f)) ? (quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8))) : 1f) < -1f)) ? ((double)(((uint)(global::System.BitConverter.SingleToInt32Bits(quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8))) & 0x7FFFFFFF) <= 2139095040u && !(quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8)) > 1f)) ? (quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num10 + (quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num9 + (quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num7 + quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))) * num8))) : 1f)) : (-1.0));
 						if (!(((!((float)num27 + (float)num27 > (float)3.141592653589793)) ? ((float)num27 + (float)num27) : ((float)3.141592653589793 * 2f - ((float)num27 + (float)num27))) <= 0.17453292f))
 						{
-							global::ReSekai.Decompiler.Unrecovered.At(169084076uL);
-							float num28 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL);
-							float num29 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL);
-							float num30 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL);
-							float num31 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL);
-							float num32 = x5 + (x6 - x5) * num12;
-							float num33 = y4 + (y5 - y4) * num12;
-							float num34 = z4 + num12 * (z5 - z4);
-							float num35 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL)))));
-							float num36 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL)))));
-							float num37 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL)))));
-							w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084108uL)))));
-							z6 = num37;
-							y6 = num36;
-							x7 = num35;
-							z7 = num34;
-							y7 = num33;
-							x8 = num32;
-							num10 = num31;
-							num9 = num30;
-							num8 = num29;
-							num7 = num28;
+							global::Unity.Mathematics.quaternion quaternion3 = global::Unity.Mathematics.math.slerp(new global::Unity.Mathematics.quaternion
+							{
+								value = 
+								{
+									x = quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+									y = quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+									z = quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+									w = quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))))
+								}
+							}, q3, 0.17453292f / ((!((float)num27 + (float)num27 > (float)3.141592653589793)) ? ((float)num27 + (float)num27) : ((float)3.141592653589793 * 2f - ((float)num27 + (float)num27))));
+							float x9 = quaternion3.value.x;
+							float y8 = quaternion3.value.y;
+							float z8 = quaternion3.value.z;
+							float w2 = quaternion3.value.w;
+							float num28 = x5 + (x6 - x5) * num12;
+							float num29 = y4 + (y5 - y4) * num12;
+							float num30 = z4 + num12 * (z5 - z4);
+							float num31 = quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							float num32 = quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							float num33 = quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							w = quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							z6 = num33;
+							y6 = num32;
+							x7 = num31;
+							z7 = num30;
+							y7 = num29;
+							x8 = num28;
+							num10 = w2;
+							num9 = z8;
+							num8 = y8;
+							num7 = x9;
 						}
 						else
 						{
-							float num38 = x5 + (x6 - x5) * num12;
-							float num39 = y4 + (y5 - y4) * num12;
-							float num40 = z4 + num12 * (z5 - z4);
-							float num41 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL)))));
-							float num42 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL)))));
-							float num43 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL)))));
-							w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169084996uL)))));
-							z6 = num43;
-							y6 = num42;
-							x7 = num41;
-							z7 = num40;
-							y7 = num39;
-							x8 = num38;
+							float num34 = x5 + (x6 - x5) * num12;
+							float num35 = y4 + (y5 - y4) * num12;
+							float num36 = z4 + num12 * (z5 - z4);
+							float num37 = quaternion2.value.x * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							float num38 = quaternion2.value.y * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							float num39 = quaternion2.value.z * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							w = quaternion2.value.w * (1f / (float)global::System.Math.Sqrt(quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))));
+							z6 = num39;
+							y6 = num38;
+							x7 = num37;
+							z7 = num36;
+							y7 = num35;
+							x8 = num34;
 						}
 					}
-					goto IL_3fd0;
 				}
-				void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDragList);
-				void* unsafeBufferPointerWithoutChecks10 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(depthList);
-				CurveParam curveParam = *(CurveParam*)((byte*)unsafeBufferPointerWithoutChecks9 + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam));
-				float t = *(float*)((byte*)unsafeBufferPointerWithoutChecks10 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
-				float num44 = curveParam.Evaluate(t);
-				float num45 = ((CurveParam)(*(CurveParam*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamGravityList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam)))).Evaluate(t);
-				float num46 = ((CurveParam)(*(CurveParam*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamMassList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam)))).Evaluate(t);
-				float num47 = ((CurveParam)(*(CurveParam*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDepthInfluenceList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam)))).Evaluate(t);
-				void* unsafeBufferPointerWithoutChecks11 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(velocityList);
-				float x9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y8 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z8 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks11 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				double num48 = global::System.Math.Pow(1f - num44, updatePower);
-				float num49;
-				float num50;
-				float num51;
-				float num52;
-				float num53;
-				float num54;
-				if (forceMode > PhysicsManagerTeamData.ForceMode.VelocityChange)
+				else
 				{
-					if (forceMode != PhysicsManagerTeamData.ForceMode.VelocityAddWithoutMass)
+					void* unsafeBufferPointerWithoutChecks11 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDragList);
+					void* unsafeBufferPointerWithoutChecks12 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(depthList);
+					CurveParam curveParam = *(CurveParam*)((byte*)unsafeBufferPointerWithoutChecks11 + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam));
+					float t = *(float*)((byte*)unsafeBufferPointerWithoutChecks12 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
+					float num40 = curveParam.Evaluate(t);
+					float num41 = ((CurveParam)(*(CurveParam*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamGravityList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam)))).Evaluate(t);
+					float num42 = ((CurveParam)(*(CurveParam*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamMassList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam)))).Evaluate(t);
+					float num43 = ((CurveParam)(*(CurveParam*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(teamDepthInfluenceList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(CurveParam)))).Evaluate(t);
+					void* unsafeBufferPointerWithoutChecks13 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(velocityList);
+					float x10 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					float y9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					float z9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks13 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					double num44 = global::System.Math.Pow(1f - num40, updatePower);
+					float num45;
+					float num46;
+					float num47;
+					float num48;
+					float num49;
+					float num50;
+					if (forceMode > PhysicsManagerTeamData.ForceMode.VelocityChange)
 					{
-						if (forceMode == PhysicsManagerTeamData.ForceMode.VelocityChangeWithoutMass)
+						switch (forceMode)
 						{
-							num49 = num46 * x4 + 0f;
-							num50 = y3 * num46 + 0f;
-							num51 = z3 * num46 + 0f;
-							goto IL_3d3e;
+						default:
+							num45 = x10 * velocityWeight * (float)num44;
+							num46 = y9 * velocityWeight * (float)num44;
+							num47 = z9 * velocityWeight * (float)num44;
+							num48 = 0f;
+							num49 = 0f;
+							num50 = 0f;
+							break;
+						case PhysicsManagerTeamData.ForceMode.VelocityChangeWithoutMass:
+							num48 = num42 * x4 + 0f;
+							num49 = y3 * num42 + 0f;
+							num50 = z3 * num42 + 0f;
+							num45 = 0f;
+							num46 = 0f;
+							num47 = 0f;
+							break;
+						case PhysicsManagerTeamData.ForceMode.VelocityAddWithoutMass:
+							num45 = x10 * velocityWeight * (float)num44;
+							num46 = y9 * velocityWeight * (float)num44;
+							num47 = z9 * velocityWeight * (float)num44;
+							num48 = num42 * x4 + 0f;
+							num49 = y3 * num42 + 0f;
+							num50 = z3 * num42 + 0f;
+							break;
 						}
-						num52 = x9 * velocityWeight * (float)num48;
-						num53 = y8 * velocityWeight * (float)num48;
-						num54 = z8 * velocityWeight * (float)num48;
-						num49 = 0f;
-						num50 = 0f;
-						num51 = 0f;
 					}
 					else
 					{
-						num52 = x9 * velocityWeight * (float)num48;
-						num53 = y8 * velocityWeight * (float)num48;
-						num54 = z8 * velocityWeight * (float)num48;
-						num49 = num46 * x4 + 0f;
-						num50 = y3 * num46 + 0f;
-						num51 = z3 * num46 + 0f;
+						switch (forceMode)
+						{
+						default:
+							num45 = x10 * velocityWeight * (float)num44;
+							num46 = y9 * velocityWeight * (float)num44;
+							num47 = z9 * velocityWeight * (float)num44;
+							num48 = 0f;
+							num49 = 0f;
+							num50 = 0f;
+							break;
+						case PhysicsManagerTeamData.ForceMode.VelocityChange:
+							num48 = x4 + 0f;
+							num49 = y3 + 0f;
+							num50 = z3 + 0f;
+							num45 = 0f;
+							num46 = 0f;
+							num47 = 0f;
+							break;
+						case PhysicsManagerTeamData.ForceMode.VelocityAdd:
+							num45 = x10 * velocityWeight * (float)num44;
+							num46 = y9 * velocityWeight * (float)num44;
+							num47 = z9 * velocityWeight * (float)num44;
+							num48 = x4 + 0f;
+							num49 = y3 + 0f;
+							num50 = z3 + 0f;
+							break;
+						}
 					}
-				}
-				else if (forceMode != PhysicsManagerTeamData.ForceMode.VelocityAdd)
-				{
-					if (forceMode == PhysicsManagerTeamData.ForceMode.VelocityChange)
+					float num51;
+					float num52;
+					float num53;
+					if (((flag >> 20) & 1) << 4 == 0)
 					{
-						num49 = x4 + 0f;
-						num50 = y3 + 0f;
-						num51 = z3 + 0f;
-						goto IL_3d3e;
+						num51 = num48 + x2;
+						num52 = num49 + y;
+						num53 = num50 + z;
 					}
-					num52 = x9 * velocityWeight * (float)num48;
-					num53 = y8 * velocityWeight * (float)num48;
-					num54 = z8 * velocityWeight * (float)num48;
-					num49 = 0f;
-					num50 = 0f;
-					num51 = 0f;
+					else
+					{
+						global::Unity.Mathematics.float3 float5 = Wind(num, in teamData, in pos);
+						float num54 = num48 + x2 + num42 * float5.x;
+						float num55 = num49 + y + num42 * float5.y;
+						num53 = num50 + z + num42 * float5.z;
+						num52 = num55;
+						num51 = num54;
+					}
+					float num56 = updateDeltaTime;
+					x8 = num4 + (num45 + (x3 * (num41 * num42) + 0f + num51 * num43) * scaleRatio / num42 * num56) * num56;
+					y7 = num5 + (num46 + (y2 * (num41 * num42) + 0f + num52 * num43) * scaleRatio / num42 * num56) * num56;
+					z7 = num6 + num56 * (num47 + num56 * ((z2 * (num41 * num42) + 0f + num43 * num53) * scaleRatio / num42));
+					x7 = num7;
+					y6 = num8;
+					z6 = num9;
+					w = num10;
 				}
-				else
-				{
-					num52 = x9 * velocityWeight * (float)num48;
-					num53 = y8 * velocityWeight * (float)num48;
-					num54 = z8 * velocityWeight * (float)num48;
-					num49 = x4 + 0f;
-					num50 = y3 + 0f;
-					num51 = z3 + 0f;
-				}
-				IL_3dd1:
-				float num55;
-				float num56;
-				float num57;
-				if (((flag >> 20) & 1) << 4 == 0)
-				{
-					num55 = num49 + x2;
-					num56 = num50 + y;
-					num57 = num51 + z;
-				}
-				else
-				{
-					global::Unity.Mathematics.float3 float5 = Wind(num, in teamData, in pos);
-					float num58 = num49 + x2 + num46 * float5.x;
-					float num59 = num50 + y + num46 * float5.y;
-					num57 = num51 + z + num46 * float5.z;
-					num56 = num59;
-					num55 = num58;
-				}
-				float num60 = updateDeltaTime;
-				x8 = num4 + (num52 + (x3 * (num45 * num46) + 0f + num55 * num47) * scaleRatio / num46 * num60) * num60;
-				y7 = num5 + (num53 + (y2 * (num45 * num46) + 0f + num56 * num47) * scaleRatio / num46 * num60) * num60;
-				z7 = num6 + num60 * (num54 + num60 * ((z2 * (num45 * num46) + 0f + num47 * num57) * scaleRatio / num46));
-				x7 = num7;
-				y6 = num8;
-				z6 = num9;
-				w = num10;
-				IL_3fd0:
 				*(float*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(frictionList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float)) = num3 * 0.6f;
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = num4,
 					y = num5,
@@ -395,7 +417,7 @@ namespace MagicaCloth
 						w = num10
 					}
 				};
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = x8,
 					y = y7,
@@ -411,12 +433,6 @@ namespace MagicaCloth
 						w = w
 					}
 				};
-				return;
-				IL_3d3e:
-				num52 = 0f;
-				num53 = 0f;
-				num54 = 0f;
-				goto IL_3dd1;
 			}
 
 			private unsafe global::Unity.Mathematics.float3 Wind(int teamId, in PhysicsManagerTeamData.TeamData teamData, in global::Unity.Mathematics.float3 pos)
@@ -557,16 +573,16 @@ namespace MagicaCloth
 				void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(collisionNormalList);
 				float num6 = *(float*)((byte*)unsafeBufferPointerWithoutChecks5 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
 				void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(staticFrictionList);
-				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-				float num7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float num8 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float num9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float num7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float num8 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float num9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				float num10 = *(float*)((byte*)unsafeBufferPointerWithoutChecks9 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float));
-				float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
 				float num25;
 				if (num6 > 0f && z3 * z3 + (x2 * x2 + y2 * y2) > 1E-06f)
 				{
@@ -669,19 +685,19 @@ namespace MagicaCloth
 					y4 = num38;
 					x4 = num37;
 				}
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(localPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(localPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = x4,
 					y = y4,
 					z = z4
 				};
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(velocityList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(velocityList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = num29,
 					y = num30,
 					z = num28
 				};
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = num3,
 					y = num4,
@@ -772,6 +788,7 @@ namespace MagicaCloth
 				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
 				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				float x2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks4 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+				global::Unity.Mathematics.quaternion q = *(global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks4 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
 				float y2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks4 + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
 				int updateCount = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks2 + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->updateCount;
 				float blendRatio = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks2 + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->blendRatio;
@@ -790,8 +807,8 @@ namespace MagicaCloth
 					}
 					else
 					{
-						global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-						*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = float5;
+						global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3));
+						*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = float5;
 						global::Unity.Mathematics.quaternion quaternion2 = *(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextRotList) + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
 						*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldRotList) + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion2;
 						num2 = x;
@@ -815,12 +832,12 @@ namespace MagicaCloth
 						{
 							void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(localPosList);
 							void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldPosList);
-							float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-							float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-							float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-							float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-							float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-							float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							float z4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + index * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
 							num2 += (x4 + x3 * num5 - num2) * (addTime / (time + (num5 - nowTime) - (time - addTime)));
 							num3 += (y4 + y3 * num5 - num3) * (addTime / (time + (num5 - nowTime) - (time - addTime)));
 							num4 += addTime / (time + (num5 - nowTime) - (time - addTime)) * (z4 + num5 * z3 - num4);
@@ -847,14 +864,23 @@ namespace MagicaCloth
 				}
 				if (blendRatio < 0.99f)
 				{
-					global::ReSekai.Decompiler.Unrecovered.At(169087772uL);
+					global::Unity.Mathematics.quaternion quaternion3 = global::Unity.Mathematics.math.slerp(q, new global::Unity.Mathematics.quaternion
+					{
+						value = 
+						{
+							x = x2,
+							y = y2,
+							z = z2,
+							w = w
+						}
+					}, blendRatio);
 					float num9 = x + (num2 - x) * blendRatio;
 					float num10 = y + (num3 - y) * blendRatio;
 					float num11 = z + blendRatio * (num4 - z);
-					float num12 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL)))));
-					float num13 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL)))));
-					float num14 = global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL)))));
-					w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * (1f / (float)global::System.Math.Sqrt(global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + (global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) + global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL) * global::ReSekai.Decompiler.Unrecovered.Value<float>(169087932uL)))));
+					float num12 = quaternion3.value.x * (1f / (float)global::System.Math.Sqrt(quaternion3.value.w * quaternion3.value.w + (quaternion3.value.z * quaternion3.value.z + (quaternion3.value.x * quaternion3.value.x + quaternion3.value.y * quaternion3.value.y))));
+					float num13 = quaternion3.value.y * (1f / (float)global::System.Math.Sqrt(quaternion3.value.w * quaternion3.value.w + (quaternion3.value.z * quaternion3.value.z + (quaternion3.value.x * quaternion3.value.x + quaternion3.value.y * quaternion3.value.y))));
+					float num14 = quaternion3.value.z * (1f / (float)global::System.Math.Sqrt(quaternion3.value.w * quaternion3.value.w + (quaternion3.value.z * quaternion3.value.z + (quaternion3.value.x * quaternion3.value.x + quaternion3.value.y * quaternion3.value.y))));
+					w = quaternion3.value.w * (1f / (float)global::System.Math.Sqrt(quaternion3.value.w * quaternion3.value.w + (quaternion3.value.z * quaternion3.value.z + (quaternion3.value.x * quaternion3.value.x + quaternion3.value.y * quaternion3.value.y))));
 					z2 = num14;
 					y2 = num13;
 					x2 = num12;
@@ -880,10 +906,10 @@ namespace MagicaCloth
 				};
 				if (updateCount >= 1)
 				{
-					global::Unity.Mathematics.float3 float6 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldBasePosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = float6;
-					global::Unity.Mathematics.quaternion quaternion3 = *(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(baseRotList) + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
-					*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldBaseRotList) + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion3;
+					global::Unity.Mathematics.float3 float6 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(basePosList) + index * (uint)sizeof(global::Unity.Mathematics.float3));
+					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldBasePosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = float6;
+					global::Unity.Mathematics.quaternion quaternion4 = *(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(baseRotList) + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
+					*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(oldBaseRotList) + (index & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion4;
 				}
 			}
 		}

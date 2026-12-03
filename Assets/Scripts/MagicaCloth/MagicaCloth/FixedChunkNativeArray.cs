@@ -239,29 +239,26 @@ namespace MagicaCloth
 					}
 					emptyChunkList.RemoveAt(num3);
 					list2 = emptyChunkList;
-					if (list2 != null)
+					if (list2 == null)
 					{
-						num5 = chunkData2.dataLength + num5;
-						continue;
+						throw new global::System.NullReferenceException();
 					}
+					num5 = chunkData2.dataLength + num5;
+					continue;
 				}
-				else
+				emptyChunkList.RemoveAt(num3);
+				list2 = emptyChunkList;
+				if (list2 == null)
 				{
-					emptyChunkList.RemoveAt(num3);
-					list2 = emptyChunkList;
-					if (list2 != null)
-					{
-						int startIndex2 = chunkData2.startIndex;
-						int num7 = chunkData2.dataLength + num5;
-						int chunkNo4 = chunkData2.chunkNo;
-						num4 = chunkData2.useLength;
-						chunkNo3 = chunkNo4;
-						num5 = num7;
-						num6 = startIndex2;
-						continue;
-					}
+					throw new global::System.NullReferenceException();
 				}
-				throw new global::System.NullReferenceException();
+				int startIndex2 = chunkData2.startIndex;
+				int num7 = chunkData2.dataLength + num5;
+				int chunkNo4 = chunkData2.chunkNo;
+				num4 = chunkData2.useLength;
+				chunkNo3 = chunkNo4;
+				num5 = num7;
+				num6 = startIndex2;
 			}
 			list2.Add(new ChunkData
 			{

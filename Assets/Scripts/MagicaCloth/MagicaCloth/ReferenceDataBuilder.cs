@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using ReSekai.Decompiler;
 
 namespace MagicaCloth
 {
@@ -85,9 +84,9 @@ namespace MagicaCloth
 					startIndex = num2,
 					count = count
 				});
-				foreach (int item2 in list4)
+				foreach (int item in list4)
 				{
-					list2.Add(dataList[item2]);
+					list2.Add(dataList[item]);
 				}
 				int count2 = list4.Count;
 				list3 = indexToDataIndexList;
@@ -95,12 +94,7 @@ namespace MagicaCloth
 				num2 = count2 + num2;
 			}
 			(global::System.Collections.Generic.List<global::MagicaCloth.ReferenceDataIndex>, global::System.Collections.Generic.List<T>) tuple = default;
-			tuple.Item1 = null;
-			var (item, _) = (global::ReSekai.Decompiler.Unrecovered.Value<global::System.Collections.Generic.List<global::MagicaCloth.ReferenceDataIndex>>(151585656uL), global::ReSekai.Decompiler.Unrecovered.Value<global::System.Collections.Generic.List<T>>(151585656uL));
-			return new global::System.ValueTuple<global::System.Collections.Generic.List<global::MagicaCloth.ReferenceDataIndex>, global::System.Collections.Generic.List<T>>
-			{
-				Item1 = item
-			};
+			return (list, list2);
 		}
 
 		public (global::System.Collections.Generic.List<global::MagicaCloth.ReferenceDataIndex>, global::System.Collections.Generic.List<int>, global::System.Collections.Generic.List<global::System.Collections.Generic.List<int>>) GetIndirectReferenceData()

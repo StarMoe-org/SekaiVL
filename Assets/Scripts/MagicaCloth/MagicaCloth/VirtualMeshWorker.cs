@@ -1,5 +1,4 @@
 using System;
-using ReSekai.Decompiler;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -60,29 +59,41 @@ namespace MagicaCloth
 					return;
 				}
 				short num = *(short*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexMeshIndexList) + (vindex & 0x7FFFFFFFFFFFFFFFL) * (uint)sizeof(short));
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList);
-				uint flag = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->flag;
-				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->meshUseCount < 1 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexUseCount < 1)
+				PhysicsManagerMeshData.VirtualMeshInfo* ptr = (PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList) + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo));
+				uint flag = ptr->flag;
+				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ptr->meshUseCount < 1 || ptr->vertexUseCount < 1)
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexFlagList);
-				int startIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->boneChunk.startIndex;
-				int startIndex2 = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexChunk.startIndex;
-				int sharedVirtualMeshIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->sharedVirtualMeshIndex;
-				((byte*)unsafeBufferPointerWithoutChecks2)[vindex * (uint)sizeof(byte)] = 0;
-				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
-				uint num2 = *(uint*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexInfoList) + ((vindex - startIndex2 + ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks3 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint));
-				float z4;
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexFlagList);
+				int startIndex = ptr->boneChunk.startIndex;
+				int startIndex2 = ptr->vertexChunk.startIndex;
+				int sharedVirtualMeshIndex = ptr->sharedVirtualMeshIndex;
+				((byte*)unsafeBufferPointerWithoutChecks)[vindex * (uint)sizeof(byte)] = 0;
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
+				uint num2 = *(uint*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexInfoList) + ((vindex - startIndex2 + ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint));
+				float z5;
 				float y4;
-				float x4;
+				float x5;
+				float z6;
+				float y5;
+				float x6;
+				float z7;
+				float y6;
+				float x7;
 				if (num2 >> 28 != 0)
 				{
-					int num3 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks3 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->weightChunk.startIndex + (int)(num2 & 0xFFFFFFF);
+					int num3 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->weightChunk.startIndex + (int)(num2 & 0xFFFFFFF);
 					long num4 = num2 >> 28;
 					float num5 = 0f;
 					float num6 = 0f;
 					float num7 = 0f;
+					float num8 = 0f;
+					float num9 = 0f;
+					float num10 = 0f;
+					float num11 = 0f;
+					float num12 = 0f;
+					float num13 = 0f;
 					float weight;
 					float x;
 					float y;
@@ -95,83 +106,141 @@ namespace MagicaCloth
 					float y3;
 					float z3;
 					global::Unity.Mathematics.float3 float5;
+					float num18;
+					float num19;
+					float num20;
+					float num21;
+					float num22;
+					float num23;
 					while (true)
 					{
-						void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualWeightList);
-						void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTransformIndexList);
-						global::UnityEngine.Vector3 localTan = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(MeshData.VertexWeight)))->localTan;
-						int parentIndex = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(MeshData.VertexWeight)))->parentIndex;
-						void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformPosList);
-						int num8 = *(int*)((byte*)unsafeBufferPointerWithoutChecks5 + ((parentIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-						void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformRotList);
-						weight = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(MeshData.VertexWeight)))->weight;
-						x = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + (num8 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
-						y = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + (num8 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
-						z = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + (num8 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
-						w = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks7 + (num8 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
-						x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num8 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-						y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num8 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-						global::UnityEngine.Vector3 localPos = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(MeshData.VertexWeight)))->localPos;
-						global::UnityEngine.Vector3 localNor = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks4 + num3 * (uint)sizeof(MeshData.VertexWeight)))->localNor;
-						void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
-						z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num8 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-						x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (num8 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-						y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (num8 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-						z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (num8 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+						void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualWeightList);
+						void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTransformIndexList);
+						global::UnityEngine.Vector3 localTan = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks3 + num3 * (uint)sizeof(MeshData.VertexWeight)))->localTan;
+						int parentIndex = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks3 + num3 * (uint)sizeof(MeshData.VertexWeight)))->parentIndex;
+						void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformPosList);
+						int num14 = *(int*)((byte*)unsafeBufferPointerWithoutChecks4 + ((parentIndex + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+						void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformRotList);
+						weight = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks3 + num3 * (uint)sizeof(MeshData.VertexWeight)))->weight;
+						x = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (num14 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+						y = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (num14 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
+						z = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (num14 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+						w = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks6 + (num14 & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
+						x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + num14 * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+						y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + num14 * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+						global::UnityEngine.Vector3 localPos = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks3 + num3 * (uint)sizeof(MeshData.VertexWeight)))->localPos;
+						global::UnityEngine.Vector3 localNor = ((MeshData.VertexWeight*)((byte*)unsafeBufferPointerWithoutChecks3 + num3 * (uint)sizeof(MeshData.VertexWeight)))->localNor;
+						void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
+						z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + num14 * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+						x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + num14 * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+						y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + num14 * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+						z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + num14 * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 						float5 = localPos;
-						global::Unity.Mathematics.float3 float6 = localNor;
+						global::Unity.Mathematics.float3 forward = localNor;
 						if (!(x3 < 0f) && !(y3 < 0f) && !(z3 < 0f))
 						{
-							global::Unity.Mathematics.float3 float7 = localTan;
+							global::Unity.Mathematics.float3 float6 = localTan;
+							float num15 = forward.x + w * (y * forward.z - z * forward.y + (y * forward.z - z * forward.y)) + (y * (x * forward.y - y * forward.x + (x * forward.y - y * forward.x)) - z * (z * forward.x - x * forward.z + (z * forward.x - x * forward.z)));
+							float num16 = forward.y + w * (z * forward.x - x * forward.z + (z * forward.x - x * forward.z)) + (z * (y * forward.z - z * forward.y + (y * forward.z - z * forward.y)) - x * (x * forward.y - y * forward.x + (x * forward.y - y * forward.x)));
+							float num17 = forward.z + w * (x * forward.y - y * forward.x + (x * forward.y - y * forward.x)) + (x * (z * forward.x - x * forward.z + (z * forward.x - x * forward.z)) - y * (y * forward.z - z * forward.y + (y * forward.z - z * forward.y)));
+							float x4 = float6.x;
+							float z4 = float6.z;
+							num18 = float6.y;
+							num19 = z4;
+							num20 = x4;
+							num21 = num17;
+							num22 = num16;
+							num23 = num15;
 						}
 						else
 						{
-							global::Unity.Mathematics.float3 float8 = localTan;
-							global::ReSekai.Decompiler.Unrecovered.At(169207616uL);
+							global::Unity.Mathematics.quaternion quaternion2 = global::Unity.Mathematics.quaternion.LookRotation(forward, localTan);
+							float num24 = quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f))))) + w * (y * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) - z * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) + (y * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) - z * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))))) + (y * (x * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) - y * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) + (x * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) - y * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))))) - z * (z * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) - x * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) + (z * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) - x * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))))));
+							float num25 = quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f))) + w * (z * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) - x * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) + (z * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) - x * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))))) + (z * (y * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) - z * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) + (y * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) - z * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))))) - x * (x * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) - y * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) + (x * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) - y * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))))));
+							float num26 = quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f))) + w * (x * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) - y * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) + (x * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) - y * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))))) + (x * (z * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) - x * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) + (z * (quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))))) - x * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))))) - y * (y * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) - z * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))) + (y * (quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)))) - z * (quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)))))));
+							float num27 = quaternion2.value.w * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)))) + 0f + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f)));
+							float num28 = quaternion2.value.w * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)) + 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)))));
+							num18 = quaternion2.value.w * (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * 0f)) + 1f + (quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) * (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)) + (quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f - quaternion2.value.z * -(((!(z3 > 0f)) ? 0f : 1f) - ((!(z3 < 0f)) ? 0f : 1f)))) - quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) * (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f + (quaternion2.value.x * -(((!(x3 > 0f)) ? 0f : 1f) - ((!(x3 < 0f)) ? 0f : 1f)) - quaternion2.value.y * -(((!(y3 > 0f)) ? 0f : 1f) - ((!(y3 < 0f)) ? 0f : 1f)) * 0f)));
+							num19 = num28;
+							num20 = num27;
+							num21 = num26;
+							num22 = num25;
+							num23 = num24;
 						}
 						if (num4 == 1L)
 						{
 							break;
 						}
-						int num9 = num3 + 1;
-						long num10 = num4 + -1L;
-						float num11 = num5 + weight * (x2 + (x3 * float5.x + w * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) + (y * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) - z * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))))));
-						float num12 = num6 + weight * (y2 + (y3 * float5.y + w * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) + (z * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) - x * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))))));
-						num7 += weight * (z2 + (z3 * float5.z + w * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) + (x * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) - y * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))))));
-						num6 = num12;
-						num5 = num11;
-						num4 = num10;
-						num3 = num9;
+						int num29 = num3 + 1;
+						long num30 = num4 + -1L;
+						float num31 = num5 + weight * (x2 + (x3 * float5.x + w * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) + (y * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) - z * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))))));
+						float num32 = num6 + weight * (y2 + (y3 * float5.y + w * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) + (z * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) - x * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))))));
+						float num33 = num7 + weight * (z2 + (z3 * float5.z + w * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) + (x * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) - y * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))))));
+						float num34 = num8 + weight * num23;
+						float num35 = num9 + weight * num22;
+						float num36 = num10 + weight * num21;
+						float num37 = num11 + weight * (num20 + w * (y * num19 - z * num18 + (y * num19 - z * num18)) + (y * (x * num18 - y * num20 + (x * num18 - y * num20)) - z * (z * num20 - x * num19 + (z * num20 - x * num19))));
+						float num38 = num12 + weight * (num18 + w * (z * num20 - x * num19 + (z * num20 - x * num19)) + (z * (y * num19 - z * num18 + (y * num19 - z * num18)) - x * (x * num18 - y * num20 + (x * num18 - y * num20))));
+						num13 += weight * (num19 + w * (x * num18 - y * num20 + (x * num18 - y * num20)) + (x * (z * num20 - x * num19 + (z * num20 - x * num19)) - y * (y * num19 - z * num18 + (y * num19 - z * num18))));
+						num12 = num38;
+						num11 = num37;
+						num10 = num36;
+						num9 = num35;
+						num8 = num34;
+						num7 = num33;
+						num6 = num32;
+						num5 = num31;
+						num4 = num30;
+						num3 = num29;
 					}
-					float num13 = num5 + weight * (x2 + (x3 * float5.x + w * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) + (y * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) - z * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))))));
-					float num14 = num6 + weight * (y2 + (y3 * float5.y + w * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) + (z * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) - x * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))))));
-					z4 = num7 + weight * (z2 + (z3 * float5.z + w * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) + (x * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) - y * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))))));
-					y4 = num14;
-					x4 = num13;
+					float num39 = num5 + weight * (x2 + (x3 * float5.x + w * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) + (y * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) - z * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))))));
+					float num40 = num6 + weight * (y2 + (y3 * float5.y + w * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) + (z * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))) - x * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))))));
+					float num41 = num7 + weight * (z2 + (z3 * float5.z + w * (x * (y3 * float5.y) - y * (x3 * float5.x) + (x * (y3 * float5.y) - y * (x3 * float5.x))) + (x * (z * (x3 * float5.x) - x * (z3 * float5.z) + (z * (x3 * float5.x) - x * (z3 * float5.z))) - y * (y * (z3 * float5.z) - z * (y3 * float5.y) + (y * (z3 * float5.z) - z * (y3 * float5.y))))));
+					float num42 = num8 + weight * num23;
+					float num43 = num9 + weight * num22;
+					float num44 = num10 + weight * num21;
+					float num45 = num11 + weight * (num20 + w * (y * num19 - z * num18 + (y * num19 - z * num18)) + (y * (x * num18 - y * num20 + (x * num18 - y * num20)) - z * (z * num20 - x * num19 + (z * num20 - x * num19))));
+					float num46 = num12 + weight * (num18 + w * (z * num20 - x * num19 + (z * num20 - x * num19)) + (z * (y * num19 - z * num18 + (y * num19 - z * num18)) - x * (x * num18 - y * num20 + (x * num18 - y * num20))));
+					z5 = num13 + weight * (num19 + w * (x * num18 - y * num20 + (x * num18 - y * num20)) + (x * (z * num20 - x * num19 + (z * num20 - x * num19)) - y * (y * num19 - z * num18 + (y * num19 - z * num18))));
+					y4 = num46;
+					x5 = num45;
+					z6 = num44;
+					y5 = num43;
+					x6 = num42;
+					z7 = num41;
+					y6 = num40;
+					x7 = num39;
 				}
 				else
 				{
-					x4 = 0f;
+					x7 = 0f;
+					y6 = 0f;
+					z7 = 0f;
+					x6 = 0f;
+					y5 = 0f;
+					z6 = 0f;
+					x5 = 0f;
 					y4 = 0f;
-					z4 = 0f;
+					z5 = 0f;
 				}
 				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualPosList) + vindex * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
-					x = x4,
-					y = y4,
-					z = z4
+					x = x7,
+					y = y6,
+					z = z7
 				};
-				global::ReSekai.Decompiler.Unrecovered.At(169208512uL);
-				*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (vindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = new global::Unity.Mathematics.quaternion
+				global::Unity.Mathematics.quaternion quaternion3 = global::Unity.Mathematics.quaternion.LookRotation(new global::Unity.Mathematics.float3
 				{
-					value = 
-					{
-						x = global::ReSekai.Decompiler.Unrecovered.Value<float>(169208524uL),
-						y = global::ReSekai.Decompiler.Unrecovered.Value<float>(169208524uL),
-						z = global::ReSekai.Decompiler.Unrecovered.Value<float>(169208524uL),
-						w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169208524uL)
-					}
-				};
+					x = x6,
+					y = y5,
+					z = z6
+				}, new global::Unity.Mathematics.float3
+				{
+					x = x5,
+					y = y4,
+					z = z5
+				});
+				*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (vindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion3;
 			}
 		}
 
@@ -215,51 +284,51 @@ namespace MagicaCloth
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList);
-				uint flag = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->flag;
-				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->meshUseCount < 1 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexUseCount < 1)
+				PhysicsManagerMeshData.VirtualMeshInfo* ptr = (PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList) + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo));
+				uint flag = ptr->flag;
+				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ptr->meshUseCount < 1 || ptr->vertexUseCount < 1)
 				{
 					return;
 				}
-				int sharedVirtualMeshIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->sharedVirtualMeshIndex;
-				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
-				int startIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->triangleChunk.startIndex;
-				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedTriangles);
-				int num2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->triangleChunk.startIndex + (tindex - startIndex + ((((tindex & 0x7FFFFFFF) - (startIndex & 0x7FFFFFFF)) & 0x7FFFFFFF) << 1));
-				int startIndex2 = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexChunk.startIndex;
-				int num3 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + (num2 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexUseList);
-				if (((byte*)unsafeBufferPointerWithoutChecks4)[(num3 + startIndex2) * (uint)sizeof(byte)] == 0)
+				int sharedVirtualMeshIndex = ptr->sharedVirtualMeshIndex;
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
+				int startIndex = ptr->triangleChunk.startIndex;
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedTriangles);
+				int num2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->triangleChunk.startIndex + (tindex - startIndex) * 3;
+				int startIndex2 = ptr->vertexChunk.startIndex;
+				int num3 = *(int*)((byte*)unsafeBufferPointerWithoutChecks2 + (num2 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexUseList);
+				if (((byte*)unsafeBufferPointerWithoutChecks3)[(num3 + startIndex2) * (uint)sizeof(byte)] == 0)
 				{
 					return;
 				}
-				int num4 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + ((num2 + 1) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-				if (((byte*)unsafeBufferPointerWithoutChecks4)[(num4 + startIndex2) * (uint)sizeof(byte)] == 0)
+				int num4 = *(int*)((byte*)unsafeBufferPointerWithoutChecks2 + ((num2 + 1) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+				if (((byte*)unsafeBufferPointerWithoutChecks3)[(num4 + startIndex2) * (uint)sizeof(byte)] == 0)
 				{
 					return;
 				}
-				int num5 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + ((num2 + 2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-				if (((byte*)unsafeBufferPointerWithoutChecks4)[(num5 + startIndex2) * (uint)sizeof(byte)] != 0)
+				int num5 = *(int*)((byte*)unsafeBufferPointerWithoutChecks2 + ((num2 + 2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+				if (((byte*)unsafeBufferPointerWithoutChecks3)[(num5 + startIndex2) * (uint)sizeof(byte)] != 0)
 				{
-					int startIndex3 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex;
-					void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualPosList);
-					int transformIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->transformIndex;
-					float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-					float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num3 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-					float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num4 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num4 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-					float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num4 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-					float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num5 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num5 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-					float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num5 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-					void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedMeshUv);
-					float x4 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num3 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
-					float y4 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num3 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
-					float x5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num4 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
-					float y5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num4 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
-					float x6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num5 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
-					float y6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num5 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
+					int startIndex3 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex;
+					void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualPosList);
+					int transformIndex = ptr->transformIndex;
+					float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num3 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num3 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num3 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num4 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num4 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num4 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num5 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num5 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num5 + startIndex2) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedMeshUv);
+					float x4 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks5 + ((num3 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
+					float y4 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks5 + ((num3 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
+					float x5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks5 + ((num4 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
+					float y5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks5 + ((num4 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
+					float x6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks5 + ((num5 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
+					float y6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks5 + ((num5 + startIndex3) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
 					float num6;
 					float num7;
 					float num8;
@@ -277,11 +346,11 @@ namespace MagicaCloth
 						num7 = num10;
 						num6 = num9;
 					}
-					void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
+					void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
 					float z4;
 					float y7;
 					float x7;
-					if (((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->x < 0f)
+					if (((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->x < 0f)
 					{
 						float num11 = -((1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) * (1f / (float)global::System.Math.Sqrt((1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) * (1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) + ((1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) * (1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) + ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)) * ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f))))));
 						float num12 = -(((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)) * (1f / (float)global::System.Math.Sqrt((1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) * (1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) + ((1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) * (1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) + ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)) * ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f))))));
@@ -289,7 +358,7 @@ namespace MagicaCloth
 						y7 = num12;
 						x7 = num11;
 					}
-					else if (!(((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->y < 0f))
+					else if (!(((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->y < 0f))
 					{
 						float num13 = (1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) * (1f / (float)global::System.Math.Sqrt((1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) * (1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) + ((1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) * (1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) + ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)) * ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)))));
 						float num14 = ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)) * (1f / (float)global::System.Math.Sqrt((1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) * (1000f * (x2 - x) * (1000f * (y3 - y)) - 1000f * (y2 - y) * (1000f * (x3 - x))) + ((1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) * (1000f * (y2 - y) * ((z3 - z) * 1000f) - (z2 - z) * 1000f * (1000f * (y3 - y))) + ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)) * ((z2 - z) * 1000f * (1000f * (x3 - x)) - 1000f * (x2 - x) * ((z3 - z) * 1000f)))));
@@ -311,13 +380,13 @@ namespace MagicaCloth
 						y7 = num16;
 						x7 = num15;
 					}
-					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleNormalList) + (tindex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleNormalList) + tindex * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 					{
 						x = x7,
 						y = y7,
 						z = z4
 					};
-					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleTangentList) + (tindex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+					*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleTangentList) + tindex * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 					{
 						x = num6,
 						y = num7,
@@ -367,38 +436,48 @@ namespace MagicaCloth
 					return;
 				}
 				short num = *(short*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexMeshIndexList) + (vindex & 0x7FFFFFFFFFFFFFFFL) * (uint)sizeof(short));
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList);
-				uint flag = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->flag;
-				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->meshUseCount < 1 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexUseCount < 1)
+				PhysicsManagerMeshData.VirtualMeshInfo* ptr = (PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList) + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo));
+				uint flag = ptr->flag;
+				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ptr->meshUseCount < 1 || ptr->vertexUseCount < 1)
 				{
 					return;
 				}
-				int sharedVirtualMeshIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->sharedVirtualMeshIndex;
-				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
-				int startIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexChunk.startIndex;
-				uint num2 = *(uint*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexToTriangleInfoList) + ((vindex - startIndex + ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint));
+				int sharedVirtualMeshIndex = ptr->sharedVirtualMeshIndex;
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
+				int startIndex = ptr->vertexChunk.startIndex;
+				uint num2 = *(uint*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexToTriangleInfoList) + ((vindex - startIndex + ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint));
 				if (((num2 >> 24) & 0xF) == 0)
 				{
 					return;
 				}
-				int startIndex2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexToTriangleChunk.startIndex;
-				int startIndex3 = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num + -1L) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->triangleChunk.startIndex;
-				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexToTriangleIndexList);
-				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleNormalList);
+				int startIndex2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexToTriangleChunk.startIndex;
+				int startIndex3 = ptr->triangleChunk.startIndex;
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexToTriangleIndexList);
+				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleNormalList);
+				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleTangentList);
 				int num3 = startIndex2 + (int)(num2 & 0xFFFFFF);
 				long num4 = (num2 >> 24) & 0xF;
 				float num5 = 0f;
 				float num6 = 0f;
 				float num7 = 0f;
+				float num8 = 0f;
+				float num9 = 0f;
+				float num10 = 0f;
 				float x;
 				float y;
 				float z;
+				float x2;
+				float y2;
+				float z2;
 				while (true)
 				{
-					int num8 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + (num3 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-					x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num8 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num8 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-					z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num8 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					int num11 = *(int*)((byte*)unsafeBufferPointerWithoutChecks2 + (num3 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+					x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (num11 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (num11 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (num11 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+					x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num11 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num11 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (num11 + startIndex3) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 					if (num4 == 1L)
 					{
 						break;
@@ -408,20 +487,24 @@ namespace MagicaCloth
 					num5 += z;
 					num6 += x;
 					num7 += y;
+					num8 += x2;
+					num9 += z2;
+					num10 += y2;
 				}
 				if ((num5 + z) * (num5 + z) + ((num6 + x) * (num6 + x) + (num7 + y) * (num7 + y)) > 1E-06f)
 				{
-					global::ReSekai.Decompiler.Unrecovered.At(169209932uL);
-					*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (vindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = new global::Unity.Mathematics.quaternion
+					global::Unity.Mathematics.quaternion quaternion2 = global::Unity.Mathematics.quaternion.LookRotation(new global::Unity.Mathematics.float3
 					{
-						value = 
-						{
-							x = global::ReSekai.Decompiler.Unrecovered.Value<float>(169209944uL),
-							y = global::ReSekai.Decompiler.Unrecovered.Value<float>(169209944uL),
-							z = global::ReSekai.Decompiler.Unrecovered.Value<float>(169209944uL),
-							w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169209944uL)
-						}
-					};
+						x = (num6 + x) * (1f / (float)global::System.Math.Sqrt((num5 + z) * (num5 + z) + ((num6 + x) * (num6 + x) + (num7 + y) * (num7 + y)))),
+						y = (num7 + y) * (1f / (float)global::System.Math.Sqrt((num5 + z) * (num5 + z) + ((num6 + x) * (num6 + x) + (num7 + y) * (num7 + y)))),
+						z = (num5 + z) * (1f / (float)global::System.Math.Sqrt((num5 + z) * (num5 + z) + ((num6 + x) * (num6 + x) + (num7 + y) * (num7 + y))))
+					}, new global::Unity.Mathematics.float3
+					{
+						x = (num8 + x2) * (1f / (float)global::System.Math.Sqrt((num9 + z2) * (num9 + z2) + ((num8 + x2) * (num8 + x2) + (num10 + y2) * (num10 + y2)))),
+						y = (num10 + y2) * (1f / (float)global::System.Math.Sqrt((num9 + z2) * (num9 + z2) + ((num8 + x2) * (num8 + x2) + (num10 + y2) * (num10 + y2)))),
+						z = (num9 + z2) * (1f / (float)global::System.Math.Sqrt((num9 + z2) * (num9 + z2) + ((num8 + x2) * (num8 + x2) + (num10 + y2) * (num10 + y2))))
+					});
+					*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (vindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion2;
 				}
 			}
 		}
@@ -475,59 +558,59 @@ namespace MagicaCloth
 				{
 					return;
 				}
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList);
-				uint flag = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->flag;
-				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->meshUseCount < 1 || ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexUseCount < 1)
+				PhysicsManagerMeshData.VirtualMeshInfo* ptr = (PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualMeshInfoList) + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo));
+				uint flag = ptr->flag;
+				if (((flag >> 5) & 1) << 5 != 0 || (flag & 1) == 0 || ptr->meshUseCount < 1 || ptr->vertexUseCount < 1)
 				{
 					return;
 				}
-				int num = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexChunk.startIndex;
-				int dataLength = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->vertexChunk.dataLength;
-				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
-				int startIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->triangleChunk.startIndex;
-				int dataLength2 = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->triangleChunk.dataLength;
-				int sharedVirtualMeshIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->sharedVirtualMeshIndex;
-				int startIndex2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex;
-				int startIndex3 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexToTriangleChunk.startIndex;
+				int num = ptr->vertexChunk.startIndex;
+				int dataLength = ptr->vertexChunk.dataLength;
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualMeshInfoList);
+				int startIndex = ptr->triangleChunk.startIndex;
+				int dataLength2 = ptr->triangleChunk.dataLength;
+				int sharedVirtualMeshIndex = ptr->sharedVirtualMeshIndex;
+				int startIndex2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexChunk.startIndex;
+				int startIndex3 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->vertexToTriangleChunk.startIndex;
 				if (dataLength2 >= 1)
 				{
-					int transformIndex = ((PhysicsManagerMeshData.VirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (mindex + -1) * (uint)sizeof(PhysicsManagerMeshData.VirtualMeshInfo)))->transformIndex;
-					void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
-					int num2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks2 + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->triangleChunk.startIndex;
-					float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-					float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+					int transformIndex = ptr->transformIndex;
+					void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
+					int num2 = ((PhysicsManagerMeshData.SharedVirtualMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + sharedVirtualMeshIndex * (uint)sizeof(PhysicsManagerMeshData.SharedVirtualMeshInfo)))->triangleChunk.startIndex;
+					float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+					float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
 					int num3 = startIndex;
 					long num4 = (uint)dataLength2;
 					while (true)
 					{
-						void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedTriangles);
-						void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexUseList);
-						int num5 = *(int*)((byte*)unsafeBufferPointerWithoutChecks4 + (num2 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-						if (((byte*)unsafeBufferPointerWithoutChecks5)[(num5 + num) * (uint)sizeof(byte)] != 0)
+						void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedTriangles);
+						void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualVertexUseList);
+						int num5 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + (num2 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+						if (((byte*)unsafeBufferPointerWithoutChecks4)[(num5 + num) * (uint)sizeof(byte)] != 0)
 						{
-							int num6 = *(int*)((byte*)unsafeBufferPointerWithoutChecks4 + ((num2 + 1) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-							if (((byte*)unsafeBufferPointerWithoutChecks5)[(num6 + num) * (uint)sizeof(byte)] != 0)
+							int num6 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + ((num2 + 1) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+							if (((byte*)unsafeBufferPointerWithoutChecks4)[(num6 + num) * (uint)sizeof(byte)] != 0)
 							{
-								int num7 = *(int*)((byte*)unsafeBufferPointerWithoutChecks4 + ((num2 + 2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-								if (((byte*)unsafeBufferPointerWithoutChecks5)[(num7 + num) * (uint)sizeof(byte)] != 0)
+								int num7 = *(int*)((byte*)unsafeBufferPointerWithoutChecks3 + ((num2 + 2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+								if (((byte*)unsafeBufferPointerWithoutChecks4)[(num7 + num) * (uint)sizeof(byte)] != 0)
 								{
-									void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualPosList);
-									float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num5 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-									float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num5 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-									float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num5 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-									float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num6 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-									float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num6 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-									float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num6 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-									float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num7 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-									float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num7 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-									float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + (num7 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
-									void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedMeshUv);
-									float x5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks7 + ((num5 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
-									float y5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks7 + ((num5 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
-									float x6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks7 + ((num6 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
-									float y6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks7 + ((num6 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
-									float x7 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks7 + ((num7 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
-									float y7 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks7 + ((num7 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
+									void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualPosList);
+									float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num5 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+									float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num5 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+									float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num5 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+									float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num6 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+									float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num6 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+									float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num6 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+									float x4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num7 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+									float y4 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num7 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+									float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + (num7 + num) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+									void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedMeshUv);
+									float x5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num5 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
+									float y5 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num5 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
+									float x6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num6 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
+									float y6 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num6 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
+									float x7 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num7 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->x;
+									float y7 = ((global::Unity.Mathematics.float2*)((byte*)unsafeBufferPointerWithoutChecks6 + ((num7 + startIndex2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float2)))->y;
 									float num8;
 									float num9;
 									float num10;
@@ -617,22 +700,32 @@ namespace MagicaCloth
 						{
 							break;
 						}
-						void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexToTriangleIndexList);
-						void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleNormalList);
+						void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedVirtualVertexToTriangleIndexList);
+						void* unsafeBufferPointerWithoutChecks8 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleNormalList);
+						void* unsafeBufferPointerWithoutChecks9 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualTriangleTangentList);
 						int num25 = startIndex3 + (int)(num24 & 0xFFFFFF);
 						long num26 = (num24 >> 24) & 0xF;
 						float num27 = 0f;
 						float num28 = 0f;
 						float num29 = 0f;
+						float num30 = 0f;
+						float num31 = 0f;
+						float num32 = 0f;
 						float x9;
 						float y9;
 						float z5;
+						float x10;
+						float y10;
+						float z6;
 						while (true)
 						{
-							int num30 = *(int*)((byte*)unsafeBufferPointerWithoutChecks8 + (num25 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
-							x9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + (num30 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-							y9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + (num30 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-							z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + (num30 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							int num33 = *(int*)((byte*)unsafeBufferPointerWithoutChecks7 + (num25 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+							x9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (num33 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							y9 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (num33 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks8 + (num33 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+							x10 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + (num33 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+							y10 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + (num33 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+							z6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks9 + (num33 + startIndex) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 							if (num26 == 1L)
 							{
 								break;
@@ -642,20 +735,24 @@ namespace MagicaCloth
 							num27 += z5;
 							num28 += x9;
 							num29 += y9;
+							num30 += x10;
+							num31 += z6;
+							num32 += y10;
 						}
 						if ((num27 + z5) * (num27 + z5) + ((num28 + x9) * (num28 + x9) + (num29 + y9) * (num29 + y9)) > 1E-06f)
 						{
-							global::ReSekai.Decompiler.Unrecovered.At(169211152uL);
-							*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = new global::Unity.Mathematics.quaternion
+							global::Unity.Mathematics.quaternion quaternion2 = global::Unity.Mathematics.quaternion.LookRotation(new global::Unity.Mathematics.float3
 							{
-								value = 
-								{
-									x = global::ReSekai.Decompiler.Unrecovered.Value<float>(169211164uL),
-									y = global::ReSekai.Decompiler.Unrecovered.Value<float>(169211164uL),
-									z = global::ReSekai.Decompiler.Unrecovered.Value<float>(169211164uL),
-									w = global::ReSekai.Decompiler.Unrecovered.Value<float>(169211164uL)
-								}
-							};
+								x = (num28 + x9) * (1f / (float)global::System.Math.Sqrt((num27 + z5) * (num27 + z5) + ((num28 + x9) * (num28 + x9) + (num29 + y9) * (num29 + y9)))),
+								y = (num29 + y9) * (1f / (float)global::System.Math.Sqrt((num27 + z5) * (num27 + z5) + ((num28 + x9) * (num28 + x9) + (num29 + y9) * (num29 + y9)))),
+								z = (num27 + z5) * (1f / (float)global::System.Math.Sqrt((num27 + z5) * (num27 + z5) + ((num28 + x9) * (num28 + x9) + (num29 + y9) * (num29 + y9))))
+							}, new global::Unity.Mathematics.float3
+							{
+								x = (num30 + x10) * (1f / (float)global::System.Math.Sqrt((num31 + z6) * (num31 + z6) + ((num30 + x10) * (num30 + x10) + (num32 + y10) * (num32 + y10)))),
+								y = (num32 + y10) * (1f / (float)global::System.Math.Sqrt((num31 + z6) * (num31 + z6) + ((num30 + x10) * (num30 + x10) + (num32 + y10) * (num32 + y10)))),
+								z = (num31 + z6) * (1f / (float)global::System.Math.Sqrt((num31 + z6) * (num31 + z6) + ((num30 + x10) * (num30 + x10) + (num32 + y10) * (num32 + y10))))
+							});
+							*(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(virtualRotList) + (num & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)) = quaternion2;
 						}
 					}
 					if (num23 + 1L == (uint)dataLength)
@@ -683,9 +780,7 @@ namespace MagicaCloth
 
 		private bool IsPerformMeshProcessForEachParticle()
 		{
-			int count = Manager.Mesh.virtualMeshInfoList.Count;
-			int workerMaximumCount = Manager.UpdateTime.WorkerMaximumCount;
-			return count < workerMaximumCount + ((workerMaximumCount & 0x7FFFFFFF) << 1);
+			return Manager.Mesh.virtualMeshInfoList.Count < Manager.UpdateTime.WorkerMaximumCount * 3;
 		}
 
 		public override void Warmup()

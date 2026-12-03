@@ -148,14 +148,15 @@ namespace MagicaCloth
 					throw new global::System.InvalidCastException();
 				}
 				SimpleInputManager.OnTouchPinch = onTouchPinch;
-				if (obj3 is global::UnityEngine.Events.UnityAction<float, float>)
+				if (!(obj3 is global::UnityEngine.Events.UnityAction<float, float>))
 				{
-					return;
+					throw new global::System.InvalidCastException();
 				}
-				throw new global::System.InvalidCastException();
 			}
-			SimpleInputManager.OnTouchPinch = null;
-			return;
+			else
+			{
+				SimpleInputManager.OnTouchPinch = null;
+			}
 		}
 
 		private void OnDisable()
@@ -202,14 +203,15 @@ namespace MagicaCloth
 					throw new global::System.InvalidCastException();
 				}
 				SimpleInputManager.OnTouchPinch = onTouchPinch;
-				if (obj3 is global::UnityEngine.Events.UnityAction<float, float>)
+				if (!(obj3 is global::UnityEngine.Events.UnityAction<float, float>))
 				{
-					return;
+					throw new global::System.InvalidCastException();
 				}
-				throw new global::System.InvalidCastException();
 			}
-			SimpleInputManager.OnTouchPinch = null;
-			return;
+			else
+			{
+				SimpleInputManager.OnTouchPinch = null;
+			}
 		}
 
 		private void LateUpdate()

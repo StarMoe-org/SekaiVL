@@ -1,6 +1,5 @@
 using System;
 using System.Runtime.CompilerServices;
-using ReSekai.Decompiler;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -182,10 +181,10 @@ namespace MagicaCloth
 						*(int*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderVertexFlagList) + ((startIndex + num2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint)) = num6;
 						if (num8 == 0)
 						{
-							global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedRenderVertices) + ((sharedRenderMeshVertexStartIndex + num2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-							*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderPosList) + ((startIndex + num2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = float5;
-							global::Unity.Mathematics.float3 float6 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedRenderNormals) + ((sharedRenderMeshVertexStartIndex + num2) & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-							*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderNormalList) + ((startIndex + num2) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = float6;
+							global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedRenderVertices) + (sharedRenderMeshVertexStartIndex + num2) * (uint)sizeof(global::Unity.Mathematics.float3));
+							*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderPosList) + (startIndex + num2) * (uint)sizeof(global::Unity.Mathematics.float3)) = float5;
+							global::Unity.Mathematics.float3 float6 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedRenderNormals) + (sharedRenderMeshVertexStartIndex + num2) * (uint)sizeof(global::Unity.Mathematics.float3));
+							*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderNormalList) + (startIndex + num2) * (uint)sizeof(global::Unity.Mathematics.float3)) = float6;
 							global::Unity.Mathematics.float4 float7 = *(global::Unity.Mathematics.float4*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(sharedRenderTangents) + ((sharedRenderMeshVertexStartIndex + num2) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float4));
 							*(global::Unity.Mathematics.float4*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderTangentList) + ((startIndex + num2) & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float4)) = float7;
 						}
@@ -309,33 +308,31 @@ namespace MagicaCloth
 
 			public unsafe void Execute(int rmindex)
 			{
-				global::ReSekai.Decompiler.Unrecovered.At(169191504uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169191512uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169191516uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169191516uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169191524uL);
 				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderMeshInfoList);
-				uint flag = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->flag;
-				int renderSharedMeshIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->renderSharedMeshIndex;
-				int sharedRenderMeshVertexStartIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->sharedRenderMeshVertexStartIndex;
-				int meshUseCount = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->meshUseCount;
-				int chunkNo = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->vertexChunk.chunkNo;
-				int startIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->vertexChunk.startIndex;
-				int dataLength = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->vertexChunk.dataLength;
-				int useLength = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->vertexChunk.useLength;
-				int transformIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->transformIndex;
-				float baseScale = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->baseScale;
-				global::ReSekai.Decompiler.Unrecovered.At(169191556uL);
+				PhysicsManagerMeshData.RenderMeshInfo* ptr = (PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo));
+				uint flag = ptr->flag;
+				int renderSharedMeshIndex = ptr->renderSharedMeshIndex;
+				PhysicsManagerMeshData.RenderMeshInfo renderMeshInfo = *(PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + rmindex * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo));
+				int sharedRenderMeshVertexStartIndex = ptr->sharedRenderMeshVertexStartIndex;
+				int meshUseCount = ptr->meshUseCount;
+				int chunkNo = ptr->vertexChunk.chunkNo;
+				int startIndex = ptr->vertexChunk.startIndex;
+				int dataLength = ptr->vertexChunk.dataLength;
+				int useLength = ptr->vertexChunk.useLength;
+				int transformIndex = ptr->transformIndex;
+				float baseScale = ptr->baseScale;
 				if ((byte)(flag & 1) == 0 || meshUseCount < 1 || ((flag >> 5) & 1) << 5 != 0)
 				{
 					return;
 				}
-				global::ReSekai.Decompiler.Unrecovered.At(169191624uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169191640uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169191680uL);
-				if (baseScale > 0f)
-				{
-				}
+				global::Unity.Mathematics.float3 float5 = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformPosList) + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3));
+				global::Unity.Mathematics.quaternion quaternion2 = *(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformRotList) + (transformIndex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
+				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				global::Unity.Mathematics.float3 float6 = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3));
+				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float scaleRatio = ((baseScale > 0f) ? ((float)global::System.Math.Sqrt(z * z + (x * x + y * y)) / baseScale) : 1f);
 				if (dataLength < 1)
 				{
 					return;
@@ -343,9 +340,29 @@ namespace MagicaCloth
 				int num = 0;
 				while (true)
 				{
-					if ((uint)(*(int*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderVertexFlagList) + ((num + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint))) >= 65536u)
+					uint num2 = *(uint*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderVertexFlagList) + ((num + startIndex) & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint));
+					if (num2 >= 65536)
 					{
-						global::ReSekai.Decompiler.Unrecovered.At(169192044uL);
+						PhysicsManagerMeshData.RenderMeshInfo r_minfo = renderMeshInfo;
+						global::Unity.Mathematics.float3 tpos = float5;
+						global::Unity.Mathematics.quaternion trot = quaternion2;
+						global::Unity.Mathematics.float3 tscl = float6;
+						global::Unity.Mathematics.quaternion itrot = new global::Unity.Mathematics.quaternion
+						{
+							value = 
+							{
+								x = -quaternion2.value.x * (1f / (quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+								y = -quaternion2.value.y * (1f / (quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y)))),
+								z = 1f / (quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))) * -quaternion2.value.z,
+								w = quaternion2.value.w * (1f / (quaternion2.value.w * quaternion2.value.w + (quaternion2.value.z * quaternion2.value.z + (quaternion2.value.x * quaternion2.value.x + quaternion2.value.y * quaternion2.value.y))))
+							}
+						};
+						CollectionVertex(scaleDirection: new global::Unity.Mathematics.float3
+						{
+							x = ((!(x > 0f)) ? 0f : 1f) - ((!(x < 0f)) ? 0f : 1f),
+							y = ((!(y > 0f)) ? 0f : 1f) - ((!(y < 0f)) ? 0f : 1f),
+							z = ((!(z > 0f)) ? 0f : 1f) - ((!(z < 0f)) ? 0f : 1f)
+						}, r_minfo: in r_minfo, sharedChildVertexInfoList: in sharedChildVertexInfoList, sharedChildVertexWeightList: in sharedChildVertexWeightList, virtualPosList: in virtualPosList, virtualRotList: in virtualRotList, tpos: in tpos, trot: in trot, tscl: in tscl, itrot: in itrot, scaleRatio: scaleRatio, calcNormal: (byte)((flag >> 3) & 1) != 0, calcTangent: (byte)((flag >> 4) & 1) != 0, vindex: num + startIndex, i: num, flag: num2, renderPosList: ref renderPosList, renderNormalList: ref renderNormalList, renderTangentList: ref renderTangentList);
 					}
 					if (num + 1 >= dataLength)
 					{
@@ -400,34 +417,48 @@ namespace MagicaCloth
 
 			public unsafe void Execute(int vindex)
 			{
-				global::ReSekai.Decompiler.Unrecovered.At(169192164uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169192172uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169192176uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169192176uL);
-				global::ReSekai.Decompiler.Unrecovered.At(169192184uL);
 				uint num = *(uint*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderVertexFlagList) + (vindex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(uint));
-				if (num < 65536)
+				if (num >= 65536)
 				{
-					return;
-				}
-				int num2 = DataUtility.Unpack16Low(num);
-				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderMeshInfoList);
-				uint flag = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->flag;
-				int renderSharedMeshIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->renderSharedMeshIndex;
-				int sharedRenderMeshVertexStartIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->sharedRenderMeshVertexStartIndex;
-				int meshUseCount = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->meshUseCount;
-				int transformIndex = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->transformIndex;
-				float baseScale = ((PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo)))->baseScale;
-				global::ReSekai.Decompiler.Unrecovered.At(169192248uL);
-				if ((byte)(flag & 1) != 0 && meshUseCount >= 1 && ((flag >> 5) & 1) << 5 == 0)
-				{
-					global::ReSekai.Decompiler.Unrecovered.At(169192312uL);
-					global::ReSekai.Decompiler.Unrecovered.At(169192328uL);
-					global::ReSekai.Decompiler.Unrecovered.At(169192376uL);
-					if (baseScale > 0f)
+					int num2 = DataUtility.Unpack16Low(num);
+					void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(renderMeshInfoList);
+					PhysicsManagerMeshData.RenderMeshInfo* ptr = (PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo));
+					uint flag = ptr->flag;
+					int renderSharedMeshIndex = ptr->renderSharedMeshIndex;
+					PhysicsManagerMeshData.RenderMeshInfo r_minfo = *(PhysicsManagerMeshData.RenderMeshInfo*)((byte*)unsafeBufferPointerWithoutChecks + (num2 + -1) * (uint)sizeof(PhysicsManagerMeshData.RenderMeshInfo));
+					int sharedRenderMeshVertexStartIndex = ptr->sharedRenderMeshVertexStartIndex;
+					int meshUseCount = ptr->meshUseCount;
+					int chunkNo = ptr->vertexChunk.chunkNo;
+					int startIndex = ptr->vertexChunk.startIndex;
+					int transformIndex = ptr->transformIndex;
+					float baseScale = ptr->baseScale;
+					if ((byte)(flag & 1) != 0 && meshUseCount >= 1 && ((flag >> 5) & 1) << 5 == 0)
 					{
+						global::Unity.Mathematics.float3 tpos = *(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformPosList) + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3));
+						global::Unity.Mathematics.quaternion trot = *(global::Unity.Mathematics.quaternion*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformRotList) + (transformIndex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion));
+						void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformSclList);
+						float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+						float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+						global::Unity.Mathematics.float3 tscl = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3));
+						float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + transformIndex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+						float scaleRatio = ((baseScale > 0f) ? ((float)global::System.Math.Sqrt(z * z + (x * x + y * y)) / baseScale) : 1f);
+						global::Unity.Mathematics.quaternion itrot = new global::Unity.Mathematics.quaternion
+						{
+							value = 
+							{
+								x = -trot.value.x * (1f / (trot.value.w * trot.value.w + (trot.value.z * trot.value.z + (trot.value.x * trot.value.x + trot.value.y * trot.value.y)))),
+								y = -trot.value.y * (1f / (trot.value.w * trot.value.w + (trot.value.z * trot.value.z + (trot.value.x * trot.value.x + trot.value.y * trot.value.y)))),
+								z = 1f / (trot.value.w * trot.value.w + (trot.value.z * trot.value.z + (trot.value.x * trot.value.x + trot.value.y * trot.value.y))) * -trot.value.z,
+								w = trot.value.w * (1f / (trot.value.w * trot.value.w + (trot.value.z * trot.value.z + (trot.value.x * trot.value.x + trot.value.y * trot.value.y))))
+							}
+						};
+						CollectionVertex(scaleDirection: new global::Unity.Mathematics.float3
+						{
+							x = ((!(x > 0f)) ? 0f : 1f) - ((!(x < 0f)) ? 0f : 1f),
+							y = ((!(y > 0f)) ? 0f : 1f) - ((!(y < 0f)) ? 0f : 1f),
+							z = ((!(z > 0f)) ? 0f : 1f) - ((!(z < 0f)) ? 0f : 1f)
+						}, r_minfo: in r_minfo, sharedChildVertexInfoList: in sharedChildVertexInfoList, sharedChildVertexWeightList: in sharedChildVertexWeightList, virtualPosList: in virtualPosList, virtualRotList: in virtualRotList, tpos: in tpos, trot: in trot, tscl: in tscl, itrot: in itrot, scaleRatio: scaleRatio, calcNormal: (byte)((flag >> 3) & 1) != 0, calcTangent: (byte)((flag >> 4) & 1) != 0, vindex: vindex, i: vindex - startIndex, flag: num, renderPosList: ref renderPosList, renderNormalList: ref renderNormalList, renderTangentList: ref renderTangentList);
 					}
-					global::ReSekai.Decompiler.Unrecovered.At(169192680uL);
 				}
 			}
 		}
@@ -446,9 +477,7 @@ namespace MagicaCloth
 
 		private bool IsPerformMeshProcessForEachParticle()
 		{
-			int count = Manager.Mesh.renderMeshInfoList.Count;
-			int workerMaximumCount = Manager.UpdateTime.WorkerMaximumCount;
-			return count < workerMaximumCount + ((workerMaximumCount & 0x7FFFFFFF) << 1);
+			return Manager.Mesh.renderMeshInfoList.Count < Manager.UpdateTime.WorkerMaximumCount * 3;
 		}
 
 		public override void Warmup()

@@ -1542,7 +1542,7 @@ namespace MagicaReductionMesh
 						triangle.shareVertexList.Add(shareVertex4);
 						triangleDict.Add(key, triangle);
 					}
-					if (((ulong)((long)(uint)num5 * 2863311531L) >> 33) + ((ulong)((long)(uint)num5 * 2863311531L) >> 33 << 1) == (ulong)(num6 + 3L))
+					if (((ulong)((long)(uint)num5 * 2863311531L) >> 33) * 3L == (ulong)(num6 + 3L))
 					{
 						return num;
 					}

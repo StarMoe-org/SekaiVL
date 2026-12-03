@@ -1,5 +1,4 @@
 using System;
-using ReSekai.Decompiler;
 using Unity.Burst;
 using Unity.Collections;
 using Unity.Collections.LowLevel.Unsafe;
@@ -81,8 +80,8 @@ namespace MagicaCloth
 				}
 				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
 				float scaleRatio = ((PhysicsManagerTeamData.TeamData*)((byte*)unsafeBufferPointerWithoutChecks + num * (uint)sizeof(PhysicsManagerTeamData.TeamData)))->scaleRatio;
-				global::Unity.Mathematics.float3 nextpos = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3));
-				float x = ((global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(radiusList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				global::Unity.Mathematics.float3 nextpos = *(global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks2 + index * (uint)sizeof(global::Unity.Mathematics.float3));
+				float x = ((global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(radiusList) + index * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
 				int num2 = 0;
 				bool flag2 = true;
 				float num3 = 100f;
@@ -102,7 +101,7 @@ namespace MagicaCloth
 							PhysicsManagerParticleData.ParticleFlag particleFlag2 = *(PhysicsManagerParticleData.ParticleFlag*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(flagList) + (num7 & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(PhysicsManagerParticleData.ParticleFlag));
 							if (!particleFlag2.IsValid())
 							{
-								goto IL_0654;
+								goto IL_063a;
 							}
 							float num8;
 							global::Unity.Mathematics.float3 float5;
@@ -130,23 +129,23 @@ namespace MagicaCloth
 											x3 = 0f;
 											y2 = 0f;
 											z2 = 1f;
-											goto IL_0525;
+											goto IL_050b;
 										}
 										if (particleFlag2.IsFlag(512u))
 										{
-											goto IL_0654;
+											goto IL_063a;
 										}
 										num8 = SphereColliderDetection(ref nextpos, scaleRatio * x, num7, out var normal2);
 										float5 = normal2;
-										goto IL_05dd;
+										goto IL_05c3;
 									}
 									x3 = 0f;
 									y2 = 1f;
 								}
 								z2 = 0f;
-								goto IL_0525;
+								goto IL_050b;
 							}
-							IL_05dd:
+							IL_05c3:
 							if (num8 < num3 && num8 <= 0.03f)
 							{
 								float num9 = num8;
@@ -158,7 +157,7 @@ namespace MagicaCloth
 								num4 = num7;
 								num3 = num9;
 							}
-							IL_0654:
+							IL_063a:
 							if (num5 == 1)
 							{
 								break;
@@ -166,7 +165,7 @@ namespace MagicaCloth
 							num6++;
 							num5 += -1;
 							continue;
-							IL_0525:
+							IL_050b:
 							num8 = CapsuleColliderDetection(ref nextpos, scaleRatio * x, num7, new global::Unity.Mathematics.float3
 							{
 								x = x3,
@@ -174,7 +173,7 @@ namespace MagicaCloth
 								z = z2
 							}, out var normal3);
 							float5 = normal3;
-							goto IL_05dd;
+							goto IL_05c3;
 						}
 					}
 					if (num < 1 || !flag2)
@@ -192,13 +191,13 @@ namespace MagicaCloth
 					*(float*)((byte*)unsafeBufferPointerWithoutChecks3 + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(float)) = (((uint)(global::System.BitConverter.SingleToInt32Bits(num10) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(num3 / 0.03f) & 0x7FFFFFFF) <= 2139095040u && !(num3 / 0.03f > 1f)) ? (num3 / 0.03f) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(num3 / 0.03f) & 0x7FFFFFFF) <= 2139095040u && !(num3 / 0.03f > 1f)) ? (num3 / 0.03f) : 1f) < 0f)) ? (1f - (((uint)(global::System.BitConverter.SingleToInt32Bits(num3 / 0.03f) & 0x7FFFFFFF) <= 2139095040u && !(num3 / 0.03f > 1f)) ? (num3 / 0.03f) : 1f)) : 1f) > num10)) ? num10 : (((uint)(global::System.BitConverter.SingleToInt32Bits(((uint)(global::System.BitConverter.SingleToInt32Bits(num3 / 0.03f) & 0x7FFFFFFF) <= 2139095040u && !(num3 / 0.03f > 1f)) ? (num3 / 0.03f) : 1f) & 0x7FFFFFFF) <= 2139095040u && !((((uint)(global::System.BitConverter.SingleToInt32Bits(num3 / 0.03f) & 0x7FFFFFFF) <= 2139095040u && !(num3 / 0.03f > 1f)) ? (num3 / 0.03f) : 1f) < 0f)) ? (1f - (((uint)(global::System.BitConverter.SingleToInt32Bits(num3 / 0.03f) & 0x7FFFFFFF) <= 2139095040u && !(num3 / 0.03f > 1f)) ? (num3 / 0.03f) : 1f)) : 1f));
 				}
 				*(int*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(collisionLinkIdList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int)) = num4;
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(collisionNormalList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(collisionNormalList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = new global::Unity.Mathematics.float3
 				{
 					x = x2,
 					y = y,
 					z = z
 				};
-				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + (index & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)) = nextpos;
+				*(global::Unity.Mathematics.float3*)((byte*)global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList) + index * (uint)sizeof(global::Unity.Mathematics.float3)) = nextpos;
 			}
 
 			private unsafe float SphereColliderDetection(ref global::Unity.Mathematics.float3 nextpos, float radius, int cindex, out global::Unity.Mathematics.float3 normal)
@@ -206,19 +205,19 @@ namespace MagicaCloth
 				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(radiusList);
 				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformIndexList);
 				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
-				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float x = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
 				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
 				int num = *(int*)((byte*)unsafeBufferPointerWithoutChecks2 + (cindex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
 				void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(boneSclList);
-				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks5 + num * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
 				float x4 = nextpos.x;
 				float y2 = nextpos.y;
-				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
-				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
-				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + (cindex & 0x1FFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
 				float z3 = nextpos.z;
 				normal = new global::Unity.Mathematics.float3
 				{
@@ -253,9 +252,137 @@ namespace MagicaCloth
 				return result;
 			}
 
-			private float CapsuleColliderDetection(ref global::Unity.Mathematics.float3 nextpos, float radius, int cindex, global::Unity.Mathematics.float3 dir, out global::Unity.Mathematics.float3 normal)
+			private unsafe float CapsuleColliderDetection(ref global::Unity.Mathematics.float3 nextpos, float radius, int cindex, global::Unity.Mathematics.float3 dir, out global::Unity.Mathematics.float3 normal)
 			{
-				throw global::ReSekai.Decompiler.Unrecovered.TimeOut(169001220uL);
+				void* unsafeBufferPointerWithoutChecks = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(transformIndexList);
+				void* unsafeBufferPointerWithoutChecks2 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(rotList);
+				int num = *(int*)((byte*)unsafeBufferPointerWithoutChecks + (cindex & 0x3FFFFFFFFFFFFFFFL) * (uint)sizeof(int));
+				void* unsafeBufferPointerWithoutChecks3 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(radiusList);
+				float x = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+				float y = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
+				float z = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+				float w = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks2 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
+				float x2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z2 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks3 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				void* unsafeBufferPointerWithoutChecks4 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(boneSclList);
+				float x3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + num * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + num * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z3 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks4 + num * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				void* unsafeBufferPointerWithoutChecks5 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextRotList);
+				float num2 = 1f / (w * w + (z * z + (x * x + y * y)));
+				float num3 = num2 * -x;
+				float x4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.x;
+				float y4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.y;
+				float z4 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.z;
+				float w2 = ((global::Unity.Mathematics.quaternion*)((byte*)unsafeBufferPointerWithoutChecks5 + (cindex & 0xFFFFFFFFFFFFFFFL) * (uint)sizeof(global::Unity.Mathematics.quaternion)))->value.w;
+				float num4 = dir.z * global::System.Math.Abs(z3) + (dir.x * global::System.Math.Abs(x3) + dir.y * global::System.Math.Abs(y3));
+				float num5 = num2 * -y;
+				float num6 = x2 * num4;
+				float num7 = y2 * num4;
+				float num8 = dir.x * num6;
+				float num9 = dir.y * num6;
+				float num10 = dir.z * num6;
+				void* unsafeBufferPointerWithoutChecks6 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(nextPosList);
+				void* unsafeBufferPointerWithoutChecks7 = global::Unity.Collections.LowLevel.Unsafe.NativeArrayUnsafeUtility.GetUnsafeBufferPointerWithoutChecks(posList);
+				float num11 = w * num2;
+				float num12 = num2 * -z;
+				float num13 = x * num9 - num8 * y;
+				float num14 = num10 * y - num9 * z;
+				float num15 = num8 * z - x * num10;
+				float num16 = x4 * num9 - y4 * num8;
+				float num17 = z4 * num8 - x4 * num10;
+				float num18 = num14 + num14;
+				float num19 = num15 + num15;
+				float num20 = num13 + num13;
+				float num21 = y4 * num10 - z4 * num9;
+				float num22 = num17 + num17;
+				float num23 = num16 + num16;
+				float num24 = num21 + num21;
+				float num25 = num8 + w * num18 + (y * num20 - z * num19);
+				float num26 = num9 + w * num19 + (z * num18 - x * num20);
+				float x5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float x6 = nextpos.x;
+				float y6 = nextpos.y;
+				float z5 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float num27 = num10 + w * num20 + (x * num19 - y * num18);
+				float z6 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks7 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->z;
+				float x7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->x;
+				float y7 = ((global::Unity.Mathematics.float3*)((byte*)unsafeBufferPointerWithoutChecks6 + cindex * (uint)sizeof(global::Unity.Mathematics.float3)))->y;
+				float z7 = nextpos.z;
+				float num28 = num8 + w2 * num24 + (y4 * num23 - z4 * num22);
+				float num29 = num10 + w2 * num23 + (x4 * num22 - y4 * num24);
+				float num30 = x5 - num25;
+				float num31 = y5 - num26;
+				float num32 = num9 + w2 * num22 + (z4 * num24 - x4 * num23);
+				float num33 = z6 - num27;
+				float num34 = z5 - num29;
+				float num35 = x5 + num25 - num30;
+				float num36 = y5 + num26 - num31;
+				float num37 = x7 - num28;
+				float num38 = z6 + num27 - num33;
+				float num39 = ((z7 - num33) * num38 + ((x6 - num30) * num35 + (y6 - num31) * num36)) / (num38 * num38 + (num35 * num35 + num36 * num36));
+				float num40 = (((uint)(global::System.BitConverter.SingleToInt32Bits(num39) & 0x7FFFFFFF) <= 2139095040u && !(num39 > 1f)) ? num39 : 1f);
+				float num41 = y7 - num32;
+				float num42 = (((uint)(global::System.BitConverter.SingleToInt32Bits(num40) & 0x7FFFFFFF) <= 2139095040u && !(num40 < 0f)) ? num40 : 0f);
+				float num43 = x6 - (num30 + num35 * num42);
+				float num44 = y6 - (num31 + num36 * num42);
+				float num45 = z7 - (num33 + num38 * num42);
+				float num46 = num3 * num44 - num5 * num43;
+				float num47 = num5 * num45 - num12 * num44;
+				float num48 = num12 * num43 - num3 * num45;
+				float num49 = num47 + num47;
+				float num50 = num48 + num48;
+				float num51 = num46 + num46;
+				float num52 = num43 + num11 * num49 + (num5 * num51 - num12 * num50);
+				float num53 = num44 + num11 * num50 + (num12 * num49 - num3 * num51);
+				float num54 = num45 + num11 * num51 + (num3 * num50 - num5 * num49);
+				float num55 = x4 * num53 - y4 * num52;
+				float num56 = y4 * num54 - z4 * num53;
+				float num57 = z4 * num52 - x4 * num54;
+				float num58 = num56 + num56;
+				float num59 = num57 + num57;
+				float num60 = num55 + num55;
+				float num61 = num52 + w2 * num58 + (y4 * num60 - z4 * num59);
+				float num62 = num53 + w2 * num59 + (z4 * num58 - x4 * num60);
+				float num63 = num54 + w2 * num60 + (x4 * num59 - y4 * num58);
+				float num64 = 1f / (float)global::System.Math.Sqrt(num63 * num63 + (num61 * num61 + num62 * num62));
+				float num65 = num7 + (z2 * num4 - num7) * num42 + radius;
+				float num66 = num61 * num64;
+				float num67 = num62 * num64;
+				float num68 = num63 * num64;
+				normal = new global::Unity.Mathematics.float3
+				{
+					x = num66,
+					y = num67,
+					z = num68
+				};
+				float num69 = nextpos.x;
+				float num70 = nextpos.y;
+				float num71 = nextpos.z;
+				float num72 = num68 * (num71 - (num34 + (z5 + num29 - num34) * num42 + num65 * num68)) + (num66 * (num69 - (num37 + (x7 + num28 - num37) * num42 + num65 * num66)) + num67 * (num70 - (num41 + (y7 + num32 - num41) * num42 + num65 * num67)));
+				float num73 = num66 * num72;
+				float num74 = num67 * num72;
+				float num75 = num68 * num72;
+				float num76 = (float)global::System.Math.Sqrt(num75 * num75 + (num73 * num73 + num74 * num74));
+				if (num72 < 0f)
+				{
+					float num77 = num69 - num73;
+					float num78 = num70 - num74;
+					float num79 = num71 - num75;
+					num76 = -num76;
+					num71 = num79;
+					num70 = num78;
+					num69 = num77;
+				}
+				nextpos = new global::Unity.Mathematics.float3
+				{
+					x = num69,
+					y = num70,
+					z = num71
+				};
+				return num76;
 			}
 
 			private unsafe float PlaneColliderDetection(ref global::Unity.Mathematics.float3 nextpos, float radius, int cindex, out global::Unity.Mathematics.float3 normal)

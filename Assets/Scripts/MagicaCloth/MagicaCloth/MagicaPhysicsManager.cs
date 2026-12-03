@@ -179,7 +179,7 @@ namespace MagicaCloth
 			base.Awake();
 		}
 
-		public override void InitSingleton()
+		protected override void InitSingleton()
 		{
 			Component.Create();
 			Particle.Create();
