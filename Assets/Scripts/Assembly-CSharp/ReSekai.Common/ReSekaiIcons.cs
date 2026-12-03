@@ -8,7 +8,8 @@ namespace ReSekai
 	{
 		None, Back, Pencil, Camera, List, Record, Eye, EyeOff, Play, Pause, StepBack, StepForward, ChapterPrev, ChapterNext,
 		KeyPrev, KeyNext, KeyAdd, Undo, Redo, Copy, Paste, Trash, ZoomOut, ZoomIn, Fit, ChevronUp, ChevronDown, ChevronLeft,
-		ChevronRight, Close, Folder, Plus, Check, Diamond
+		ChevronRight, Close, Folder, Plus, Check, Diamond, Search, Mic, Music, Download, Upload, Refresh, Remote, File, Image,
+		Warning
 	}
 
 	/// <summary>
@@ -156,6 +157,18 @@ namespace ReSekai
 			g[(int)ReSekaiIcon.Plus] = new Glyph().Line(12, 5, 12, 19).Line(5, 12, 19, 12);
 			g[(int)ReSekaiIcon.Check] = new Glyph().Line(5, 12.5f, 10, 17, 19, 7);
 			g[(int)ReSekaiIcon.Diamond] = new Glyph().Fill(12, 2.5f, 21.5f, 12, 12, 21.5f, 2.5f, 12);
+			g[(int)ReSekaiIcon.Search] = new Glyph().Ring(11, 11, 6.5f).Line(16, 16, 20.5f, 20.5f);
+			g[(int)ReSekaiIcon.Mic] = new Glyph().RoundRect(9, 3, 6, 11, 3).Arc(12, 11, 6.5f, 0f, 180f).Line(12, 17.5f, 12, 21);
+			g[(int)ReSekaiIcon.Music] = new Glyph().Line(9, 18, 9, 5.5f, 20, 3.5f, 20, 16).Ring(6.5f, 18, 2.5f).Ring(17.5f, 16, 2.5f);
+			g[(int)ReSekaiIcon.Download] = new Glyph().Line(12, 4, 12, 15).Line(7.5f, 10.5f, 12, 15, 16.5f, 10.5f).Line(5, 20, 19, 20);
+			g[(int)ReSekaiIcon.Upload] = new Glyph().Line(12, 15, 12, 4).Line(7.5f, 8.5f, 12, 4, 16.5f, 8.5f).Line(5, 20, 19, 20);
+			g[(int)ReSekaiIcon.Refresh] = new Glyph().Arc(12, 12, 8, 180f, 318f).Line(20.5f, 3.5f, 20.5f, 8, 16, 8)
+				.Arc(12, 12, 8, 0f, 138f).Line(3.5f, 20.5f, 3.5f, 16, 8, 16);
+			g[(int)ReSekaiIcon.Remote] = new Glyph().Disc(12, 12, 1.8f).Arc(12, 12, 5, -50f, 50f).Arc(12, 12, 5, 130f, 230f)
+				.Arc(12, 12, 9, -50f, 50f).Arc(12, 12, 9, 130f, 230f);
+			g[(int)ReSekaiIcon.File] = new Glyph().Closed(6, 3, 14, 3, 19, 8, 19, 21, 6, 21).Line(14, 3, 14, 8, 19, 8);
+			g[(int)ReSekaiIcon.Image] = new Glyph().RoundRect(3, 5, 18, 14, 2).Ring(8.5f, 10, 1.6f).Line(20.5f, 15, 16, 10.5f, 7.5f, 19);
+			g[(int)ReSekaiIcon.Warning] = new Glyph().Closed(12, 3.5f, 21.5f, 20, 2.5f, 20).Line(12, 9.5f, 12, 14).Disc(12, 17, 1.1f);
 			return g;
 		}
 

@@ -5,39 +5,61 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using ReSekai;
+using G = ReSekai.ReSekaiGui;
 
 namespace Sekai.VLPlayer
 {
 	/// <summary>Start screen (VLBoot.unity): sync, pick a virtual live, download it and enter Core.unity.</summary>
 	public class VLBootDashboard : MonoBehaviour
 	{
-		private const float RowHeight = 46f;
+		private const float RowHeight = 58f;
 		private const string PrefAudience = "INCLUDE_AUDIENCE";
 		private const string PrefSelected = "SELECTED_LIVE";
+		private static readonly string[] EnterSteps = { "下载资源", "转换贴图", "进入演出" };
+		private static readonly string[] DownloadSteps = { "下载资源", "转换贴图" };
 
-		// Survives the trip into a live and back.
+		/// <summary>The kinds of virtual live, in the order of the filter.</summary>
+		private static readonly string[] TypeOrder = { "normal", "cheerful_carnival", "solo_virtual_live", "virtual_message", "beginner", "archive", "paid" };
+		private static readonly string[] TypeNames = { "普通", "嘉年华", "单人", "留言", "新手", "回放", "付费" };
+
+		private enum PartKind
+		{
+			Talk,
+			Song,
+			Message,
+			Other
+		}
+
+		private struct Part
+		{
+			public PartKind Kind;
+			public string Text;
+		}
+
+		// Survive the trip into a live and back.
 		private static string searchFilter = string.Empty;
+		private static string typeFilter;
 		private static Vector2 listScroll;
 
 		private readonly List<MasterVirtualLive> lives = new List<MasterVirtualLive>();
+		private readonly List<KeyValuePair<string, int>> typeCounts = new List<KeyValuePair<string, int>>();
+		private readonly List<Part> parts = new List<Part>();
+		private int partsOf;
+
+		// The size of the faint number behind the header, worked out once per live and width.
+		private int numberOf = int.MinValue, numberSize;
+		private float numberAt;
+		private int foundCount;
+		private ReSekaiLauncher launcher;
 		private MasterVirtualLive selected;
 		private Vector2 detailScroll;
-		private Vector2 settingsScroll;
-		private string masterUrlInput = string.Empty;
-		private string statusLog = string.Empty;
-		private float progress01;
-		private bool isBusy;
-		private bool showSettings;
-		private bool confirmQuit;
-		private bool confirmClear;
 		private bool includeAudience;
-		private CancellationTokenSource cts;
 
 		private static MasterDataManager Master => CP.SingletonMonoBehaviour<MasterDataManager>.Instance;
 
-		internal bool IsBusy => isBusy;
-		internal string StatusLine => statusLog;
-		internal float Progress => progress01;
+		internal bool IsBusy => launcher.Busy;
+		internal string StatusLine => launcher.Status;
+		internal float Progress => launcher.Progress;
 		internal static bool IsMasterLoaded => Master != null && Master.IsLoaded;
 
 		/// <summary>Lives that can be played, filtered by part of the name or number.</summary>
@@ -54,7 +76,7 @@ namespace Sekai.VLPlayer
 		/// <summary>Remote control: download and enter like the button does. Returns why it cannot, or null.</summary>
 		internal string RemoteEnter(int id, bool audience)
 		{
-			if (isBusy) return "正在忙：" + statusLog;
+			if (launcher.Busy) return "正在忙：" + launcher.Status;
 			MasterVirtualLive vl = FindLives(id.ToString()).FirstOrDefault(x => x.id == id);
 			if (vl == null) return $"没有可播放的演出 {id}";
 			selected = vl;
@@ -63,49 +85,70 @@ namespace Sekai.VLPlayer
 			return null;
 		}
 
+		private void Awake()
+		{
+			launcher = new ReSekaiLauncher(new ReSekaiLauncher.Host
+			{
+				Page = "演出",
+				MasterUrl = () => EnvironmentConfig.MasterDataBaseUrl,
+				SetMasterUrl = url => EnvironmentConfig.MasterDataBaseUrl = url,
+				SourceNames = new[] { "GitHub", "ghfast", "gh-proxy" },
+				SourceUrls = new[]
+				{
+					EnvironmentConfig.DEFAULT_MASTER_DATA_BASE_URL, EnvironmentConfig.MIRROR_GHFAST_MASTER_DATA_BASE_URL,
+					EnvironmentConfig.MIRROR_GHPROXY_MASTER_DATA_BASE_URL
+				},
+				Sync = force => SyncAsync(force).Forget(),
+				CacheCleaned = () =>
+				{
+					CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ClearCache();
+					VLCdnClient.LoadCachedAsync().Forget();
+				},
+				RemoteCan = "进入演出、截图、摆机位、编辑关键帧、录制"
+			});
+		}
+
 		private void Start()
 		{
 			Screen.sleepTimeout = SleepTimeout.NeverSleep;
-			masterUrlInput = EnvironmentConfig.MasterDataBaseUrl;
 			includeAudience = PlayerPrefs.GetInt(PrefAudience, 1) != 0;
 			StartupAsync().Forget();
 		}
 
 		private void OnDestroy()
 		{
-			cts?.Cancel();
-			cts?.Dispose();
-			cts = null;
+			launcher.Dispose();
 		}
 
 		private void Update()
 		{
-			if (!Input.GetKeyDown(KeyCode.Escape)) return;
-			if (confirmClear) confirmClear = false;
-			else if (confirmQuit) confirmQuit = false;
-			else if (showSettings) showSettings = false;
-			else if (isBusy) cts?.Cancel();
-			else confirmQuit = true;
+			if (Input.GetKeyDown(KeyCode.Escape)) launcher.Back();
 		}
 
 		private async UniTaskVoid StartupAsync()
 		{
 			if (Master.IsLoaded && VLCdnClient.IsOfflineReady)
 			{
+				// Back from a live: everything is still loaded.
 				RebuildList();
-				statusLog = VLCdnClient.IsCdnReady ? "已同步" : "离线（本地数据）";
+				launcher.Net = VLCdnClient.IsCdnReady ? ReSekaiLauncher.NetState.Online : ReSekaiLauncher.NetState.Offline;
 				return;
 			}
 			// As SekaiMV and SekaiCP: sync at every start; offline, the data of the last sync.
-			await RunBusy(async ct =>
+			await launcher.Run("正在同步", true, async ct =>
 			{
 				bool online = await VLCdnClient.SyncAllAsync(false, SetStatus, ct);
-				if (!online)
+				if (online)
+				{
+					launcher.Net = ReSekaiLauncher.NetState.Online;
+				}
+				else
 				{
 					ct.ThrowIfCancellationRequested();
-					string why = statusLog;
+					string why = launcher.Status;
 					bool cached = await VLCdnClient.LoadCachedAsync(SetStatus);
-					statusLog = cached ? "离线：只能播放已下载的演出。" + why : why + "（第一次使用需要联网）";
+					launcher.Net = cached ? ReSekaiLauncher.NetState.Offline : ReSekaiLauncher.NetState.Failed;
+					launcher.Status = cached ? "离线：只能播放已下载的演出。" + why : why + "（第一次使用需要联网）";
 				}
 				RebuildList();
 			});
@@ -113,58 +156,54 @@ namespace Sekai.VLPlayer
 
 		private void SetStatus(string text)
 		{
-			statusLog = text;
+			launcher.Status = text;
 		}
 
 		private void RebuildList()
 		{
+			List<MasterVirtualLive> found = FindLives(searchFilter).ToList();
+			foundCount = found.Count;
+			typeCounts.Clear();
+			foreach (IGrouping<string, MasterVirtualLive> group in found.GroupBy(vl => vl.virtualLiveType ?? string.Empty))
+			{
+				typeCounts.Add(new KeyValuePair<string, int>(group.Key, group.Count()));
+			}
+			typeCounts.Sort((a, b) => TypeRank(a.Key).CompareTo(TypeRank(b.Key)));
+			if (typeFilter != null && typeCounts.All(t => t.Key != typeFilter)) typeFilter = null;
+
 			lives.Clear();
-			lives.AddRange(FindLives(searchFilter));
+			lives.AddRange(typeFilter == null ? found : found.Where(vl => (vl.virtualLiveType ?? string.Empty) == typeFilter));
 			int wanted = selected != null ? selected.id : PlayerPrefs.GetInt(PrefSelected, 0);
 			selected = lives.FirstOrDefault(vl => vl.id == wanted) ?? selected ?? lives.FirstOrDefault();
 		}
 
-		/// <summary>One job at a time; errors end up in the status line and the busy flag always comes back.</summary>
-		private async UniTask RunBusy(Func<CancellationToken, UniTask> job)
+		private static int TypeRank(string type)
 		{
-			if (isBusy) return;
-			isBusy = true;
-			progress01 = 0f;
-			cts?.Dispose();
-			cts = new CancellationTokenSource();
-			try
-			{
-				await job(cts.Token);
-			}
-			catch (OperationCanceledException)
-			{
-				statusLog = "已取消";
-			}
-			catch (Exception ex)
-			{
-				Debug.LogException(ex);
-				statusLog = "出错：" + ex.Message;
-			}
-			finally
-			{
-				isBusy = false;
-				progress01 = 0f;
-			}
+			int i = Array.IndexOf(TypeOrder, type);
+			return i >= 0 ? i : TypeOrder.Length;
+		}
+
+		private static string TypeName(string type)
+		{
+			int i = Array.IndexOf(TypeOrder, type);
+			return i >= 0 ? TypeNames[i] : string.IsNullOrEmpty(type) ? "其他" : type;
 		}
 
 		private async UniTaskVoid SyncAsync(bool forceCookie)
 		{
-			await RunBusy(async ct =>
+			await launcher.Run("正在同步", true, async ct =>
 			{
-				EnvironmentConfig.MasterDataBaseUrl = masterUrlInput;
-				if (await VLCdnClient.SyncAllAsync(forceCookie, SetStatus, ct)) RebuildList();
+				bool online = await VLCdnClient.SyncAllAsync(forceCookie, SetStatus, ct);
+				launcher.Net = online ? ReSekaiLauncher.NetState.Online : ReSekaiLauncher.NetState.Failed;
+				if (online) RebuildList();
 			});
 		}
 
 		private async UniTaskVoid PrepareAndEnterAsync(MasterVirtualLive vl, bool enterAfterDownload)
 		{
 			if (vl == null) return;
-			await RunBusy(async ct =>
+			string title = (enterAfterDownload ? "正在准备" : "正在下载") + $"「{vl.name}」";
+			await launcher.Run(title, false, async ct =>
 			{
 				if (!VLCdnClient.IsCdnReady && !VLCdnClient.IsOfflineReady) await SyncOrThrow(ct);
 
@@ -173,31 +212,35 @@ namespace Sekai.VLPlayer
 
 				// The first bundles say which characters, stages and songs the rest consists of.
 				await EnsureDownloaded(bootData.GetPreDownloadAssetBundleNameList(), "1/2 ", 0f, 0.2f, ct);
-				statusLog = "解析演出内容…";
+				launcher.Status = "解析演出内容…";
 				await UniTask.Yield();
 				bootData.FinalizeAfterPreDownload();
 				List<string> bundles = bootData.GetDownloadAssetBundleNameList();
 				await EnsureDownloaded(bundles, "2/2 ", 0.2f, 0.9f, ct);
 
+				launcher.Step = 1;
 				await ReSekaiBundlePatcher.PrepareAsync(VLCdnClient.GetStoragePaths(bundles), (done, total) =>
 				{
-					statusLog = $"转换贴图 {done}/{total}（每个文件只做一次）";
-					progress01 = 0.9f + 0.1f * done / Mathf.Max(1, total);
+					launcher.Status = $"转换贴图 {done}/{total}（每个文件只做一次）";
+					launcher.Progress = 0.9f + 0.1f * done / Mathf.Max(1, total);
 				}, ct);
 
-				statusLog = $"「{vl.name}」已就绪";
+				launcher.Status = $"「{vl.name}」已就绪";
 				if (!enterAfterDownload) return;
+				launcher.Step = 2;
+				launcher.Progress = 1f;
 				VirtualLiveBootData.ActiveBootData = bootData;
 				Sekai.Core.EntryPoint.PlayMode = Sekai.Core.PlayMode.SuperVirtualLive;
 				CP.SingletonMonoBehaviour<SceneManager>.Instance.RequestScene(SceneManager.Scene.Core);
-			});
+			}, enterAfterDownload ? EnterSteps : DownloadSteps);
 		}
 
 		private async UniTask SyncOrThrow(CancellationToken ct)
 		{
 			bool ok = await VLCdnClient.SyncAllAsync(false, SetStatus, ct);
 			ct.ThrowIfCancellationRequested();
-			if (!ok) throw new Exception(statusLog);
+			if (!ok) throw new Exception(launcher.Status);
+			launcher.Net = ReSekaiLauncher.NetState.Online;
 		}
 
 		private async UniTask EnsureDownloaded(List<string> bundles, string prefix, float from, float to, CancellationToken ct)
@@ -211,248 +254,301 @@ namespace Sekai.VLPlayer
 			}
 			await VLCdnClient.DownloadBundlesAsync(missing, (text, p) =>
 			{
-				statusLog = prefix + text;
-				progress01 = Mathf.Lerp(from, to, p);
+				launcher.Status = prefix + text;
+				launcher.Progress = Mathf.Lerp(from, to, p);
 			}, ct);
-			progress01 = to;
+			launcher.Progress = to;
+		}
+
+		// ------------------------------------------------------------------ setlist
+
+		private static IEnumerable<Part> Setlist(MasterVirtualLive vl)
+		{
+			foreach (MasterVirtualLiveSetlist part in vl.virtualLiveSetlists.OrderBy(x => x.seq))
+			{
+				string type = part.virtualLiveSetlistType;
+				// MC entries can name a song too.
+				if (type != null && type.StartsWith("mc", StringComparison.OrdinalIgnoreCase))
+				{
+					yield return new Part { Kind = PartKind.Talk, Text = "MC" };
+				}
+				else if (part.musicId.HasValue)
+				{
+					var music = Master.GetMasterMusicAll(part.musicId.Value);
+					yield return new Part { Kind = PartKind.Song, Text = music?.music != null ? music.music.title : $"歌曲 {part.musicId.Value}" };
+				}
+				else if (type == "virtual_message")
+				{
+					yield return new Part { Kind = PartKind.Message, Text = "语音留言" };
+				}
+				else
+				{
+					yield return new Part { Kind = PartKind.Other, Text = type };
+				}
+			}
+		}
+
+		/// <summary>The setlist as numbered lines (the remote control's list of lives).</summary>
+		internal static IEnumerable<string> DescribeSetlist(MasterVirtualLive vl)
+		{
+			int index = 1;
+			foreach (Part part in Setlist(vl))
+			{
+				yield return $"{index++}.  {(part.Kind == PartKind.Song ? "♪ " : string.Empty)}{part.Text}";
+			}
+		}
+
+		private void Select(MasterVirtualLive vl)
+		{
+			selected = vl;
+			detailScroll = Vector2.zero;
+			PlayerPrefs.SetInt(PrefSelected, vl.id);
 		}
 
 		// ------------------------------------------------------------------ drawing
 
 		private void OnGUI()
 		{
-			ReSekaiGui.Begin();
-			ReSekaiGui.Fill(ReSekaiGui.Full, new Color(0.04f, 0.045f, 0.06f, 1f));
-			Rect area = ReSekaiGui.Area;
-			area = new Rect(area.x + 10f, area.y + 8f, area.width - 20f, area.height - 16f);
-			bool modal = confirmQuit || confirmClear;
-			GUI.enabled = !modal;
-
-			DrawHeader(new Rect(area.x, area.y, area.width, 40f));
-			DrawStatus(new Rect(area.x, area.y + 46f, area.width, 40f));
-			Rect body = new Rect(area.x, area.y + 92f, area.width, area.height - 92f);
-			if (showSettings)
+			Rect body = launcher.Begin();
+			if (launcher.Page == 1)
 			{
-				DrawSettings(body);
+				launcher.DrawSettings(body);
 			}
-			else if (area.width < 620f)
+			else if (body.width < 720f)
 			{
 				// Portrait: list on top, details below.
-				DrawList(new Rect(body.x, body.y, body.width, body.height * 0.52f - 4f));
-				DrawDetail(new Rect(body.x, body.y + body.height * 0.52f + 4f, body.width, body.height * 0.48f - 4f));
+				float h = Mathf.Round(body.height * 0.46f);
+				DrawList(new Rect(body.x, body.y, body.width, h - 5f));
+				DrawDetail(new Rect(body.x, body.y + h + 5f, body.width, body.height - h - 5f));
 			}
 			else
 			{
-				float w = body.width * 0.55f;
-				DrawList(new Rect(body.x, body.y, w - 4f, body.height));
-				DrawDetail(new Rect(body.x + w + 4f, body.y, body.width - w - 4f, body.height));
+				float gap = launcher.Compact ? 10f : 20f;
+				float w = Mathf.Round(Mathf.Clamp(body.width * 0.405f, 300f, 620f));
+				DrawList(new Rect(body.x, body.y, w, body.height));
+				DrawDetail(new Rect(body.x + w + gap, body.y, body.width - w - gap, body.height));
 			}
-
-			GUI.enabled = true;
-			if (confirmQuit) DrawConfirm("退出程序？", () => Application.Quit(), () => confirmQuit = false);
-			if (confirmClear) DrawConfirm(ReSekaiCacheGui.ConfirmText, ClearDownloads, () => confirmClear = false);
-			ReSekaiGui.End();
-		}
-
-		private void DrawHeader(Rect rect)
-		{
-			GUILayout.BeginArea(rect);
-			GUILayout.BeginHorizontal();
-			GUILayout.Label("SekaiVL 虚拟演唱会", ReSekaiGui.Title, GUILayout.Height(36f), GUILayout.ExpandWidth(true));
-			bool enabled = GUI.enabled;
-			GUI.enabled = enabled && !isBusy;
-			if (ReSekaiGui.Btn("同步", 76f)) SyncAsync(false).Forget();
-			GUI.enabled = enabled;
-			if (ReSekaiGui.Toggle("设置", showSettings, 76f)) showSettings = !showSettings;
-			GUILayout.EndHorizontal();
-			GUILayout.EndArea();
-		}
-
-		private void DrawStatus(Rect rect)
-		{
-			float buttonWidth = isBusy ? 84f : 0f;
-			GUI.Label(new Rect(rect.x, rect.y, rect.width - buttonWidth, 32f), statusLog, ReSekaiGui.SmallLine);
-			if (!isBusy) return;
-			if (GUI.Button(new Rect(rect.xMax - 78f, rect.y - 2f, 78f, 34f), "取消", ReSekaiGui.ButtonStyle)) cts?.Cancel();
-			ReSekaiGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width, 4f), new Color(1f, 1f, 1f, 0.12f));
-			ReSekaiGui.Fill(new Rect(rect.x, rect.yMax - 5f, rect.width * Mathf.Clamp01(progress01), 4f), new Color(0.2f, 0.75f, 0.75f, 1f));
+			launcher.End();
 		}
 
 		private void DrawList(Rect rect)
 		{
-			GUI.Box(rect, GUIContent.none, ReSekaiGui.Panel);
-			Rect search = new Rect(rect.x + 8f, rect.y + 8f, rect.width - 16f, 36f);
-			string filter = GUI.TextField(search, searchFilter ?? string.Empty);
-			if (string.IsNullOrEmpty(filter) && Event.current.type == EventType.Repaint)
+			G.Panel(rect);
+			bool compact = launcher.Compact;
+			float pad = compact ? 12f : 20f;
+			var col = new G.Column(rect.x + pad, rect.y + pad, rect.width - pad * 2f);
+
+			if (!compact)
 			{
-				GUI.Label(new Rect(search.x + 8f, search.y, search.width - 8f, search.height), "搜索名称或编号", ReSekaiGui.Small);
+				Rect head = col.Take(28f, 12f);
+				G.Text(head, "演出", 18, G.TextColor, true);
+				const string unit = " 场可播放";
+				float unitWidth = G.Measure(unit, 12);
+				G.Text(new Rect(head.xMax - unitWidth, head.y + 2f, unitWidth, head.height), unit, 12, G.TextDim);
+				G.Text(new Rect(head.x, head.y + 2f, head.width - unitWidth, head.height), lives.Count.ToString(), 12, G.TextDim, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
 			}
+
+			string filter = G.TextField(col.Take(compact ? 38f : 44f, 12f), "vl-search", searchFilter, 60, "搜索名称或编号", ReSekaiIcon.Search);
 			if (filter != searchFilter)
 			{
 				searchFilter = filter;
 				listScroll = Vector2.zero;
 				RebuildList();
 			}
+			DrawTypeChips(ref col, compact);
 
-			Rect view = new Rect(rect.x + 8f, rect.y + 52f, rect.width - 16f, rect.height - 60f);
-			Rect content = new Rect(0f, 0f, view.width - 18f, lives.Count * RowHeight);
-			listScroll = ReSekaiGui.DragScroll(10, view, listScroll);
-			listScroll.y = Mathf.Min(listScroll.y, Mathf.Max(0f, content.height - view.height));
-			listScroll = GUI.BeginScrollView(view, listScroll, content);
+			Rect view = new Rect(col.X, col.Y, rect.xMax - col.X - 6f, rect.yMax - col.Y - (compact ? 8f : 14f));
+			if (lives.Count == 0)
+			{
+				G.Text(view, IsMasterLoaded ? "没有符合的演出" : launcher.Busy ? "正在同步…" : "还没有演出数据", 13, G.TextFaint, false, TextAnchor.MiddleCenter);
+				return;
+			}
+			float width = Mathf.Min(G.BeginScroll(10, view, ref listScroll, lives.Count * RowHeight), col.W);
 			// Only what is visible: the list has several hundred rows.
 			int first = Mathf.Max(0, Mathf.FloorToInt(listScroll.y / RowHeight));
 			int last = Mathf.Min(lives.Count - 1, Mathf.CeilToInt((listScroll.y + view.height) / RowHeight));
 			for (int i = first; i <= last; i++)
 			{
 				MasterVirtualLive vl = lives[i];
-				bool isSelected = selected != null && selected.id == vl.id;
-				if (GUI.Button(new Rect(0f, i * RowHeight, content.width, RowHeight - 2f), $"{vl.id}   {vl.name}", isSelected ? ReSekaiGui.ListItemOn : ReSekaiGui.ListItem))
-				{
-					selected = vl;
-					detailScroll = Vector2.zero;
-					PlayerPrefs.SetInt(PrefSelected, vl.id);
-				}
+				bool on = selected != null && selected.id == vl.id;
+				Rect row = new Rect(0f, i * RowHeight, width, RowHeight - 4f);
+				if (G.ListRow(row, on, vl.id)) Select(vl);
+				if (Event.current.type != EventType.Repaint) continue;
+				G.Text(new Rect(row.x + 6f, row.y, 46f, row.height), vl.id.ToString(), 13, on ? G.AccentColor : G.TextFaint, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
+				G.Line(new Rect(row.x + 68f, row.y + 7f, row.width - 80f, 22f), vl.name, 14, G.TextColor, on);
+				string date = DateTimeOffset.FromUnixTimeMilliseconds(vl.startAt).LocalDateTime.ToString("yyyy-MM-dd");
+				G.Text(new Rect(row.x + 68f, row.y + 29f, row.width - 80f, 18f), $"{date} · {vl.virtualLiveSetlists.Length} 段", 12, G.TextFaint, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
 			}
-			GUI.EndScrollView();
+			G.EndScroll();
+		}
+
+		/// <summary>全部 and one chip per kind found, with counts; they wrap onto more lines when the panel is narrow.</summary>
+		private void DrawTypeChips(ref G.Column col, bool compact)
+		{
+			if (typeCounts.Count < 2) return;
+			float height = compact ? 30f : 34f;
+			float x = col.X, y = col.Y, right = col.X + col.W;
+			string picked = typeFilter;
+			bool changed = false;
+			for (int i = -1; i < typeCounts.Count; i++)
+			{
+				string name = i < 0 ? "全部" : TypeName(typeCounts[i].Key);
+				string count = (i < 0 ? foundCount : typeCounts[i].Value).ToString();
+				float w = G.ChipWidth(name, count);
+				if (x + w > right + 0.5f && x > col.X)
+				{
+					x = col.X;
+					y += height + 8f;
+				}
+				string key = i < 0 ? null : typeCounts[i].Key;
+				if (G.Chip(new Rect(x, y, w, height), name, count, typeFilter == key) && typeFilter != key)
+				{
+					picked = key;
+					changed = true;
+				}
+				x += w + 6f;
+			}
+			col.Y = y + height + (compact ? 8f : 14f);
+			if (!changed) return;
+			typeFilter = picked;
+			listScroll = Vector2.zero;
+			RebuildList();
 		}
 
 		private void DrawDetail(Rect rect)
 		{
-			GUI.Box(rect, GUIContent.none, ReSekaiGui.Panel);
-			Rect inner = new Rect(rect.x + 12f, rect.y + 10f, rect.width - 24f, rect.height - 20f);
+			G.Panel(rect);
 			if (selected == null)
 			{
-				GUI.Label(inner, "没有可显示的演出", ReSekaiGui.Center);
+				G.Text(rect, IsMasterLoaded ? "左边没有选中的演出" : "同步完成后在这里显示演出内容", 14, G.TextFaint, false, TextAnchor.MiddleCenter);
+				if (launcher.Busy) launcher.DrawBusy(new Rect(rect.x + 24f, rect.yMax - 108f, rect.width - 48f, 84f));
 				return;
 			}
-			const float footer = 98f;
-			Rect scrollRect = new Rect(inner.x, inner.y, inner.width, inner.height - footer);
-			detailScroll = ReSekaiGui.DragScroll(11, scrollRect, detailScroll);
-			GUILayout.BeginArea(scrollRect);
-			detailScroll = GUILayout.BeginScrollView(detailScroll);
-			GUILayout.Label(selected.name, ReSekaiGui.Title);
-			foreach (string line in DescribeSetlist(selected)) GUILayout.Label(line, ReSekaiGui.Label);
-			GUILayout.EndScrollView();
-			GUILayout.EndArea();
-
-			Rect options = new Rect(inner.x, inner.yMax - footer + 6f, inner.width, 36f);
-			bool audience = ReSekaiGui.Check(options, "加载观众席（关掉可少下载、更流畅）", includeAudience);
-			if (audience != includeAudience)
+			if (partsOf != selected.id)
 			{
-				includeAudience = audience;
-				PlayerPrefs.SetInt(PrefAudience, audience ? 1 : 0);
+				partsOf = selected.id;
+				parts.Clear();
+				parts.AddRange(Setlist(selected));
 			}
-			bool enabled = GUI.enabled;
-			GUI.enabled = enabled && !isBusy;
-			float half = (inner.width - 8f) * 0.4f;
-			if (GUI.Button(new Rect(inner.x, inner.yMax - 48f, half, 46f), "只下载", ReSekaiGui.ButtonStyle)) PrepareAndEnterAsync(selected, false).Forget();
-			if (GUI.Button(new Rect(inner.x + half + 8f, inner.yMax - 48f, inner.width - half - 8f, 46f), "▶ 进入演出", ReSekaiGui.Primary)) PrepareAndEnterAsync(selected, true).Forget();
-			GUI.enabled = enabled;
-		}
+			bool compact = launcher.Compact || rect.height < 500f;
+			float pad = compact ? 14f : 32f;
+			bool repaint = Event.current.type == EventType.Repaint;
 
-		internal static IEnumerable<string> DescribeSetlist(MasterVirtualLive vl)
-		{
-			int index = 1;
-			foreach (var part in vl.virtualLiveSetlists.OrderBy(x => x.seq))
+			// Header of the live: number, date, name.
+			float heroHeight = compact ? 84f : 198f;
+			Rect hero = new Rect(rect.x, rect.y, rect.width, heroHeight);
+			G.FadeRight(new Rect(hero.x + 1f, hero.y + 1f, hero.width - 2f, hero.height - 1f), G.Accent(0.1f), 17f);
+			string number = selected.id.ToString();
+			string date = DateTimeOffset.FromUnixTimeMilliseconds(selected.startAt).LocalDateTime.ToString("yyyy-MM-dd");
+			int songs = parts.Count(p => p.Kind == PartKind.Song), talks = parts.Count(p => p.Kind == PartKind.Talk);
+			string summary = $"{parts.Count} 段节目 · {songs} 首歌 · {talks} 段 MC";
+			if (compact)
 			{
-				string text = part.virtualLiveSetlistType;
-				// MC entries can name a song too.
-				if (text != null && text.StartsWith("mc", StringComparison.OrdinalIgnoreCase)) text = "MC";
-				else if (part.musicId.HasValue)
+				float tagWidth = G.TagWidth("No. " + number, 12, ReSekaiFont.Mono);
+				G.Tag(new Rect(hero.x + pad, hero.y + 14f, tagWidth, 22f), "No. " + number, G.AccentColor, G.Accent(0.16f), 12, ReSekaiFont.Mono);
+				G.Text(new Rect(hero.x + pad + tagWidth + 10f, hero.y + 14f, 200f, 22f), date + "  " + summary, 12, G.TextDim);
+				G.Line(new Rect(hero.x + pad, hero.y + 42f, hero.width - pad * 2f, 30f), selected.name, 19, G.TextColor, true);
+			}
+			else
+			{
+				float titleWidth = Mathf.Max(260f, hero.width * 0.64f - pad);
+				if (repaint)
 				{
-					var music = Master.GetMasterMusicAll(part.musicId.Value);
-					text = "♪ " + (music?.music != null ? music.music.title : $"歌曲 {part.musicId.Value}");
+					if (numberOf != selected.id || numberAt != hero.width)
+					{
+						numberOf = selected.id;
+						numberAt = hero.width;
+						// Beside the title when there is room, behind its end when there is not: 30 % to 50 % of the width,
+						// however many digits the number has.
+						float free = hero.width - 42f - pad - G.ParagraphWidth(selected.name, 28, titleWidth, true);
+						float share = Mathf.Clamp(free, hero.width * 0.3f, hero.width * 0.5f);
+						numberSize = Mathf.Clamp(Mathf.RoundToInt(share / (number.Length * 0.6f)), 72, 168);
+					}
+					G.Text(new Rect(hero.x, hero.y - 6f, hero.width - 22f, hero.height + 6f), number, numberSize, G.Accent(0.13f), false, TextAnchor.MiddleRight, true, ReSekaiFont.Display);
 				}
-				else if (text == "virtual_message") text = "语音留言";
-				yield return $"{index++}.  {text}";
+				float tagWidth = G.TagWidth("No. " + number, 12, ReSekaiFont.Mono);
+				G.Tag(new Rect(hero.x + pad, hero.y + 30f, tagWidth, 24f), "No. " + number, G.AccentColor, G.Accent(0.16f), 12, ReSekaiFont.Mono);
+				G.Text(new Rect(hero.x + pad + tagWidth + 12f, hero.y + 30f, 240f, 24f), date + " 开演", 12, G.TextDim, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
+				float titleHeight = Mathf.Min(G.ParagraphHeight(selected.name, 28, titleWidth, true), 80f);
+				G.Paragraph(new Rect(hero.x + pad, hero.y + 66f, titleWidth, titleHeight), selected.name, 28, G.TextColor, true);
+				G.Text(new Rect(hero.x + pad, hero.y + 72f + titleHeight, hero.width - pad * 2f, 22f), summary, 13, G.TextDim);
 			}
-		}
+			G.Fill(new Rect(hero.x + 1f, hero.yMax - 1f, hero.width - 2f, 1f), G.Hairline);
 
-		private void DrawSettings(Rect rect)
-		{
-			GUI.Box(rect, GUIContent.none, ReSekaiGui.Panel);
-			Rect inner = new Rect(rect.x + 12f, rect.y + 10f, rect.width - 24f, rect.height - 20f);
-			settingsScroll = ReSekaiGui.DragScroll(12, inner, settingsScroll);
-			GUILayout.BeginArea(inner);
-			settingsScroll = GUILayout.BeginScrollView(settingsScroll);
-			bool enabled = GUI.enabled;
-			GUI.enabled = enabled && !isBusy;
-			GUILayout.Label("主数据来源", ReSekaiGui.Title);
-			masterUrlInput = GUILayout.TextField(masterUrlInput, GUILayout.Height(36f));
-			GUILayout.BeginHorizontal();
-			SourceButton("GitHub", EnvironmentConfig.DEFAULT_MASTER_DATA_BASE_URL);
-			SourceButton("ghfast", EnvironmentConfig.MIRROR_GHFAST_MASTER_DATA_BASE_URL);
-			SourceButton("gh-proxy", EnvironmentConfig.MIRROR_GHPROXY_MASTER_DATA_BASE_URL);
-			GUILayout.EndHorizontal();
-			GUILayout.Label("连不上时会依次尝试另外两个；自己填写的地址不会被替换。", ReSekaiGui.Small);
+			// Actions at the bottom.
+			float barHeight = compact ? 68f : 112f;
+			Rect bar = new Rect(rect.x + pad, rect.yMax - barHeight, rect.width - pad * 2f, barHeight);
+			G.Fill(new Rect(bar.x, bar.y, bar.width, 1f), G.Hairline);
+			Rect actions = compact ? new Rect(bar.x, bar.y + 10f, bar.width, 48f) : new Rect(bar.x, bar.y + 14f, bar.width, 84f);
+			if (!launcher.DrawBusy(actions)) DrawActions(actions, compact);
 
-			GUILayout.Space(10f);
-			GUILayout.Label("下载", ReSekaiGui.Title);
-			if (ReSekaiGui.Btn("重新获取下载签名并同步")) SyncAsync(true).Forget();
-			ReSekaiCacheGui.Draw(() => confirmClear = true);
-			GUI.enabled = enabled;
-			DrawRemoteSettings();
-			GUILayout.EndScrollView();
-			GUILayout.EndArea();
-		}
-
-		private static void DrawRemoteSettings()
-		{
-			GUILayout.Space(10f);
-			GUILayout.Label("远程控制（AI 助手）", ReSekaiGui.Title);
-			GUILayout.Label("开启后，拿到下面这句提示词的 AI 助手（任何能发 HTTP 请求的都行）可以控制本程序：进入演出、截图、摆机位、编辑关键帧、录制。令牌只能操作本程序，不能执行命令。不用时请关闭。", ReSekaiGui.Small);
-			bool running = ReSekaiRemote.IsRunning;
-			if (ReSekaiGui.Toggle(running ? "已开启（点此关闭）" : "开启", running))
+			// The setlist between the two.
+			float top = hero.yMax + (compact ? 10f : 24f);
+			if (!compact)
 			{
-				if (running) ReSekaiRemote.Stop();
-				else ReSekaiRemote.Start(ReSekaiRemote.DefaultPort, null, ReSekaiRemote.LanPreference);
+				float headingWidth = G.Measure("节目单", 15, true);
+				G.Text(new Rect(rect.x + pad, top, headingWidth + 4f, 24f), "节目单", 15, G.TextColor, true);
+				G.Line(new Rect(rect.x + pad + headingWidth + 12f, top + 1f, rect.width - pad * 2f - headingWidth - 12f, 24f), "按演出顺序，进入后可以按章节跳转", 12, G.TextDim);
+				top += 36f;
 			}
-			bool lan = ReSekaiGui.Check("允许局域网访问（手机不连 USB、用 Wi-Fi 时需要）", ReSekaiRemote.LanPreference);
-			if (lan != ReSekaiRemote.LanPreference)
+			const float pitch = 52f;
+			Rect view = new Rect(rect.x + pad, top, rect.xMax - rect.x - pad - 8f, bar.y - top - (compact ? 8f : 16f));
+			float width = Mathf.Min(G.BeginScroll(11, view, ref detailScroll, parts.Count * pitch - 6f), rect.width - pad * 2f);
+			for (int i = 0; i < parts.Count; i++)
 			{
-				ReSekaiRemote.LanPreference = lan;
-				if (ReSekaiRemote.IsRunning) ReSekaiRemote.Start(ReSekaiRemote.Port, null, lan);
+				if (!repaint) break;
+				Part part = parts[i];
+				bool song = part.Kind == PartKind.Song;
+				Rect row = new Rect(0f, i * pitch, width, pitch - 6f);
+				G.Round(row, 12f, G.Raised);
+				G.Text(new Rect(row.x + 16f, row.y, 30f, row.height), (i + 1).ToString("00"), 12, G.TextFaint, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
+				Rect tile = new Rect(row.x + 54f, row.center.y - 15f, 30f, 30f);
+				G.Round(tile, 8f, song ? G.Accent(0.18f) : G.ButtonColor);
+				ReSekaiIcons.Draw(tile, song ? ReSekaiIcon.Music : ReSekaiIcon.Mic, song ? G.AccentColor : G.TextDim, 16f);
+				string kind = song ? "歌曲" : part.Kind == PartKind.Talk ? "谈话" : part.Kind == PartKind.Message ? "留言" : string.Empty;
+				float kindWidth = G.Measure(kind, 12);
+				G.Text(new Rect(row.xMax - 14f - kindWidth, row.y, kindWidth + 2f, row.height), kind, 12, G.TextFaint);
+				G.Line(new Rect(row.x + 98f, row.y, row.width - 98f - kindWidth - 28f, row.height), part.Text, 14, G.TextColor, song);
 			}
-			if (!string.IsNullOrEmpty(ReSekaiRemote.LastError)) GUILayout.Label(ReSekaiRemote.LastError, ReSekaiGui.Label);
-			if (!ReSekaiRemote.IsRunning) return;
-			foreach (string url in ReSekaiRemote.Urls) GUILayout.Label(url + "/help", ReSekaiGui.Label);
-			GUILayout.Label("令牌  " + ReSekaiRemote.Token, ReSekaiGui.Label);
-			GUILayout.Label("给 AI 的提示词：" + ReSekaiRemote.AgentPrompt(), ReSekaiGui.Small);
-			GUILayout.BeginHorizontal();
-			if (ReSekaiGui.Btn("复制给 AI 的提示词")) GUIUtility.systemCopyBuffer = ReSekaiRemote.AgentPrompt();
-			if (ReSekaiGui.Btn("换令牌")) ReSekaiRemote.NewToken();
-			GUILayout.EndHorizontal();
-			GUILayout.Label($"把提示词粘贴给 AI，后面接上你要它做的事。手机用 USB 时先 adb forward tcp:{ReSekaiRemote.Port} tcp:{ReSekaiRemote.Port}。", ReSekaiGui.Small);
+			G.EndScroll();
 		}
 
-		private void SourceButton(string text, string url)
+		private void DrawActions(Rect r, bool compact)
 		{
-			if (!ReSekaiGui.Toggle(text, masterUrlInput == url)) return;
-			masterUrlInput = url;
-			EnvironmentConfig.MasterDataBaseUrl = url;
-		}
-
-		private void ClearDownloads()
-		{
-			confirmClear = false;
-			ReSekaiCacheGui.CleanNow(() =>
+			float h = 48f;
+			float y = r.center.y - h / 2f;
+			var row = new G.Row(r.x, r.xMax, y, h, 12f);
+			bool was = GUI.enabled;
+			GUI.enabled = was && IsMasterLoaded;
+			float enterWidth = G.ButtonWidth("进入演出", ReSekaiIcon.Play, 15, h, null, ReSekaiIcon.None, null, true, compact ? 16f : 26f);
+			if (G.Button(row.FromRight(enterWidth), "进入演出", ReSekaiIcon.Play, G.Look.Accent, false, null, null, 15)) PrepareAndEnterAsync(selected, true).Forget();
+			float downloadWidth = G.ButtonWidth("只下载", ReSekaiIcon.Download, 14, h, null, ReSekaiIcon.None, null, true, compact ? 14f : 22f);
+			if (G.Button(row.FromRight(downloadWidth), "只下载", ReSekaiIcon.Download, G.Look.Panel, false, "先下载好，以后再看", null, 14, ReSekaiIcon.None, null, true))
 			{
-				CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ClearCache();
-				VLCdnClient.LoadCachedAsync().Forget();
-			});
-			statusLog = "已清理下载缓存";
-		}
+				PrepareAndEnterAsync(selected, false).Forget();
+			}
+			GUI.enabled = was;
 
-		private static void DrawConfirm(string text, Action yes, Action no)
-		{
-			ReSekaiGui.Fill(ReSekaiGui.Full, new Color(0f, 0f, 0f, 0.6f));
-			float w = Mathf.Min(420f, ReSekaiGui.Area.width - 40f);
-			Rect box = new Rect(ReSekaiGui.Area.center.x - w / 2f, ReSekaiGui.Area.center.y - 75f, w, 150f);
-			GUI.Box(box, GUIContent.none, ReSekaiGui.Panel);
-			GUI.Label(new Rect(box.x + 16f, box.y + 12f, w - 32f, 70f), text, ReSekaiGui.Center);
-			float bw = (w - 48f) / 2f;
-			if (GUI.Button(new Rect(box.x + 16f, box.yMax - 56f, bw, 42f), "取消", ReSekaiGui.ButtonStyle)) no();
-			if (GUI.Button(new Rect(box.x + 32f + bw, box.yMax - 56f, bw, 42f), "确定", ReSekaiGui.Primary)) yes();
+			// The audience: the whole label toggles it.
+			Rect toggle = row.Rest();
+			if (toggle.width < 120f) return;
+			if (G.Click(toggle, 0x4AD1, out _, out _))
+			{
+				includeAudience = !includeAudience;
+				PlayerPrefs.SetInt(PrefAudience, includeAudience ? 1 : 0);
+			}
+			if (Event.current.type != EventType.Repaint) return;
+			G.DrawSwitch(new Rect(toggle.x, toggle.center.y - 12f, 44f, 24f), includeAudience);
+			float tx = toggle.x + 58f;
+			if (compact || toggle.width < 250f)
+			{
+				G.Line(new Rect(tx, toggle.y, toggle.xMax - tx, toggle.height), "加载观众席", 14, G.TextColor, true);
+			}
+			else
+			{
+				G.Line(new Rect(tx, toggle.center.y - 20f, toggle.xMax - tx, 22f), "加载观众席", 14, G.TextColor, true);
+				G.Line(new Rect(tx, toggle.center.y + 1f, toggle.xMax - tx, 18f), "关掉可以少下载、更流畅", 12, G.TextDim);
+			}
 		}
 	}
 }

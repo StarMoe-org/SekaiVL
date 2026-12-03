@@ -27,21 +27,29 @@ namespace ReSekai
 			/// <summary>Default port of the HTTP remote control.</summary>
 			public readonly int RemotePort;
 
-			public Info(string code, string product, string fullName, int remotePort)
+			/// <summary>The app's own colour in the interface: main buttons, selections, progress.</summary>
+			public readonly Color32 Accent;
+
+			/// <summary>What the app is, in a few words, under its name on the start screen.</summary>
+			public readonly string Tagline;
+
+			public Info(string code, string product, string fullName, int remotePort, uint accent, string tagline)
 			{
 				Code = code;
 				Product = product;
 				FullName = fullName;
 				RemotePort = remotePort;
+				Accent = new Color32((byte)(accent >> 16), (byte)(accent >> 8), (byte)accent, 0xFF);
+				Tagline = tagline;
 				AndroidId = "com.metamiku.resekai." + fullName.ToLowerInvariant();
 			}
 		}
 
 		public static readonly Info[] All =
 		{
-			new Info("VL", "SekaiVL", "VirtualLive", 8765),
-			new Info("CP", "SekaiCP", "CustomProfile", 8766),
-			new Info("MV", "SekaiMV", "MusicVideo", 8767),
+			new Info("VL", "SekaiVL", "VirtualLive", 8765, 0x39C5BB, "虚拟演唱会"),
+			new Info("CP", "SekaiCP", "CustomProfile", 8766, 0xA4A9FF, "自定义名片"),
+			new Info("MV", "SekaiMV", "MusicVideo", 8767, 0xF58CB9, "3D MV"),
 		};
 
 		public static Info Find(string product)

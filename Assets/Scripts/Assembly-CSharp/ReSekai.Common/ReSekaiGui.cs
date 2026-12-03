@@ -3,13 +3,60 @@ using UnityEngine;
 
 namespace ReSekai
 {
-	/// <summary>Shared IMGUI look: physical-size scaling, safe area, CJK font, touch-drag scrolling. The drawn controls are in ReSekaiGuiKit.cs.</summary>
+	/// <summary>Which typeface a text uses.</summary>
+	public enum ReSekaiFont
+	{
+		/// <summary>The system's CJK font: all running text.</summary>
+		Ui,
+		/// <summary>Space Grotesk Bold: the wordmark and big numbers.</summary>
+		Display,
+		/// <summary>JetBrains Mono: numbers that line up, time codes, paths.</summary>
+		Mono
+	}
+
+	/// <summary>
+	/// Shared IMGUI look: physical-size scaling, safe area, fonts, colours, touch-drag scrolling. The drawn controls are
+	/// in ReSekaiGuiKit.cs, the start screen the apps share in ReSekaiLauncher.cs.
+	/// </summary>
 	public static partial class ReSekaiGui
 	{
-		private const float DesktopReferenceHeight = 720f;
+		/// <summary>The interface is drawn on a canvas 810 units tall (1440 × 810 at 16:9); sizes in the GUI code are in those units.</summary>
+		private const float ReferenceHeight = 810f;
 		private const float MinVirtualHeight = 360f;
 
+		// Surfaces, from the back to the front.
+		public static readonly Color Ground = Hex(0x0B0D12);
+		public static readonly Color PanelColor = Hex(0x11141B);
+		public static readonly Color Raised = Hex(0x181C25);
+		public static readonly Color ButtonColor = Hex(0x212633);
+		public static readonly Color SelectedColor = Hex(0x262C3A);
+		public static readonly Color SwitchOff = Hex(0x2B3140);
+		public static readonly Color Hairline = new Color(1f, 1f, 1f, 0.07f);
+		public static readonly Color HairlineStrong = new Color(1f, 1f, 1f, 0.12f);
+		/// <summary>A panel floating on the stage picture.</summary>
+		public static readonly Color PanelFill = new Color(0.067f, 0.078f, 0.106f, 0.94f);
+		/// <summary>A control floating on the stage picture: dark and see-through.</summary>
+		public static readonly Color OverlayFill = new Color(0.043f, 0.051f, 0.071f, 0.72f);
+
+		public static readonly Color TextColor = Hex(0xE9EDF4);
+		public static readonly Color TextDim = Hex(0xA7B0BF);
+		public static readonly Color TextFaint = Hex(0x8A93A3);
+		public static readonly Color OnAccent = Hex(0x071A1F);
+		public static readonly Color KeyColor = Hex(0xFFD24A);
+		public static readonly Color WarnColor = Hex(0xF5C451);
+		/// <summary>Danger, and a cut in the camera path.</summary>
+		public static readonly Color CutColor = Hex(0xFF5E6C);
+		public static readonly Color DangerText = Hex(0xFF9AA3);
+
+		/// <summary>The running app's colour (ReSekaiApp.Info.Accent).</summary>
+		public static Color AccentColor { get; private set; } = Hex(0x39C5BB);
+		private static Color AccentHover = Hex(0x55D5CB);
+		private static Color AccentPressed = Hex(0x2CA69D);
+		/// <summary>Text on a dark surface that belongs to the accent: a light tint of it.</summary>
+		public static Color OutlineText { get; private set; } = Hex(0xCFF3EF);
+
 		private static GUISkin skin;
+		private static readonly Font[] fonts = new Font[3];
 		private static readonly Dictionary<int, Vector2> scrollVelocity = new Dictionary<int, Vector2>();
 
 		public static float Scale { get; private set; } = 1f;
@@ -17,26 +64,18 @@ namespace ReSekai
 		public static Rect Area { get; private set; }
 		/// <summary>The whole screen in GUI units.</summary>
 		public static Rect Full { get; private set; }
-
-		public static GUIStyle Label { get; private set; }
-		/// <summary>One line, cut off at the edge.</summary>
-		public static GUIStyle Line { get; private set; }
-		/// <summary>Wrapped text of unknown length in a fixed box.</summary>
-		public static GUIStyle Block { get; private set; }
-		public static GUIStyle Small { get; private set; }
-		public static GUIStyle SmallLine { get; private set; }
-		public static GUIStyle Title { get; private set; }
-		public static GUIStyle ButtonStyle { get; private set; }
-		public static GUIStyle ButtonOn { get; private set; }
-		public static GUIStyle Primary { get; private set; }
-		public static GUIStyle ListItem { get; private set; }
-		public static GUIStyle ListItemOn { get; private set; }
-		public static GUIStyle Panel { get; private set; }
-		public static GUIStyle Center { get; private set; }
 		public static Texture2D White => Texture2D.whiteTexture;
 
 		private static Matrix4x4 savedMatrix;
 		private static GUISkin savedSkin;
+
+		public static Color Hex(uint rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 0xFF);
+
+		/// <summary>The colour at another opacity.</summary>
+		public static Color Alpha(Color c, float a) => new Color(c.r, c.g, c.b, a);
+
+		/// <summary>The accent at an opacity: tinted surfaces and rings.</summary>
+		public static Color Accent(float a) => new Color(AccentColor.r, AccentColor.g, AccentColor.b, a);
 
 		public static void Begin()
 		{
@@ -59,7 +98,7 @@ namespace ReSekai
 
 		private static float ComputeScale()
 		{
-			float scale = Screen.height / DesktopReferenceHeight;
+			float scale = Screen.height / ReferenceHeight;
 			if (Application.isMobilePlatform && Screen.dpi > 1f)
 			{
 				// 36 units tall buttons come out at about 7 mm.
@@ -80,123 +119,37 @@ namespace ReSekai
 			GUI.DrawTexture(rect, White, ScaleMode.StretchToFill, true, 0f, Tint(color), 0f, 0f);
 		}
 
-		private static Texture2D Solid(Color color)
-		{
-			var tex = new Texture2D(1, 1, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave };
-			tex.SetPixel(0, 0, color);
-			tex.Apply();
-			return tex;
-		}
-
 		private static void EnsureSkin()
 		{
-			if (skin != null && Label != null) return;
+			if (skin != null && fonts[0] != null) return;
 			skin = Object.Instantiate(GUI.skin);
 			skin.hideFlags = HideFlags.HideAndDontSave;
-			skin.font = Font.CreateDynamicFontFromOSFont(new[]
+			fonts[(int)ReSekaiFont.Ui] = Font.CreateDynamicFontFromOSFont(new[]
 			{
 				"Microsoft YaHei UI", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", "Source Han Sans SC", "PingFang SC",
 				"Droid Sans Fallback", "sans-serif", "Arial"
 			}, 15);
+			fonts[(int)ReSekaiFont.Display] = LoadFont("resekai/SpaceGrotesk-Bold");
+			fonts[(int)ReSekaiFont.Mono] = LoadFont("resekai/JetBrainsMono-Medium");
+			skin.font = fonts[0];
 
-			Texture2D panel = Solid(new Color(0.07f, 0.08f, 0.11f, 0.92f));
-			Texture2D normal = Solid(new Color(0.20f, 0.23f, 0.29f, 1f));
-			Texture2D hover = Solid(new Color(0.27f, 0.31f, 0.39f, 1f));
-			Texture2D active = Solid(new Color(0.15f, 0.17f, 0.22f, 1f));
-			Texture2D accent = Solid(new Color(0.13f, 0.55f, 0.55f, 1f));
-			Texture2D accentHover = Solid(new Color(0.17f, 0.65f, 0.65f, 1f));
-			Texture2D field = Solid(new Color(0.12f, 0.13f, 0.17f, 1f));
-			Texture2D clear = Solid(new Color(0f, 0f, 0f, 0f));
+			AccentColor = ReSekaiApp.Current.Accent;
+			AccentHover = Color.Lerp(AccentColor, Color.white, 0.18f);
+			AccentPressed = Color.Lerp(AccentColor, Color.black, 0.16f);
+			OutlineText = Color.Lerp(AccentColor, Color.white, 0.76f);
 
-			Label = new GUIStyle(skin.label) { fontSize = 15, wordWrap = true, richText = false, alignment = TextAnchor.MiddleLeft };
-			// Android lays rows out by the Latin font's height and cuts off the taller CJK glyphs of the fallback font.
-			Label.padding = new RectOffset(2, 2, 3, 5);
-			Label.clipping = TextClipping.Overflow;
-			Label.normal.textColor = new Color(0.92f, 0.94f, 0.97f);
-			Line = new GUIStyle(Label) { wordWrap = false, clipping = TextClipping.Clip };
-			Block = new GUIStyle(Label) { clipping = TextClipping.Clip };
-			Small = new GUIStyle(Label) { fontSize = 13 };
-			Small.normal.textColor = new Color(0.68f, 0.72f, 0.79f);
-			SmallLine = new GUIStyle(Small) { wordWrap = false, clipping = TextClipping.Clip };
-			Title = new GUIStyle(Label) { fontSize = 17, fontStyle = FontStyle.Bold };
-			Center = new GUIStyle(Label) { alignment = TextAnchor.MiddleCenter };
-
-			ButtonStyle = MakeButton(normal, hover, active);
-			ButtonOn = MakeButton(accent, accentHover, accent);
-			Primary = MakeButton(accent, accentHover, accent);
-			Primary.fontStyle = FontStyle.Bold;
-			ListItem = MakeButton(clear, hover, active);
-			ListItem.alignment = TextAnchor.MiddleLeft;
-			ListItem.padding = new RectOffset(10, 10, 4, 4);
-			ListItemOn = new GUIStyle(ListItem);
-			ListItemOn.normal.background = accent;
-			ListItemOn.hover.background = accentHover;
-
-			Panel = new GUIStyle { padding = new RectOffset(10, 10, 10, 10) };
-			Panel.normal.background = panel;
-
-			skin.label = Label;
-			skin.button = ButtonStyle;
-			skin.textField.fontSize = 15;
-			skin.textField.padding = new RectOffset(8, 8, 7, 7);
-			skin.textField.normal.background = skin.textField.hover.background = skin.textField.focused.background = field;
-			skin.textField.normal.textColor = skin.textField.focused.textColor = skin.textField.hover.textColor = Color.white;
-			skin.toggle.fontSize = 15;
-			skin.toggle.alignment = TextAnchor.MiddleLeft;
-			skin.horizontalSlider.fixedHeight = 20f;
-			skin.horizontalSliderThumb.fixedWidth = 18f;
-			skin.horizontalSliderThumb.fixedHeight = 20f;
-			skin.verticalScrollbar.fixedWidth = 14f;
+			var label = new GUIStyle(skin.label) { fontSize = 14, wordWrap = false, richText = false, alignment = TextAnchor.MiddleLeft };
+			label.normal.textColor = TextColor;
+			skin.label = label;
 			EnsureKit();
 		}
 
-		private static GUIStyle MakeButton(Texture2D normal, Texture2D hover, Texture2D active)
+		private static Font LoadFont(string resource)
 		{
-			var style = new GUIStyle(skin.button)
-			{
-				fontSize = 15,
-				alignment = TextAnchor.MiddleCenter,
-				border = new RectOffset(0, 0, 0, 0),
-				margin = new RectOffset(3, 3, 3, 3),
-				padding = new RectOffset(8, 8, 4, 4),
-				wordWrap = false,
-				clipping = TextClipping.Clip
-			};
-			style.normal.background = normal;
-			style.hover.background = hover;
-			style.active.background = active;
-			style.focused.background = normal;
-			style.normal.textColor = style.hover.textColor = style.active.textColor = style.focused.textColor = new Color(0.95f, 0.96f, 0.98f);
-			return style;
-		}
-
-		public static bool Toggle(string text, bool on, float width = 0f, float height = 36f)
-		{
-			return width > 0f
-				? GUILayout.Button(text, on ? ButtonOn : ButtonStyle, GUILayout.Width(width), GUILayout.Height(height))
-				: GUILayout.Button(text, on ? ButtonOn : ButtonStyle, GUILayout.Height(height));
-		}
-
-		public static bool Btn(string text, float width = 0f, float height = 36f)
-		{
-			return Toggle(text, false, width, height);
-		}
-
-		/// <summary>A checkbox that is large enough for a finger; the whole row reacts.</summary>
-		public static bool Check(string text, bool on)
-		{
-			return Check(GUILayoutUtility.GetRect(10f, 36f, GUILayout.ExpandWidth(true)), text, on);
-		}
-
-		public static bool Check(Rect rect, string text, bool on)
-		{
-			if (GUI.Button(rect, GUIContent.none, ListItem)) on = !on;
-			Rect box = new Rect(rect.x + 4f, rect.center.y - 10f, 20f, 20f);
-			float alpha = GUI.enabled ? 1f : 0.5f;
-			Fill(box, new Color(0.35f, 0.39f, 0.47f, alpha));
-			Fill(new Rect(box.x + 2f, box.y + 2f, 16f, 16f), on ? new Color(0.17f, 0.70f, 0.70f, alpha) : new Color(0.10f, 0.11f, 0.14f, alpha));
-			GUI.Label(new Rect(rect.x + 32f, rect.y, rect.width - 32f, rect.height), text, Line);
-			return on;
+			Font font = Resources.Load<Font>(resource);
+			if (font != null) return font;
+			Debug.LogWarning("[ReSekaiGui] font missing: " + resource);
+			return fonts[0];
 		}
 
 		/// <summary>Scroll view for touch: dragging anywhere inside scrolls (with inertia), tapping still reaches the buttons.</summary>
@@ -224,6 +177,29 @@ namespace ReSekai
 			}
 			scroll.y = Mathf.Max(0f, scroll.y);
 			return scroll;
+		}
+
+		/// <summary>
+		/// A vertical scroll area drawn by rectangles: returns the width left for the content (a thin bar takes 12 units
+		/// when the content is taller than the view). Coordinates inside start at 0, 0. Close with <see cref="EndScroll"/>.
+		/// Not nested, and <paramref name="view"/> is in screen GUI units (not inside a group).
+		/// </summary>
+		public static float BeginScroll(int id, Rect view, ref Vector2 scroll, float contentHeight)
+		{
+			bool bar = contentHeight > view.height + 0.5f;
+			float width = view.width - (bar ? 12f : 0f);
+			scroll = DragScroll(id, view, scroll);
+			scroll.y = Mathf.Clamp(scroll.y, 0f, Mathf.Max(0f, contentHeight - view.height));
+			scroll = GUI.BeginScrollView(view, scroll, new Rect(0f, 0f, width, contentHeight), false, false, GUIStyle.none, ThinScrollbar);
+			scrollDepth++;
+			scrollVisible = new Rect(scroll.x, scroll.y, view.width, view.height);
+			return width;
+		}
+
+		public static void EndScroll()
+		{
+			scrollDepth--;
+			GUI.EndScrollView();
 		}
 	}
 }

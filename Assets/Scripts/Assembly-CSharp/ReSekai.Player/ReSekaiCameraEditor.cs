@@ -5,15 +5,16 @@ using System.Linq;
 using UnityEngine;
 using CamKey = ReSekai.ReSekaiReplayTimeline.CameraKeyframe;
 using KeyEase = ReSekai.ReSekaiReplayTimeline.KeyEase;
+using G = global::ReSekai.ReSekaiGui;
 using Look = global::ReSekai.ReSekaiGui.Look;
 using Sekai;
 
 namespace ReSekai
 {
 	/// <summary>
-	/// Camera editing mode of the HUD: a floating panel with a toolbar, the selected keyframe's settings, a zoomable
-	/// keyframe timeline with shots and chapters, and the whole show below it. Undo / redo, copy / paste of a camera
-	/// pose, and named schemes.
+	/// Camera editing mode of the HUD: a panel at the bottom with a toolbar, the selected keyframe's settings, the whole
+	/// show, and a zoomable keyframe timeline with shots and chapters. Undo / redo, copy / paste of a camera pose, and
+	/// named schemes.
 	/// </summary>
 	public partial class ReSekaiPlayerHud
 	{
@@ -36,11 +37,6 @@ namespace ReSekai
 		private static readonly ReSekaiIcon[] HistoryIcons = { ReSekaiIcon.Undo, ReSekaiIcon.Redo, ReSekaiIcon.Trash };
 		private static readonly double[] RulerSteps = { 100, 200, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000, 120000, 300000, 600000 };
 
-		private static readonly Color SmoothColor = new Color32(0x39, 0xC5, 0xBB, 0xFF);
-		private static readonly Color LinearColor = new Color32(0x8C, 0x9E, 0xFF, 0xFF);
-		private static readonly Color EaseColor = new Color32(0xF5, 0xA3, 0x4B, 0xFF);
-		private static readonly Color HoldInk = new Color32(0x8A, 0x93, 0xA2, 0xFF);
-
 		private bool editMode;
 		private CamKey selectedKey;
 		private CamKey copiedPose;
@@ -52,6 +48,7 @@ namespace ReSekai
 		private bool offPathShown;
 		private string schemeNameInput;
 		private List<string> schemeCache;
+		private string[] chapterTags;
 
 		private bool IsScrubbing => scrubbing || timelineDrag == TimelineDrag.Scrub;
 
@@ -79,26 +76,8 @@ namespace ReSekai
 			return i >= 0 && i < EaseLabels.Length ? EaseLabels[i] : "线性";
 		}
 
-		/// <summary>Text colour for an interpolation name: a lighter shade of its line on the timeline.</summary>
-		private static Color EaseInk(KeyEase ease)
-		{
-			switch (ease)
-			{
-				case KeyEase.Smooth: return new Color32(0x6F, 0xD8, 0xCE, 0xFF);
-				case KeyEase.Ease: return new Color32(0xF7, 0xBD, 0x7C, 0xFF);
-				case KeyEase.Cut: return ReSekaiGui.DangerText;
-				default: return new Color32(0xAE, 0xBB, 0xFF, 0xFF);
-			}
-		}
-
-		/// <summary>Shorter on low screens (phones in landscape), so some stage stays visible.</summary>
-		private static float EditPanelHeight(Rect area) => area.height < 560f ? 222f : 254f;
-
-		private static Rect EditPanelRect(Rect area)
-		{
-			float h = EditPanelHeight(area);
-			return new Rect(area.x + 12f, area.yMax - 12f - h, area.width - 24f, h);
-		}
+		/// <summary>Text colour for an interpolation name: only a cut stands out.</summary>
+		private static Color EaseInk(KeyEase ease) => ease == KeyEase.Cut ? G.DangerText : G.TextDim;
 
 		private long FrameOf(long ms) => (long)Math.Round((ms - player.Clock.StartMs) / ReSekaiReplayTimeline.FrameMs);
 
@@ -309,22 +288,30 @@ namespace ReSekai
 
 		// ------------------------------------------------------------------ panel
 
+		/// <summary>Shorter on low screens (phones in landscape), so some stage stays visible.</summary>
+		private static float EditPanelHeight(Rect area) => area.height < 560f ? 220f : 294f;
+
+		private static Rect EditPanelRect(Rect area, Rect stage)
+		{
+			float h = EditPanelHeight(area);
+			return new Rect(stage.x, area.yMax - Margin - h, stage.width, h);
+		}
+
 		private void DrawCameraEditor(Rect panel)
 		{
 			Claim(panel);
-			ReSekaiGui.Round(panel, 14f, ReSekaiGui.PanelFill);
+			G.Round(panel, 20f, G.PanelFill);
+			G.RoundOutline(panel, 20f, 1f, G.Hairline);
 			if (Event.current.type == EventType.Layout) offPathShown = player.IsCameraOffPath;
 			if (selectedKey != null && !Timeline.Keyframes.Contains(selectedKey)) selectedKey = null;
 
-			bool compact = panel.height < 240f;
-			float pad = compact ? 8f : 10f, rowH = compact ? 32f : 34f, gap = compact ? 6f : 8f;
-			Rect inner = new Rect(panel.x + 14f, panel.y + pad, panel.width - 28f, panel.height - 2f * pad);
-			DrawEditTools(new Rect(inner.x, inner.y, inner.width, rowH), panel.width);
-			DrawKeyInspector(new Rect(inner.x, inner.y + rowH + gap, inner.width, rowH), panel.width);
-			float timelineTop = inner.y + 2f * rowH + gap + 10f;
-			const float overviewH = 30f;
-			DrawTimeline(new Rect(inner.x, timelineTop, inner.width, inner.yMax - overviewH - 8f - timelineTop));
-			DrawOverview(new Rect(inner.x, inner.yMax - overviewH, inner.width, overviewH));
+			bool compact = panel.height < 260f;
+			float gap = compact ? 6f : 10f;
+			var col = new G.Column(panel.x + 18f, panel.y + (compact ? 8f : 14f), panel.width - 36f);
+			DrawEditTools(col.Take(compact ? 36f : 44f, gap), panel.width);
+			DrawKeyInspector(col.Take(compact ? 40f : 52f, gap), panel.width);
+			DrawOverview(col.Take(compact ? 12f : 14f, gap));
+			DrawTimeline(new Rect(col.X, col.Y, col.W, panel.yMax - (compact ? 10f : 16f) - col.Y));
 		}
 
 		private void DrawEditTools(Rect line, float panelWidth)
@@ -332,123 +319,110 @@ namespace ReSekai
 			ReSekaiClock clock = player.Clock;
 			ReSekaiReplayTimeline tl = Timeline;
 			bool narrow = panelWidth < 1000f, tiny = panelWidth < 800f;
-			float h = line.height;
-			var row = new ReSekaiGui.Row(line.x, line.xMax, line.y, h, 4f);
+			float h = line.height, bh = h - 4f;
+			var row = new G.Row(line.x, line.xMax, line.y, h, 6f);
 			bool paused = clock.IsPaused;
 			string playText = tiny ? null : paused ? "播放" : "暂停";
-			float playW = tiny ? h + 8f : ReSekaiGui.ButtonWidth("暂停", ReSekaiIcon.Play, 13, h);
-			if (ReSekaiGui.Button(row.Left(playW), playText, paused ? ReSekaiIcon.Play : ReSekaiIcon.Pause, Look.Accent, tip: "播放 / 暂停（空格）")) player.TogglePause();
-			if (ReSekaiGui.Button(row.Left(h), null, ReSekaiIcon.StepBack, Look.Panel, tip: "上一帧（←）")) player.StepFrame(-1);
-			if (ReSekaiGui.Button(row.Left(h), null, ReSekaiIcon.StepForward, Look.Panel, tip: "下一帧（→）")) player.StepFrame(1);
+			float playW = tiny ? h + 10f : G.ButtonWidth("播放", ReSekaiIcon.Play, 14, h, null, ReSekaiIcon.None, null, true, 16f);
+			if (G.Button(row.Left(playW), playText, paused ? ReSekaiIcon.Play : ReSekaiIcon.Pause, Look.Accent, tip: "播放 / 暂停（空格）", fontSize: 14, radius: h / 2f)) player.TogglePause();
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.StepBack, Look.Panel, tip: "上一帧（←）")) player.StepFrame(-1);
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.StepForward, Look.Panel, tip: "下一帧（→）")) player.StepFrame(1);
 			row.Separator();
-			if (ReSekaiGui.Button(row.Left(h), null, ReSekaiIcon.KeyPrev, Look.Panel, tip: "上一个关键帧（[）")) JumpKeyframe(-1);
-			if (ReSekaiGui.Button(row.Left(h), null, ReSekaiIcon.KeyNext, Look.Panel, tip: "下一个关键帧（]）")) JumpKeyframe(1);
-			string keyHint = tiny ? null : "K";
-			if (ReSekaiGui.Button(row.Left(ReSekaiGui.ButtonWidth("关键帧", ReSekaiIcon.KeyAdd, 13, h, null, ReSekaiIcon.None, keyHint)), "关键帧", ReSekaiIcon.KeyAdd, Look.Outline,
-				tip: "在当前时间记录机位（K）", fontSize: 13, hint: keyHint))
-			{
-				CaptureAndSelect();
-			}
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.KeyPrev, Look.Panel, tip: "上一个关键帧（[）")) JumpKeyframe(-1);
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.KeyNext, Look.Panel, tip: "下一个关键帧（]）")) JumpKeyframe(1);
+			string keyText = tiny ? null : narrow ? "关键帧" : "记录关键帧";
+			string keyCap = tiny ? null : "K";
+			if (KeyButton(row.Left(KeyButtonWidth(keyText, keyCap, true), bh), keyText, keyCap, true, "在当前时间记录机位（K）")) CaptureAndSelect();
 			row.Separator();
 			bool enabled = GUI.enabled;
 			GUI.enabled = enabled && tl.CanUndo;
-			if (ToolButton(ref row, "撤销", ReSekaiIcon.Undo, narrow, "撤销（Ctrl+Z）")) UndoEdit();
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.Undo, Look.Ghost, tip: "撤销（Ctrl+Z）")) UndoEdit();
 			GUI.enabled = enabled && tl.CanRedo;
-			if (ToolButton(ref row, "重做", ReSekaiIcon.Redo, narrow, "重做（Ctrl+Y）")) RedoEdit();
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.Redo, Look.Ghost, tip: "重做（Ctrl+Y）")) RedoEdit();
 			GUI.enabled = enabled;
-			if (ToolButton(ref row, "复制", ReSekaiIcon.Copy, narrow, "复制机位（Ctrl+C）")) CopyPose();
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.Copy, Look.Ghost, tip: "复制机位（Ctrl+C）")) CopyPose();
 			GUI.enabled = enabled && copiedPose != null;
-			if (ToolButton(ref row, "粘贴", ReSekaiIcon.Paste, narrow, "把复制的机位记到当前时间（Ctrl+V）")) PastePose();
+			if (G.Button(row.Left(bh, bh), null, ReSekaiIcon.Paste, Look.Ghost, tip: "把复制的机位记到当前时间（Ctrl+V）")) PastePose();
 			GUI.enabled = enabled;
 
-			double pivot = IsScrubbing ? scrubTargetMs : clock.CurrentTimeMs;
-			int zoom = ReSekaiGui.Segmented(row.FromRight(ReSekaiGui.SegmentedWidth(ZoomLabels)), ZoomLabels, -1, 13, -1, ZoomTips);
-			if (zoom == 0) ZoomView(1.6, pivot);
-			else if (zoom == 1) ZoomView(1.0 / 1.6, pivot);
-			else if (zoom == 2) FitChapter();
-			row.SeparatorFromRight();
 			string pathText = tiny ? "路径" : "镜头路径";
-			if (ReSekaiGui.SwitchButton(row.FromRight(ReSekaiGui.SwitchButtonWidth(pathText, 13)), pathText, tl.PathPlaybackEnabled, Look.Ghost, 13, "按关键帧自动运镜"))
+			if (G.SwitchButton(row.FromRight(G.SwitchButtonWidth(pathText, 13), bh), pathText, tl.PathPlaybackEnabled, Look.Ghost, 13, "按关键帧自动运镜"))
 			{
 				tl.PathPlaybackEnabled = !tl.PathPlaybackEnabled;
 			}
+			double pivot = IsScrubbing ? scrubTargetMs : clock.CurrentTimeMs;
+			int zoom = G.Segmented(row.FromRight(G.SegmentedWidth(ZoomLabels), bh + 2f), ZoomLabels, -1, 13, -1, ZoomTips, true);
+			if (zoom == 0) ZoomView(1.6, pivot);
+			else if (zoom == 1) ZoomView(1.0 / 1.6, pivot);
+			else if (zoom == 2) FitChapter();
 		}
 
-		private static bool ToolButton(ref ReSekaiGui.Row row, string text, ReSekaiIcon icon, bool iconOnly, string tip)
-		{
-			string shown = iconOnly ? null : text;
-			return ReSekaiGui.Button(row.Left(ReSekaiGui.ButtonWidth(shown, icon, 13, row.H)), shown, icon, Look.Panel, false, tip, fontSize: 13);
-		}
-
+		/// <summary>The selected keyframe on a card: where it is, how the camera gets to it, replace, delete.</summary>
 		private void DrawKeyInspector(Rect line, float panelWidth)
 		{
 			ReSekaiReplayTimeline tl = Timeline;
 			bool narrow = panelWidth < 1000f, tiny = panelWidth < 800f;
-			var row = new ReSekaiGui.Row(line.x, line.xMax, line.y, line.height, 6f);
+			float bh = line.height >= 50f ? 40f : 32f;
+			G.Round(line, 14f, G.Raised);
+			var row = new G.Row(line.x + 14f, line.xMax - (line.height - bh) / 2f, line.y, line.height, 8f);
 			if (offPathShown)
 			{
 				string warn = narrow ? "按 K 记录机位" : "机位已改动 · 按 K 记录";
-				Rect chip = row.FromRight(ReSekaiGui.Measure(warn, 13) + 36f, 28f);
-				ReSekaiGui.Round(chip, 9f, new Color(ReSekaiGui.WarnColor.r, ReSekaiGui.WarnColor.g, ReSekaiGui.WarnColor.b, 0.14f));
-				ReSekaiGui.Round(new Rect(chip.x + 12f, chip.center.y - 3.5f, 7f, 7f), 3.5f, ReSekaiGui.WarnColor);
-				ReSekaiGui.Text(new Rect(chip.x + 25f, chip.y, chip.width - 27f, chip.height), warn, 13, ReSekaiGui.WarnColor);
+				Rect chip = row.FromRight(G.Measure(warn, 13) + 36f, 28f);
+				G.Round(chip, 9f, G.Alpha(G.WarnColor, 0.14f));
+				G.Dot(chip.x + 15.5f, chip.center.y, 3.5f, G.WarnColor);
+				G.Text(new Rect(chip.x + 25f, chip.y, chip.width - 27f, chip.height), warn, 13, G.WarnColor);
 			}
 			if (selectedKey == null)
 			{
 				string hint = tl.Keyframes.Count == 0
-					? "暂停后摆好机位，按 K 或「关键帧」记录第一个镜头"
+					? "暂停后摆好机位，按 K 或「记录关键帧」记下第一个镜头"
 					: "点时间轴上的菱形选中关键帧，拖动改时间；滚轮缩放，右键拖动平移";
-				ReSekaiGui.Text(new Rect(row.X + 2f, row.Y, Mathf.Max(0f, row.Free), row.H), hint, 13, ReSekaiGui.TextDim, false, TextAnchor.MiddleLeft, true);
+				G.Line(new Rect(row.X, row.Y, Mathf.Max(0f, row.Free), row.H), hint, 13, G.TextDim);
 				return;
 			}
 
 			int index = tl.Keyframes.IndexOf(selectedKey);
-			string number = $"#{index + 1}";
+			Rect mark = row.Left(14f);
+			ReSekaiIcons.Draw(mark, ReSekaiIcon.Diamond, G.AccentColor, 18f);
+			ReSekaiIcons.Draw(mark, ReSekaiIcon.Diamond, Color.white, 11f);
+			string number = tiny && offPathShown ? $"#{index + 1}" : $"关键帧 #{index + 1}";
+			G.Text(row.Left(G.Measure(number, 14, true) + 2f), number, 14, G.TextColor, true);
 			string time = ReSekaiClock.FormatTimeMs(selectedKey.timeMs - player.Clock.StartMs);
-			string frame = tiny ? null : $"第 {FrameOf(selectedKey.timeMs)} 帧";
-			float nW = ReSekaiGui.Measure(number, 14, true), tW = ReSekaiGui.Measure(time, 14), fW = frame != null ? ReSekaiGui.Measure(frame, 12) : 0f;
-			Rect chipRect = row.Left(12f + 10f + 8f + nW + 8f + tW + (frame != null ? 8f + fW : 0f) + 12f);
-			ReSekaiGui.Round(chipRect, 9f, new Color(1f, 1f, 1f, 0.06f));
-			float x = chipRect.x + 12f;
-			ReSekaiIcons.Draw(new Rect(x, chipRect.y, 10f, chipRect.height), ReSekaiIcon.Diamond, Color.white, 11f);
-			x += 18f;
-			ReSekaiGui.Text(new Rect(x, chipRect.y, nW + 2f, chipRect.height), number, 14, ReSekaiGui.TextColor, true);
-			x += nW + 8f;
-			ReSekaiGui.Text(new Rect(x, chipRect.y, tW + 2f, chipRect.height), time, 14, ReSekaiGui.TextColor);
-			x += tW + 8f;
-			if (frame != null) ReSekaiGui.Text(new Rect(x, chipRect.y, fW + 2f, chipRect.height), frame, 12, ReSekaiGui.TextDim);
-
-			if (ReSekaiGui.Button(row.Left(ReSekaiGui.ButtonWidth("提前", ReSekaiIcon.None, 13, row.H)), "提前", ReSekaiIcon.None, Look.Panel, tip: "提前一帧")) NudgeKey(-1);
-			if (ReSekaiGui.Button(row.Left(ReSekaiGui.ButtonWidth("延后", ReSekaiIcon.None, 13, row.H)), "延后", ReSekaiIcon.None, Look.Panel, tip: "延后一帧")) NudgeKey(1);
-			if (!narrow)
+			G.Text(row.Left(G.Measure(time, 14, false, ReSekaiFont.Mono) + 2f), time, 14, G.TextColor, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
+			if (!tiny)
 			{
-				row.Space(4f);
-				ReSekaiGui.Text(row.Left(ReSekaiGui.Measure("进入方式", 12) + 2f), "进入方式", 12, ReSekaiGui.TextDim);
+				string frame = $"第 {FrameOf(selectedKey.timeMs)} 帧";
+				G.Text(row.Left(G.Measure(frame, 12) + 2f), frame, 12, G.TextDim);
 			}
-			int ease = ReSekaiGui.Segmented(row.Left(ReSekaiGui.SegmentedWidth(EaseLabels)), EaseLabels, (int)selectedKey.ease, 13, (int)KeyEase.Cut, EaseTips);
-			if (ease >= 0) SetKeyEase((KeyEase)ease);
+			if (G.Button(row.Left(G.ButtonWidth("提前", ReSekaiIcon.None, 13, bh), bh), "提前", ReSekaiIcon.None, Look.Panel, tip: "提前一帧")) NudgeKey(-1);
+			if (G.Button(row.Left(G.ButtonWidth("延后", ReSekaiIcon.None, 13, bh), bh), "延后", ReSekaiIcon.None, Look.Panel, tip: "延后一帧")) NudgeKey(1);
+
+			string delete = tiny ? null : "删除";
+			if (G.Button(row.FromRight(G.ButtonWidth(delete, ReSekaiIcon.Trash, 13, bh), bh), delete, ReSekaiIcon.Trash, Look.Danger, tip: "删除关键帧（Delete）"))
+			{
+				DeleteSelectedKey();
+				return;
+			}
 			string overwrite = narrow ? "覆盖" : "用当前机位覆盖";
-			if (ReSekaiGui.Button(row.Left(ReSekaiGui.ButtonWidth(overwrite, ReSekaiIcon.Camera, 13, row.H)), overwrite, ReSekaiIcon.Camera, Look.Panel, tip: "用现在的机位替换这个关键帧"))
+			if (G.Button(row.FromRight(G.ButtonWidth(overwrite, ReSekaiIcon.Camera, 13, bh), bh), overwrite, ReSekaiIcon.Camera, Look.Panel, tip: "用现在的机位替换这个关键帧"))
 			{
 				OverwriteKey();
 			}
-			string delete = tiny ? null : "删除";
-			if (ReSekaiGui.Button(row.Left(ReSekaiGui.ButtonWidth(delete, ReSekaiIcon.Trash, 13, row.H)), delete, ReSekaiIcon.Trash, Look.Danger, tip: "删除关键帧（Delete）")) DeleteSelectedKey();
+			int ease = G.Segmented(row.FromRight(G.SegmentedWidth(EaseLabels), bh), EaseLabels, (int)selectedKey.ease, 13, (int)KeyEase.Cut, EaseTips, true);
+			if (ease >= 0) SetKeyEase((KeyEase)ease);
+			if (!narrow) G.Text(row.FromRight(G.Measure("进入方式", 12) + 2f), "进入方式", 12, G.TextDim);
 		}
 
-		/// <summary>The whole show under the timeline, with the time at its right end.</summary>
+		/// <summary>The whole show over the timeline, with the time at its right end.</summary>
 		private void DrawOverview(Rect line)
 		{
 			ReSekaiClock clock = player.Clock;
 			long shown = (IsScrubbing ? scrubTargetMs : clock.CurrentTimeMs) - clock.StartMs;
-			string now = ReSekaiClock.FormatTimeMs(shown);
-			string total = " / " + ReSekaiClock.FormatClock(clock.EndMs - clock.StartMs);
-			float nowW = ReSekaiGui.Measure(now, 14), totalW = ReSekaiGui.Measure(total, 14);
-			float timeW = nowW + totalW + 4f;
-			DrawScrubber(new Rect(line.x + 2f, line.y + 4f, line.width - timeW - 18f, line.height - 8f), true);
-			float tx = line.xMax - timeW;
-			ReSekaiGui.Text(new Rect(tx, line.y, nowW + 2f, line.height), now, 14, ReSekaiGui.TextColor);
-			ReSekaiGui.Text(new Rect(tx + nowW, line.y, totalW + 2f, line.height), total, 14, new Color32(0x8B, 0x94, 0xA3, 0xFF));
+			string time = ReSekaiClock.FormatTimeMs(shown) + " / " + ReSekaiClock.FormatClock(clock.EndMs - clock.StartMs);
+			float timeW = G.Measure(time, 12, false, ReSekaiFont.Mono) + 4f;
+			DrawScrubber(new Rect(line.x, line.y, line.width - timeW - 12f, line.height), true);
+			G.Text(new Rect(line.xMax - timeW, line.y - 4f, timeW, line.height + 8f), time, 12, G.TextDim, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
 		}
 
 		// ------------------------------------------------------------------ timeline
@@ -460,9 +434,12 @@ namespace ReSekai
 			if (e.type == EventType.Repaint) FollowPlayhead();
 			ClampView();
 
-			Rect ruler = new Rect(r.x, r.y, r.width, 18f);
-			Rect chapters = new Rect(r.x, ruler.yMax + 2f, r.width, 16f);
-			Rect track = new Rect(r.x, chapters.yMax + 4f, r.width, Mathf.Max(24f, r.yMax - chapters.yMax - 4f));
+			bool small = r.height < 110f;
+			Rect ruler = new Rect(r.x, r.y, r.width, small ? 18f : 22f);
+			Rect chapters = new Rect(r.x, ruler.yMax + (small ? 2f : 6f), r.width, small ? 16f : 22f);
+			float trackTop = chapters.yMax + (small ? 4f : 8f);
+			// Under the track: how the camera gets to each keyframe.
+			Rect track = new Rect(r.x, trackTop, r.width, Mathf.Max(24f, r.yMax - 16f - trackTop));
 			double start = viewStartMs, span = viewSpanMs, end = start + span;
 			float X(double ms) => r.x + (float)((ms - start) / span * r.width);
 			double Ms(float x) => start + (x - r.x) / r.width * span;
@@ -470,37 +447,40 @@ namespace ReSekai
 
 			if (e.type == EventType.Repaint)
 			{
-				DrawRuler(ruler, X);
+				long head = IsScrubbing ? scrubTargetMs : clock.CurrentTimeMs;
+				bool headShown = Visible(head, head);
+				float hx = X(head);
+				string tag = headShown ? ReSekaiClock.FormatTimeMs(head - clock.StartMs) : null;
+				float tw = headShown ? G.Measure(tag, 11, false, ReSekaiFont.Mono) + 14f : 0f;
+				Rect tagRect = new Rect(Mathf.Clamp(hx - tw / 2f, r.x, r.xMax - tw), ruler.y - 3f, tw, 18f);
+				DrawRuler(ruler, X, tagRect);
 				DrawChapterStrip(chapters, X, Visible);
 				DrawShots(track, X, Visible);
-				long head = IsScrubbing ? scrubTargetMs : clock.CurrentTimeMs;
-				if (Visible(head, head))
+				if (headShown)
 				{
-					float hx = X(head);
-					ReSekaiGui.Fill(new Rect(hx - 1f, ruler.y + 8f, 2f, track.yMax - ruler.y - 8f), Color.white);
-					string tag = ReSekaiClock.FormatTimeMs(head - clock.StartMs);
-					float tw = ReSekaiGui.Measure(tag, 11, true) + 12f;
-					Rect tagRect = new Rect(Mathf.Clamp(hx - tw / 2f, r.x, r.xMax - tw), ruler.y, tw, 17f);
-					ReSekaiGui.Round(tagRect, 4f, Color.white);
-					ReSekaiGui.Text(tagRect, tag, 11, new Color(0.06f, 0.07f, 0.1f, 1f), true, TextAnchor.MiddleCenter);
+					G.Fill(new Rect(hx - 1f, ruler.y + 8f, 2f, track.yMax - ruler.y - 8f), G.AccentColor);
+					G.Round(tagRect, 6f, G.AccentColor);
+					G.Text(tagRect, tag, 11, G.OnAccent, false, TextAnchor.MiddleCenter, false, ReSekaiFont.Mono);
 				}
 				if (timelineDrag == TimelineDrag.Key && keyMoved && selectedKey != null)
 				{
 					string text = FormatEditTime(selectedKey.timeMs);
-					float w = ReSekaiGui.Measure(text, 13) + 24f;
+					float w = G.Measure(text, 13) + 24f;
 					Rect tip = new Rect(Mathf.Clamp(X(selectedKey.timeMs) - w / 2f, r.x, r.xMax - w), track.y - 34f, w, 28f);
-					ReSekaiGui.Round(tip, 8f, new Color(0.03f, 0.035f, 0.05f, 0.96f));
-					ReSekaiGui.Text(tip, text, 13, ReSekaiGui.TextColor, false, TextAnchor.MiddleCenter);
+					G.Round(tip, 8f, new Color(0.02f, 0.024f, 0.04f, 0.96f));
+					G.RoundOutline(tip, 8f, 1f, G.HairlineStrong);
+					G.Text(tip, text, 13, G.TextColor, false, TextAnchor.MiddleCenter);
 				}
 			}
 			HandleTimelineInput(r, track, X, Ms);
 		}
 
-		private void DrawRuler(Rect ruler, Func<double, float> X)
+		/// <summary>Ticks and times; a time that the playhead's own time would cover is left out.</summary>
+		private void DrawRuler(Rect ruler, Func<double, float> X, Rect covered)
 		{
 			ReSekaiClock clock = player.Clock;
 			double step = RulerSteps[RulerSteps.Length - 1];
-			double wanted = viewSpanMs / Math.Max(1f, ruler.width / 90f);
+			double wanted = viewSpanMs / Math.Max(1f, ruler.width / 96f);
 			for (int i = 0; i < RulerSteps.Length; i++)
 			{
 				if (RulerSteps[i] >= wanted)
@@ -518,14 +498,16 @@ namespace ReSekai
 				long rel = (long)Math.Round(t - clock.StartMs);
 				bool major = Math.Abs(rel / step - Math.Round(rel / step)) < 1e-6;
 				float x = X(t);
-				ReSekaiGui.Fill(new Rect(x, ruler.yMax - (major ? 8f : 4f), 1f, major ? 8f : 4f), new Color(1f, 1f, 1f, major ? 0.5f : 0.22f));
+				G.Fill(new Rect(x, major ? ruler.y + 2f : ruler.yMax - 4f, 1f, major ? ruler.height - 2f : 4f), new Color(1f, 1f, 1f, major ? 0.17f : 0.12f));
 				if (major)
 				{
 					long totalCs = rel / 10L;
 					string text = step < 1000.0
-						? $"{totalCs / 6000L}:{totalCs / 100L % 60L:00}.{totalCs / 10L % 10L}"
-						: $"{rel / 60000L}:{rel / 1000L % 60L:00}";
-					ReSekaiGui.Text(new Rect(x + 4f, ruler.y - 1f, 70f, 14f), text, 11, ReSekaiGui.TextDim);
+						? $"{totalCs / 6000L:00}:{totalCs / 100L % 60L:00}.{totalCs / 10L % 10L}"
+						: $"{rel / 60000L:00}:{rel / 1000L % 60L:00}";
+					float textWidth = step < 1000.0 ? 50f : 36f;
+					if (covered.width > 0f && x + 5f < covered.xMax + 3f && x + 5f + textWidth > covered.x - 3f) continue;
+					G.Text(new Rect(x + 5f, ruler.y, 70f, ruler.height - 4f), text, 11, G.TextDim, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
 				}
 			}
 			// Frame ticks once a frame is wide enough to aim at.
@@ -535,103 +517,132 @@ namespace ReSekai
 				double f0 = Math.Ceiling((viewStartMs - clock.StartMs) / ReSekaiReplayTimeline.FrameMs);
 				for (double f = f0; clock.StartMs + f * ReSekaiReplayTimeline.FrameMs <= end; f++)
 				{
-					ReSekaiGui.Fill(new Rect(X(clock.StartMs + f * ReSekaiReplayTimeline.FrameMs), ruler.yMax - 2f, 1f, 2f), new Color(1f, 1f, 1f, 0.35f));
+					G.Fill(new Rect(X(clock.StartMs + f * ReSekaiReplayTimeline.FrameMs), ruler.yMax - 2f, 1f, 2f), new Color(1f, 1f, 1f, 0.3f));
 				}
 			}
+		}
+
+		/// <summary>"02 · name" for every chapter that plays; the waits in between keep their bare name.</summary>
+		private string ChapterTag(int index)
+		{
+			var chapters = Timeline.Chapters;
+			if (chapterTags == null || chapterTags.Length != chapters.Count)
+			{
+				chapterTags = new string[chapters.Count];
+				int number = 0;
+				for (int i = 0; i < chapters.Count; i++)
+				{
+					chapterTags[i] = chapters[i].isWaitOrFinal ? chapters[i].label : $"{++number:00} · {chapters[i].label}";
+				}
+			}
+			return chapterTags[index];
 		}
 
 		private void DrawChapterStrip(Rect strip, Func<double, float> X, Func<double, double, bool> visible)
 		{
 			var chapters = Timeline.Chapters;
+			long now = IsScrubbing ? scrubTargetMs : player.Clock.CurrentTimeMs;
 			for (int i = 0; i < chapters.Count; i++)
 			{
 				var ch = chapters[i];
 				if (!visible(ch.startMs, ch.endMs)) continue;
 				float x0 = Mathf.Max(strip.x, X(ch.startMs)), x1 = Mathf.Min(strip.xMax, X(ch.endMs));
-				if (x1 - x0 < 1f) continue;
+				if (x1 - x0 < 3f) continue;
 				Rect block = new Rect(x0, strip.y, x1 - x0 - 2f, strip.height);
-				ReSekaiGui.Round(block, 4f, ch.isWaitOrFinal ? new Color(1f, 1f, 1f, 0.05f) : new Color(0.43f, 0.51f, 0.71f, i % 2 == 0 ? 0.28f : 0.38f));
-				if (block.width > 30f) ReSekaiGui.Text(new Rect(block.x + 8f, block.y, block.width - 12f, block.height), ch.label, 11, new Color32(0xC9, 0xD3, 0xEA, 0xFF), false, TextAnchor.MiddleLeft, true);
+				G.Round(block, 6f, ch.isWaitOrFinal ? G.Alpha(G.Raised, 0.55f) : G.Raised);
+				if (block.width < 34f) continue;
+				bool current = now >= ch.startMs && now < ch.endMs;
+				G.Text(new Rect(block.x + 8f, block.y, block.width - 12f, block.height), ChapterTag(i), 11, current ? G.TextColor : G.TextDim, false, TextAnchor.MiddleLeft, true);
 			}
 		}
 
 		/// <summary>
-		/// Shots (split by cuts) alternate in shade and are numbered; between keyframes a line coloured by how the camera
-		/// moves, or dashes where the shot holds still before a cut.
+		/// A shot runs from its first keyframe to the last one before the next cut: a block. From there the camera holds
+		/// still until the cut (or the end of the show): a dashed stretch. Under each keyframe, how the camera gets to it.
 		/// </summary>
 		private void DrawShots(Rect track, Func<double, float> X, Func<double, double, bool> visible)
 		{
 			ReSekaiClock clock = player.Clock;
 			var keys = Timeline.Keyframes;
-			ReSekaiGui.Round(track, 8f, new Color(1f, 1f, 1f, 0.03f));
+			G.Round(track, 10f, G.Ground);
+			G.RoundOutline(track, 10f, 1f, G.Hairline);
 			float midY = track.y + track.height * 0.62f;
+			Rect lane = new Rect(track.x + 3f, track.y + 4f, track.width - 6f, track.height - 8f);
 
-			if (keys.Count > 0)
+			int shot = 0;
+			for (int first = 0; first < keys.Count; shot++)
 			{
-				int shot = 0;
-				double shotStart = clock.StartMs;
-				for (int i = 1; i <= keys.Count; i++)
-				{
-					bool boundary = i == keys.Count || keys[i].ease == KeyEase.Cut;
-					if (!boundary) continue;
-					double shotEnd = i == keys.Count ? clock.EndMs : keys[i].timeMs;
-					if (visible(shotStart, shotEnd))
-					{
-						float x0 = Mathf.Max(track.x, X(shotStart)), x1 = Mathf.Min(track.xMax, X(shotEnd));
-						if (x1 - x0 > 1f)
-						{
-							if (shot % 2 == 1) ReSekaiGui.Round(new Rect(x0, track.y, x1 - x0, track.height), 6f, new Color(1f, 1f, 1f, 0.05f));
-							if (x1 - x0 > 54f) ReSekaiGui.Text(new Rect(x0 + 6f, track.y + 2f, x1 - x0 - 10f, 15f), $"镜头 {shot + 1}", 11, ReSekaiGui.TextFaint, false, TextAnchor.MiddleLeft, true);
-						}
-					}
-					shot++;
-					shotStart = shotEnd;
-				}
+				int last = first;
+				while (last + 1 < keys.Count && keys[last + 1].ease != KeyEase.Cut) last++;
+				double a = keys[first].timeMs, b = keys[last].timeMs;
+				double holdEnd = last + 1 < keys.Count ? keys[last + 1].timeMs : clock.EndMs;
+				if (b > a && visible(a, b)) ShotBlock(lane, X(a), X(b), shot + 1, false, false);
+				if (holdEnd > b && visible(b, holdEnd)) ShotBlock(lane, X(b), X(holdEnd), shot + 1, true, b > a);
+				first = last + 1;
 			}
 
-			for (int i = 0; i + 1 < keys.Count; i++)
-			{
-				CamKey a = keys[i], b = keys[i + 1];
-				if (!visible(a.timeMs, b.timeMs)) continue;
-				float x0 = Mathf.Max(track.x, X(a.timeMs)), x1 = Mathf.Min(track.xMax, X(b.timeMs));
-				if (x1 <= x0) continue;
-				string label;
-				Color ink;
-				if (b.ease == KeyEase.Cut)
-				{
-					// The previous shot holds still until the cut.
-					ReSekaiGui.Dashed(new Rect(x0, midY - 0.5f, x1 - x0, 1f), new Color(1f, 1f, 1f, 0.45f));
-					label = "停住";
-					ink = HoldInk;
-				}
-				else
-				{
-					Color color = b.ease == KeyEase.Smooth ? SmoothColor : b.ease == KeyEase.Ease ? EaseColor : LinearColor;
-					ReSekaiGui.Round(new Rect(x0, midY - 1.5f, x1 - x0, 3f), 1.5f, color);
-					label = EaseLabel(b.ease);
-					ink = EaseInk(b.ease);
-				}
-				if (x1 - x0 > 64f) ReSekaiGui.Text(new Rect((x0 + x1) / 2f - 40f, midY - 21f, 80f, 15f), label, 11, ink, false, TextAnchor.MiddleCenter);
-			}
-
+			float labelFrom = float.MinValue;
 			for (int i = 0; i < keys.Count; i++)
 			{
 				CamKey k = keys[i];
 				if (!visible(k.timeMs, k.timeMs)) continue;
 				float x = X(k.timeMs);
 				bool cut = i > 0 && k.ease == KeyEase.Cut;
-				if (cut) ReSekaiGui.Fill(new Rect(x - 1f, track.y, 2f, track.height), ReSekaiGui.CutColor);
+				if (cut) G.Fill(new Rect(x - 1f, track.y - 2f, 2f, track.height + 4f), G.CutColor);
 				Rect at = new Rect(x - 10f, midY - 10f, 20f, 20f);
-				if (k == selectedKey) ReSekaiIcons.Draw(at, ReSekaiIcon.Diamond, Color.white, 19f);
-				ReSekaiIcons.Draw(at, ReSekaiIcon.Diamond, cut ? ReSekaiGui.CutColor : ReSekaiGui.KeyColor, 13f);
+				if (k == selectedKey)
+				{
+					ReSekaiIcons.Draw(at, ReSekaiIcon.Diamond, G.AccentColor, 20f);
+					ReSekaiIcons.Draw(at, ReSekaiIcon.Diamond, Color.white, 13f);
+				}
+				else
+				{
+					ReSekaiIcons.Draw(at, ReSekaiIcon.Diamond, G.KeyColor, 13f);
+				}
+				// Names that would run into each other are left out.
+				if (i == 0 || x - 20f < labelFrom) continue;
+				G.Text(new Rect(x - 30f, track.yMax + 1f, 60f, 15f), EaseLabel(k.ease), 11, EaseInk(k.ease), false, TextAnchor.MiddleCenter);
+				labelFrom = x + 20f;
 			}
+		}
+
+		private static readonly string[] shotNames = new string[64];
+
+		private static void ShotBlock(Rect lane, float x0, float x1, int number, bool hold, bool afterShot)
+		{
+			x0 = Mathf.Max(lane.x, x0);
+			x1 = Mathf.Min(lane.xMax, x1);
+			if (x1 - x0 < 3f) return;
+			Rect block = new Rect(x0 + 1f, lane.y, x1 - x0 - 2f, lane.height);
+			if (hold)
+			{
+				Color dash = new Color(1f, 1f, 1f, 0.2f);
+				G.Dashed(new Rect(block.x, block.y, block.width, 1f), dash);
+				G.Dashed(new Rect(block.x, block.yMax - 1f, block.width, 1f), dash);
+			}
+			else
+			{
+				G.Round(block, 7f, G.ButtonColor);
+			}
+			if (block.width < 54f) return;
+			string label;
+			if (hold && afterShot)
+			{
+				label = "停住";
+			}
+			else
+			{
+				int slot = Mathf.Min(number, shotNames.Length - 1);
+				label = shotNames[slot] ?? (shotNames[slot] = $"镜头 {number}");
+			}
+			G.Text(new Rect(block.x + 8f, block.y + 1f, block.width - 12f, 15f), label, 11, hold ? G.TextFaint : G.TextDim, false, TextAnchor.MiddleLeft, true);
 		}
 
 		private CamKey HitKey(Vector2 mouse, Rect track, Func<double, float> X)
 		{
 			if (mouse.y < track.y - 6f || mouse.y > track.yMax + 6f) return null;
 			CamKey best = null;
-			float bestDistance = 9f;
+			float bestDistance = 10f;
 			foreach (CamKey k in Timeline.Keyframes)
 			{
 				float d = Mathf.Abs(X(k.timeMs) - mouse.x);
@@ -761,22 +772,21 @@ namespace ReSekai
 		{
 			ReSekaiReplayTimeline tl = Timeline;
 			var keyframes = tl.Keyframes;
-			ReSekaiGui.LHeading($"关键帧 {keyframes.Count}", "自动保存");
-			if (!editMode) ReSekaiGui.LCaption("顶部「镜头编辑」打开时间轴，可以选中、拖动关键帧，设切镜和插值。");
+			G.LHeading($"关键帧 {keyframes.Count}", "自动保存");
+			if (!editMode && keyframes.Count == 0) G.LCaption("暂停后摆好机位按 K 记录。顶部「镜头编辑」打开时间轴，可以拖动关键帧、设切镜和进入方式。");
 			int remove = -1;
 			for (int i = 0; i < keyframes.Count; i++)
 			{
 				CamKey k = keyframes[i];
-				Rect r = ReSekaiGui.LRect(32f);
+				Rect r = GUILayoutUtility.GetRect(10f, 40f, GUIStyle.none, GUILayout.ExpandWidth(true), GUILayout.Height(40f));
 				bool cut = i > 0 && k.ease == KeyEase.Cut;
 				bool selected = k == selectedKey;
-				if (ReSekaiGui.ListRow(r, selected, 0x4B00 + i, r.width - 34f)) GoToKeyframe(k);
-				float x = r.x + 10f;
-				ReSekaiIcons.Draw(new Rect(x, r.y, 10f, r.height), ReSekaiIcon.Diamond, selected ? Color.white : cut ? ReSekaiGui.CutColor : ReSekaiGui.KeyColor, 10f);
-				ReSekaiGui.Text(new Rect(x + 16f, r.y, 70f, r.height), ReSekaiClock.FormatTimeMs(k.timeMs - player.Clock.StartMs), 13, ReSekaiGui.TextColor);
-				ReSekaiGui.Text(new Rect(x + 86f, r.y, 80f, r.height), $"视角 {k.fov:F0}°", 12, ReSekaiGui.TextDim);
-				if (i > 0) ReSekaiGui.Text(new Rect(r.xMax - 96f, r.y, 58f, r.height), EaseLabel(k.ease), 12, EaseInk(k.ease), false, TextAnchor.MiddleRight);
-				if (ReSekaiGui.Button(new Rect(r.xMax - 31f, r.y + 2f, 28f, 28f), null, ReSekaiIcon.Trash, Look.Ghost, tip: "删除这个关键帧")) remove = i;
+				if (G.ListRow(r, selected, 0x4B00 + i, r.width - 42f, 10f)) GoToKeyframe(k);
+				ReSekaiIcons.Draw(new Rect(r.x + 10f, r.y, 12f, r.height), ReSekaiIcon.Diamond, selected ? Color.white : cut ? G.CutColor : G.KeyColor, 10f);
+				G.Text(new Rect(r.x + 32f, r.y, 76f, r.height), ReSekaiClock.FormatTimeMs(k.timeMs - player.Clock.StartMs), 13, G.TextColor, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
+				G.Text(new Rect(r.x + 112f, r.y, 80f, r.height), $"视角 {k.fov:F0}°", 12, G.TextDim);
+				if (i > 0) G.Text(new Rect(r.xMax - 104f, r.y, 58f, r.height), EaseLabel(k.ease), 12, EaseInk(k.ease), false, TextAnchor.MiddleRight);
+				if (G.Button(new Rect(r.xMax - 40f, r.y, 40f, 40f), null, ReSekaiIcon.Trash, Look.Ghost, tip: "删除这个关键帧", radius: 10f)) remove = i;
 			}
 			if (remove >= 0)
 			{
@@ -785,10 +795,11 @@ namespace ReSekai
 				if (k == selectedKey) selectedKey = null;
 				player.SaveKeyframes();
 			}
+			GUILayout.Space(2f);
 			buttonEnabled[0] = tl.CanUndo;
 			buttonEnabled[1] = tl.CanRedo;
 			buttonEnabled[2] = keyframes.Count > 0;
-			int pick = ReSekaiGui.LButtonRow(HistoryLabels, HistoryIcons, 34f, buttonEnabled);
+			int pick = G.LButtonRow(HistoryLabels, HistoryIcons, 40f, buttonEnabled);
 			if (pick == 0) UndoEdit();
 			else if (pick == 1) RedoEdit();
 			else if (pick == 2)
@@ -806,42 +817,33 @@ namespace ReSekai
 		{
 			int liveId = player.ContentId;
 			if (liveId <= 0) return;
-			GUILayout.Space(4f);
-			ReSekaiGui.LSeparator();
-			ReSekaiGui.LHeading("镜头方案");
-			ReSekaiGui.LCaption("关键帧随时自动保存；另存为方案可以留下多个版本，载入后可以撤销。");
+			G.LSeparator();
+			G.LHeading("镜头方案", "留下多个版本，载入后可以撤销");
 			if (schemeNameInput == null) schemeNameInput = $"方案 {DateTime.Now:MMdd-HHmm}";
-			schemeNameInput = ReSekaiGui.LTextField(SchemeFieldName, schemeNameInput, 40);
 			string clean = ReSekaiReplayTimeline.CleanSchemeName(schemeNameInput);
-			Rect buttons = ReSekaiGui.LRect(34f);
+			var row = new G.Row(G.LRect(40f), 6f);
+#if UNITY_STANDALONE || UNITY_EDITOR
+			if (G.Button(row.FromRight(40f), null, ReSekaiIcon.Folder, Look.Panel, tip: "打开方案文件夹")) OpenFolder(ReSekaiReplayTimeline.GetSchemeDirectory(liveId));
+#endif
 			bool enabled = GUI.enabled;
 			GUI.enabled = enabled && clean.Length > 0 && Timeline.Keyframes.Count > 0;
-#if UNITY_STANDALONE || UNITY_EDITOR
-			Rect save = new Rect(buttons.x, buttons.y, buttons.width - 118f, buttons.height);
-#else
-			Rect save = buttons;
-#endif
-			if (ReSekaiGui.Button(save, "另存为方案", ReSekaiIcon.Plus)) SaveScheme(clean);
+			if (G.Button(row.FromRight(G.ButtonWidth("另存为方案", ReSekaiIcon.None, 13, 40f, null, ReSekaiIcon.None, null, false, 14f)), "另存为方案", ReSekaiIcon.None, Look.Panel, fontSize: 13)) SaveScheme(clean);
 			GUI.enabled = enabled;
-#if UNITY_STANDALONE || UNITY_EDITOR
-			if (ReSekaiGui.Button(new Rect(buttons.xMax - 112f, buttons.y, 112f, buttons.height), "打开文件夹", ReSekaiIcon.Folder))
-			{
-				OpenFolder(ReSekaiReplayTimeline.GetSchemeDirectory(liveId));
-			}
-#endif
+			schemeNameInput = G.TextField(row.Rest(), SchemeFieldName, schemeNameInput, 40, "方案名称", ReSekaiIcon.None, ReSekaiFont.Ui, true, TextAnchor.MiddleLeft, 13);
 
 			if (schemeCache == null) RefreshSchemes();
-			if (schemeCache.Count == 0) ReSekaiGui.LCaption("还没有保存的方案");
+			if (schemeCache.Count == 0) G.LCaption("还没有保存的方案");
 			for (int i = 0; i < schemeCache.Count; i++)
 			{
 				string scheme = schemeCache[i];
-				Rect r = ReSekaiGui.LRect(34f);
-				if (ReSekaiGui.ListRow(r, false, 0x5C00 + i, r.width - 34f))
+				Rect r = G.LRect(40f);
+				G.Round(r, 10f, G.Raised);
+				G.Line(new Rect(r.x + 12f, r.y, r.width - 116f, r.height), scheme, 13, G.TextColor);
+				if (G.Button(new Rect(r.xMax - 40f - 58f, r.y + 4f, 54f, 32f), "载入", ReSekaiIcon.None, Look.Panel, fontSize: 12))
 				{
 					Ask($"载入方案「{scheme}」？\n当前关键帧会被替换（可以撤销）。", () => LoadScheme(scheme));
 				}
-				ReSekaiGui.Text(new Rect(r.x + 10f, r.y, r.width - 50f, r.height), scheme, 14, ReSekaiGui.TextColor, false, TextAnchor.MiddleLeft, true);
-				if (ReSekaiGui.Button(new Rect(r.xMax - 31f, r.y + 3f, 28f, 28f), null, ReSekaiIcon.Trash, Look.Ghost, tip: "删除方案"))
+				if (G.Button(new Rect(r.xMax - 40f, r.y, 40f, 40f), null, ReSekaiIcon.Trash, Look.Ghost, tip: "删除方案", radius: 10f))
 				{
 					Ask($"删除方案「{scheme}」？", () => DeleteScheme(scheme));
 				}

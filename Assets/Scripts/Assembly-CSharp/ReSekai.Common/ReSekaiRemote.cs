@@ -56,7 +56,6 @@ namespace ReSekai
 		private static int imageCounter;
 
 		private Call current;
-		private GUIStyle badgeStyle;
 
 		public static bool IsRunning => listener != null;
 		public static int Port { get; private set; } = DefaultPort;
@@ -775,18 +774,61 @@ namespace ReSekai
 			current = null;
 		}
 
+		public const float BadgeHeight = 24f;
+
+		private static int badgePlacedFrame = -10;
+
+		private static string BadgeText => Busy ? "远程操作中" : "远程控制已开启";
+
+		private static bool BadgeHidden
+		{
+			get
+			{
+				bool hide = !IsRunning;
+				HideBadge(ref hide);
+				return hide;
+			}
+		}
+
+		/// <summary>How wide the mark that says the remote control is on is: 0 when there is none to show; the dot alone is a circle.</summary>
+		public static float BadgeWidth(bool dotOnly = false)
+		{
+			if (BadgeHidden) return 0f;
+			return dotOnly ? BadgeHeight : ReSekaiGui.Measure(BadgeText, 12) + 38f;
+		}
+
+		/// <summary>
+		/// Draws that mark in the place a screen keeps for it (inside the screen's own Begin/End). A screen that keeps none
+		/// gets it at the top centre.
+		/// </summary>
+		public static void DrawBadge(Rect rect)
+		{
+			badgePlacedFrame = Time.frameCount;
+			if (Event.current.type == EventType.Repaint && !BadgeHidden) Badge(rect);
+		}
+
+		private static void Badge(Rect rect)
+		{
+			ReSekaiGui.Round(rect, 12f, new Color(0.16f, 0.05f, 0.07f, 0.88f));
+			ReSekaiGui.RoundOutline(rect, 12f, 1f, ReSekaiGui.Alpha(ReSekaiGui.CutColor, 0.45f));
+			if (rect.width < 60f)
+			{
+				ReSekaiGui.Dot(rect.center.x, rect.center.y, 3.5f, ReSekaiGui.CutColor);
+				return;
+			}
+			ReSekaiGui.Dot(rect.x + 15f, rect.center.y, 3.5f, ReSekaiGui.CutColor);
+			ReSekaiGui.Text(new Rect(rect.x + 25f, rect.y, rect.width - 30f, rect.height), BadgeText, 12, ReSekaiGui.DangerText);
+		}
+
 		private void OnGUI()
 		{
-			bool hide = !IsRunning;
-			HideBadge(ref hide);
-			if (hide) return;
+			// The start screen says it in its header; the player keeps a place for it in its top bar.
+			if (Event.current.type != EventType.Repaint || BadgeHidden) return;
+			if (Time.frameCount - ReSekaiLauncher.ShownFrame <= 1 || Time.frameCount - badgePlacedFrame <= 1) return;
 			GUI.depth = -1000;
 			ReSekaiGui.Begin();
-			if (badgeStyle == null) badgeStyle = new GUIStyle(ReSekaiGui.Small) { alignment = TextAnchor.MiddleCenter, wordWrap = false };
-			badgeStyle.normal.textColor = Color.white;
-			Rect rect = new Rect(ReSekaiGui.Area.center.x - 64f, ReSekaiGui.Area.y + 2f, 128f, 22f);
-			ReSekaiGui.Fill(rect, new Color(0.65f, 0.12f, 0.12f, 0.8f));
-			GUI.Label(rect, current != null ? "● 远程操作中" : "● 远程控制已开启", badgeStyle);
+			float width = BadgeWidth();
+			Badge(new Rect(ReSekaiGui.Area.center.x - width / 2f, ReSekaiGui.Area.y + 4f, width, BadgeHeight));
 			ReSekaiGui.End();
 		}
 
