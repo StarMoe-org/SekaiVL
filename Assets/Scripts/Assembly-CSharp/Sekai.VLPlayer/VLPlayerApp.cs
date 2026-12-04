@@ -14,6 +14,10 @@ namespace ReSekai
 		public const bool HasChapters = true;
 		/// <summary>The content's own camera next to the free camera; a live has only the free camera.</summary>
 		public const bool HasOriginalCamera = false;
+		/// <summary>Yaw of a camera that sees the performers' faces: the audience is on the -z side, looking towards +z.</summary>
+		public const float FrontYaw = 0f;
+		/// <summary>How the song sounds at other speeds (remote help).</summary>
+		public const string SpeedSound = "不是 1 时静音";
 		/// <summary>The live's stage fades are drawn over the picture (VLFrontViewBridge).</summary>
 		public const bool HasStageFade = true;
 		/// <summary>MC lip sync recorded with the sound.</summary>

@@ -48,7 +48,7 @@ namespace ReSekai
 
 		private IEnumerator Status(Call c)
 		{
-			var o = new JObject();
+			var o = new JObject { ["update"] = ReSekaiUpdate.ToJson() };
 			IReSekaiPlayer p = Player();
 			if (p == null)
 			{

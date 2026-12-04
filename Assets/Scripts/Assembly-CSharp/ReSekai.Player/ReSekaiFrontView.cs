@@ -34,6 +34,20 @@ namespace ReSekai
 		/// <summary>The fade that is visible right now (transparent when disabled).</summary>
 		public Color VisibleFade => fadeEnabled ? fadeColor : new Color(fadeColor.r, fadeColor.g, fadeColor.b, 0f);
 
+		private bool mirrored;
+
+		/// <summary>Shown left-right swapped (practice mirror). Only the screen: the recorder and screenshots read the render itself.</summary>
+		public bool Mirrored
+		{
+			get => mirrored;
+			set
+			{
+				if (mirrored == value) return;
+				mirrored = value;
+				if (renderDisplay != null) renderDisplay.uvRect = value ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f);
+			}
+		}
+
 		public void InitializeDisplay(RenderTexture renderTexture)
 		{
 			var canvasGo = new GameObject("ReSekaiFrontCanvas");

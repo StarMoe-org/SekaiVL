@@ -98,6 +98,7 @@ namespace ReSekai
 		public ReSekaiLauncher(Host host)
 		{
 			this.host = host;
+			ReSekaiUpdate.CheckIfDue();
 		}
 
 		/// <summary>
@@ -296,6 +297,7 @@ namespace ReSekai
 			var right = new G.Row(tabs.xMax + 12f, r.xMax - pad, r.y, r.height, 10f);
 			DrawSyncChip(ref right);
 			if (ReSekaiRemote.IsRunning) DrawRemoteChip(ref right);
+			if (ReSekaiUpdate.Newer) DrawUpdateChip(ref right);
 			G.Fill(new Rect(r.x, r.yMax - 1f, r.width, 1f), G.Hairline);
 		}
 
@@ -373,6 +375,28 @@ namespace ReSekai
 				return;
 			}
 			ReSekaiIcons.Draw(new Rect(r.x + 16f, r.y, 18f, r.height), ReSekaiIcon.Remote, G.AccentColor, 18f);
+			G.Text(new Rect(r.x + 42f, r.y, r.width - 50f, r.height), text, 13, G.TextColor, true);
+		}
+
+		/// <summary>A newer release exists: opens its page (where the downloads are).</summary>
+		private void DrawUpdateChip(ref G.Row row)
+		{
+			string text = "有新版本 " + ReSekaiUpdate.Latest;
+			float height = compact ? 36f : 44f;
+			float full = Mathf.Ceil(16f + 18f + 8f + G.Measure(text, 13, true) + 18f);
+			bool iconOnly = compact || row.Free < full + 20f;
+			if (iconOnly && row.Free < height) return;
+			Rect r = row.FromRight(iconOnly ? height : full, height);
+			if (G.Click(r, 0x51C2, out bool hover, out _)) Application.OpenURL(ReSekaiUpdate.Page);
+			if (Event.current.type != EventType.Repaint) return;
+			G.Round(r, height / 2f, Color.Lerp(G.PanelColor, G.AccentColor, hover ? 0.22f : 0.14f));
+			G.RoundOutline(r, height / 2f, 1f, G.AccentColor);
+			if (iconOnly)
+			{
+				ReSekaiIcons.Draw(r, ReSekaiIcon.Download, G.AccentColor, 18f);
+				return;
+			}
+			ReSekaiIcons.Draw(new Rect(r.x + 16f, r.y, 18f, r.height), ReSekaiIcon.Download, G.AccentColor, 18f);
 			G.Text(new Rect(r.x + 42f, r.y, r.width - 50f, r.height), text, 13, G.TextColor, true);
 		}
 
@@ -595,6 +619,7 @@ namespace ReSekai
 
 			if (host.MasterUrl != null) DrawSourceCard(left);
 			DrawCacheCard(left);
+			DrawUpdateCard(left);
 			host.LeftCards?.Invoke(left);
 			DrawRemoteCard(right);
 			host.RightCards?.Invoke(right);
@@ -720,6 +745,32 @@ namespace ReSekai
 			}
 			cacheSize = null;
 			host.CacheCleaned?.Invoke();
+		}
+
+		private void DrawUpdateCard(Sheet s)
+		{
+			s.Begin("update", "更新", null, ReSekaiUpdate.Newer, ReSekaiUpdate.Newer ? ReSekaiIcon.Download : ReSekaiIcon.None);
+			Rect head = s.TitleRow;
+			Rect toggle = new Rect(head.xMax - 44f, head.center.y - 12f, 44f, 24f);
+			bool auto = ReSekaiUpdate.Auto;
+			G.Text(new Rect(toggle.x - 110f, head.y, 100f, head.height), "启动时检查", 12, auto ? G.OutlineText : G.TextFaint, false, TextAnchor.MiddleRight);
+			if (G.Switch(toggle, auto, 0x4E30) != auto) ReSekaiUpdate.Auto = !auto;
+			s.Y -= 4f;
+			s.Note($"当前版本 {Application.version}。{ReSekaiUpdate.Describe()}", ReSekaiUpdate.Newer ? G.TextColor : (Color?)null, 14f, 13);
+			var row = new G.Row(s.Take(44f, 14f), 10f);
+			bool was = GUI.enabled;
+			GUI.enabled = was && ReSekaiUpdate.Current != ReSekaiUpdate.State.Checking;
+			if (G.Button(row.Left(G.ButtonWidth("检查更新", ReSekaiIcon.Refresh, 14, 44f, null, ReSekaiIcon.None, null, true, 16f)), "检查更新", ReSekaiIcon.Refresh, G.Look.Panel, false, null, null, 14, ReSekaiIcon.None, null, true))
+			{
+				ReSekaiUpdate.Check().Forget();
+			}
+			GUI.enabled = was;
+			if (G.Button(row.Left(G.ButtonWidth("打开发布页", ReSekaiIcon.Download, 14, 44f, null, ReSekaiIcon.None, null, true, 16f)), "打开发布页", ReSekaiIcon.Download, ReSekaiUpdate.Newer ? G.Look.Accent : G.Look.Line, false, null, null, 14, ReSekaiIcon.None, null, true))
+			{
+				Application.OpenURL(ReSekaiUpdate.Page);
+			}
+			s.Note($"只向 GitHub 查询 StarMoe-org/{ReSekaiApp.Product} 的最新发布，不发送任何个人信息；自动检查一天最多一次。");
+			s.End();
 		}
 
 		private void DrawRemoteCard(Sheet s)

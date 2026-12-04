@@ -30,6 +30,31 @@ namespace ReSekai
 		/// <summary>-1 = free look, 0..N = aim at that performer.</summary>
 		public int LockOnCharacterIndex = -1;
 
+		/// <summary>Where a tracking camera stands, seen from the audience (the stage faces -z).</summary>
+		public enum TrackView { Front, Back, Left, Right, Top }
+
+		public static readonly string[] TrackViewKeys = { "front", "back", "left", "right", "top" };
+		public static readonly string[] TrackViewLabels = { "正面", "背面", "左侧", "右侧", "俯视" };
+		private static readonly float[] TrackViewYaw = { 0f, 180f, 90f, -90f, 0f };
+		private static readonly float[] TrackViewPitch = { 6f, 6f, 6f, 6f, 78f };
+		public const float MinTrackDistance = 1.5f;
+		public const float MaxTrackDistance = 20f;
+
+		/// <summary>
+		/// -1 = off; 0..N = the camera follows that performer around the stage, from a side of the stage (not of the
+		/// performer, so turns in the dance stay visible). Dragging circles around them, the wheel or a pinch changes the distance.
+		/// </summary>
+		public int TrackCharacterIndex { get; private set; } = -1;
+		public TrackView TrackViewMode { get; private set; } = TrackView.Front;
+		public float TrackDistance = 5f;
+		private float trackOrbitYaw;
+		private float trackOrbitPitch;
+		private Vector3 trackTarget;
+		private bool trackSnap = true;
+
+		/// <summary>The picture is shown mirrored: dragging and sideways moves are swapped back so they follow the hand.</summary>
+		public bool Mirrored { get; set; }
+
 		/// <summary>The camera path drives the pose.</summary>
 		public bool DrivenByReplayPath { get; set; }
 
@@ -93,11 +118,17 @@ namespace ReSekai
 			new Preset { Key = "right", Label = "右侧", Position = new Vector3(8.5f, 3f, -7.5f), LookAt = new Vector3(0f, 2f, 0f), Fov = 48f },
 		};
 
-		public void ApplyPreset(Preset preset) => ApplyPreset(preset.Position, preset.LookAt, preset.Fov);
+		/// <summary>The presets are laid out for a stage seen from -z; they turn to the content's front (<see cref="ReSekaiPlayerApp.FrontYaw"/>).</summary>
+		public void ApplyPreset(Preset preset)
+		{
+			Quaternion front = Quaternion.Euler(0f, ReSekaiPlayerApp.FrontYaw, 0f);
+			ApplyPreset(front * preset.Position, front * preset.LookAt, preset.Fov);
+		}
 
 		public void ApplyPreset(Vector3 position, Vector3 lookAt, float fov)
 		{
 			LockOnCharacterIndex = -1;
+			TrackCharacterIndex = -1;
 			Position = position;
 			Roll = 0f;
 			LookAtPoint(lookAt);
@@ -122,7 +153,47 @@ namespace ReSekai
 			Roll = roll;
 			FieldOfView = Mathf.Clamp(fov, 10f, 110f);
 			LockOnCharacterIndex = lockOnIdx;
+			TrackCharacterIndex = -1;
 			ApplyToCamera();
+		}
+
+		/// <summary>Follows performer <paramref name="index"/> (-1 stops, leaving the camera where it is). A new view starts at its own angle.</summary>
+		public void StartTracking(int index, TrackView view)
+		{
+			if (index < 0)
+			{
+				TrackCharacterIndex = -1;
+				return;
+			}
+			if (TrackCharacterIndex < 0)
+			{
+				// From a wide preset a whole body fills about half the picture at the default distance.
+				FieldOfView = 40f;
+				trackSnap = true;
+			}
+			if (TrackCharacterIndex < 0 || view != TrackViewMode)
+			{
+				trackOrbitYaw = trackOrbitPitch = 0f;
+			}
+			if (index != TrackCharacterIndex) trackSnap = true;
+			TrackCharacterIndex = index;
+			TrackViewMode = view;
+			LockOnCharacterIndex = -1;
+			Roll = 0f;
+		}
+
+		public void StopTracking() => TrackCharacterIndex = -1;
+
+		/// <summary>Back to the view's own angle after going round by hand (picking the view again).</summary>
+		public void ResetTrackAngle()
+		{
+			trackOrbitYaw = trackOrbitPitch = 0f;
+		}
+
+		/// <summary>Switched off for the content's own camera (SekaiMV): tracking ends with it.</summary>
+		private void OnDisable()
+		{
+			TrackCharacterIndex = -1;
 		}
 
 		private static float NormalizeAngle(float deg)
@@ -143,6 +214,13 @@ namespace ReSekai
 			Vector3 move = new Vector3(0f, HoldVertical, 0f);
 			HandleKeyboardAndMouse(ref move);
 			HandleTouch(ref move);
+			if (Mirrored) move.x = -move.x;
+			// Tracking places the camera itself: sideways goes round the performer, forward comes closer, up and down rise and sink.
+			if (TrackCharacterIndex >= 0)
+			{
+				if (move.sqrMagnitude > 0f) OrbitTracking(move, dt);
+				move = Vector3.zero;
+			}
 			if (move.sqrMagnitude > 0f)
 			{
 				float speed = MoveSpeed;
@@ -155,11 +233,59 @@ namespace ReSekai
 
 		private void LateUpdate()
 		{
-			if (!DrivenByReplayPath && LockOnCharacterIndex >= 0)
+			if (!DrivenByReplayPath && TrackCharacterIndex >= 0)
+			{
+				UpdateTracking();
+			}
+			else if (!DrivenByReplayPath && LockOnCharacterIndex >= 0)
 			{
 				UpdateLockOnAim();
 			}
 			ApplyToCamera();
+		}
+
+		/// <summary>
+		/// Around the performer's hips, smoothed on engine time (so it pauses, slows down and renders with the show); paused,
+		/// or after a jump, it is placed at once.
+		/// </summary>
+		private void UpdateTracking()
+		{
+			if (controller == null || TrackCharacterIndex >= controller.CharacterCount) return;
+			Sekai.Core.CharacterModel ch = controller.GetCharacterAtIndex(TrackCharacterIndex);
+			if (ch == null || !ch.gameObject.activeInHierarchy) return;
+			Vector3 hip = ch.Hip != null ? ch.Hip.transform.position : ch.transform.position + Vector3.up;
+			float dt = Time.deltaTime;
+			if (trackSnap || dt <= 0f || (hip - trackTarget).sqrMagnitude > 4f)
+			{
+				trackTarget = hip;
+			}
+			else
+			{
+				// Steps follow quickly; bounces and squats move the frame only a little.
+				float side = 1f - Mathf.Exp(-6f * dt), up = 1f - Mathf.Exp(-2f * dt);
+				trackTarget = new Vector3(Mathf.Lerp(trackTarget.x, hip.x, side), Mathf.Lerp(trackTarget.y, hip.y, up), Mathf.Lerp(trackTarget.z, hip.z, side));
+			}
+			trackSnap = false;
+			int view = (int)TrackViewMode;
+			float pitch = Mathf.Clamp(TrackViewPitch[view] + trackOrbitPitch, -30f, 85f);
+			float yaw = ReSekaiPlayerApp.FrontYaw + TrackViewYaw[view] + trackOrbitYaw;
+			Quaternion rot = Quaternion.Euler(pitch, yaw, 0f);
+			TrackDistance = Mathf.Clamp(TrackDistance, MinTrackDistance, MaxTrackDistance);
+			Position = trackTarget - rot * Vector3.forward * TrackDistance;
+			Pitch = pitch;
+			Yaw = yaw;
+		}
+
+		/// <summary>The move keys and stick while tracking (the free camera's move speed scales them).</summary>
+		private void OrbitTracking(Vector3 move, float dt)
+		{
+			float rate = Mathf.Clamp(MoveSpeed / 5f, 0.3f, 3f);
+			if (Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift)) rate *= 2f;
+			if (Input.GetKey(KeyCode.LeftControl) || Input.GetKey(KeyCode.RightControl)) rate *= 0.35f;
+			float basePitch = TrackViewPitch[(int)TrackViewMode];
+			trackOrbitYaw = NormalizeAngle(trackOrbitYaw - move.x * 70f * rate * dt);
+			trackOrbitPitch = Mathf.Clamp(trackOrbitPitch + move.y * 40f * rate * dt, -30f - basePitch, 85f - basePitch);
+			TrackDistance = Mathf.Clamp(TrackDistance * Mathf.Exp(-move.z * 0.9f * rate * dt), MinTrackDistance, MaxTrackDistance);
 		}
 
 		public void UpdateLockOnAim()
@@ -177,6 +303,15 @@ namespace ReSekai
 
 		private void Look(Vector2 deltaPixels)
 		{
+			if (Mirrored) deltaPixels.x = -deltaPixels.x;
+			if (TrackCharacterIndex >= 0)
+			{
+				// Circling the performer.
+				float orbit = 180f / Mathf.Max(1, Screen.height);
+				trackOrbitYaw += deltaPixels.x * orbit;
+				trackOrbitPitch = Mathf.Clamp(trackOrbitPitch - deltaPixels.y * orbit, -30f - TrackViewPitch[(int)TrackViewMode], 85f - TrackViewPitch[(int)TrackViewMode]);
+				return;
+			}
 			if (LockOnCharacterIndex >= 0) return;
 			// Same feel on every resolution, finer when zoomed in.
 			float degrees = LookDegreesPerScreenHeight * Mathf.Clamp(FieldOfView / 50f, 0.3f, 1.5f) / Mathf.Max(1, Screen.height);
@@ -202,7 +337,8 @@ namespace ReSekai
 			float scroll = Input.mouseScrollDelta.y;
 			if (!over && Mathf.Abs(scroll) > 0.01f)
 			{
-				FieldOfView = Mathf.Clamp(FieldOfView - scroll * 2.5f, 10f, 110f);
+				if (TrackCharacterIndex >= 0) TrackDistance = Mathf.Clamp(TrackDistance * (1f - scroll * 0.08f), MinTrackDistance, MaxTrackDistance);
+				else FieldOfView = Mathf.Clamp(FieldOfView - scroll * 2.5f, 10f, 110f);
 			}
 			if (!over && (Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)))
 			{
@@ -277,7 +413,9 @@ namespace ReSekai
 			if (zoomFinger >= 0)
 			{
 				float distance = Vector2.Distance(zoomPos, lookPos);
-				FieldOfView = Mathf.Clamp(FieldOfView - (distance - lastZoomDistance) / Mathf.Max(1, Screen.height) * 80f, 10f, 110f);
+				float pinch = (distance - lastZoomDistance) / Mathf.Max(1, Screen.height);
+				if (TrackCharacterIndex >= 0) TrackDistance = Mathf.Clamp(TrackDistance * (1f - pinch * 1.5f), MinTrackDistance, MaxTrackDistance);
+				else FieldOfView = Mathf.Clamp(FieldOfView - pinch * 80f, 10f, 110f);
 				lastZoomDistance = distance;
 			}
 			else if (lookFinger >= 0)

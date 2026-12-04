@@ -18,9 +18,9 @@ namespace ReSekai
 	/// </summary>
 	public partial class ReSekaiPlayerHud : MonoBehaviour
 	{
-		private enum Drawer { None, Camera, Chapters, Output }
+		private enum Drawer { None, Camera, Chapters, Practice, Output }
 
-		private static readonly float[] Speeds = { 0.25f, 0.5f, 1f, 2f };
+		public static readonly float[] Speeds = { 0.25f, 0.5f, 0.75f, 1f, 2f };
 		private static readonly string[] ModeLabels = { "MP4", "JPG 序列", "PNG 序列" };
 		private static readonly ReSekaiOfflineRecorder.OutputMode[] Modes =
 		{
@@ -121,6 +121,8 @@ namespace ReSekai
 		public void Setup(IReSekaiPlayer owner)
 		{
 			player = owner;
+			practice = gameObject.AddComponent<ReSekaiPractice>();
+			practice.Setup(owner, this);
 		}
 
 		private void OnDisable()
@@ -220,7 +222,8 @@ namespace ReSekai
 			activityMouse = mouse;
 			if (active) lastActivity = now;
 			bool mobile = Application.isMobilePlatform;
-			bool keep = player.Clock.IsPaused || editMode || drawer != Drawer.None || confirmText != null || speedMenuOpen || typingInField
+			// The pause before a loop repeats is part of playing: the controls stay away.
+			bool keep = (player.Clock.IsPaused && !practice.CountingDown) || editMode || drawer != Drawer.None || confirmText != null || speedMenuOpen || typingInField
 				|| IsScrubbing || now - lastActivity < (mobile ? IdleFadeTouchSec : IdleFadeSec) || (!mobile && IsOverUi(mouse));
 			hudAlpha = Mathf.MoveTowards(hudAlpha, keep ? 1f : 0f, (keep ? 6f : 2f) * Time.unscaledDeltaTime);
 		}
@@ -273,6 +276,7 @@ namespace ReSekai
 			if (ReSekaiPlayerApp.HasOriginalCamera && !ctrl && Input.GetKeyDown(KeyCode.C)) player.UseOriginalCamera = !player.UseOriginalCamera;
 			if (Input.GetKeyDown(KeyCode.LeftArrow)) { if (shift) player.Seek(player.Clock.CurrentTimeMs - 5000L); else player.StepFrame(-1); }
 			if (Input.GetKeyDown(KeyCode.RightArrow)) { if (shift) player.Seek(player.Clock.CurrentTimeMs + 5000L); else player.StepFrame(1); }
+			HandlePracticeKeys(ctrl);
 			HandleEditKeys(ctrl, shift);
 		}
 
@@ -306,7 +310,7 @@ namespace ReSekai
 				UpdateHiddenHud();
 			}
 			// A text field keeps the keyboard until something else is clicked; a click on the stage counts too.
-			bool fieldShown = hudVisible && !player.IsRecorderBusy && drawer == (focusedField == OutputFieldName ? Drawer.Output : Drawer.Camera);
+			bool fieldShown = hudVisible && !player.IsRecorderBusy && drawer == (focusedField == OutputFieldName ? Drawer.Output : focusedField == BookmarkFieldName ? Drawer.Practice : Drawer.Camera);
 			if (typingInField && (!fieldShown || ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) && !IsOverUi(Input.mousePosition))))
 			{
 				GUIUtility.keyboardControl = 0;
@@ -366,7 +370,7 @@ namespace ReSekai
 		{
 			ReSekaiGui.Begin();
 			focusedField = GUI.GetNameOfFocusedControl();
-			typingInField = focusedField == OutputFieldName || focusedField == SchemeFieldName;
+			typingInField = focusedField == OutputFieldName || focusedField == SchemeFieldName || focusedField == BookmarkFieldName;
 			switch (player.Phase)
 			{
 				// SekaiMV: while loading, the game's own MV start (song title, loading) is on screen, as in the game.
@@ -421,6 +425,8 @@ namespace ReSekai
 			// (selecting a keyframe adds the inspector's).
 			scrubberControlId = GUIUtility.GetControlID(ScrubberHint, FocusType.Passive);
 			timelineControlId = GUIUtility.GetControlID(TimelineHint, FocusType.Passive);
+			loopStartControlId = GUIUtility.GetControlID(LoopStartHint, FocusType.Passive);
+			loopEndControlId = GUIUtility.GetControlID(LoopEndHint, FocusType.Passive);
 			bool modal = confirmText != null;
 			GUI.enabled = !modal;
 			Rect area = G.Area;
@@ -438,6 +444,7 @@ namespace ReSekai
 				DrawHud(area);
 			}
 			GUI.enabled = true;
+			DrawCountdown(area);
 			DrawToast(area);
 			if (modal) DrawConfirm(area);
 			G.DrawTooltip();
@@ -509,10 +516,10 @@ namespace ReSekai
 
 		// ------------------------------------------------------------------ top bar
 
-		private static readonly string[] TopLabels = { "镜头编辑", "镜头", "章节", "画面与录制" };
-		private static readonly ReSekaiIcon[] TopIcons = { ReSekaiIcon.Pencil, ReSekaiIcon.Camera, ReSekaiIcon.List, ReSekaiIcon.Record };
-		private static readonly Drawer[] TopDrawers = { Drawer.None, Drawer.Camera, Drawer.Chapters, Drawer.Output };
-		private readonly float[] topWidths = new float[4];
+		private static readonly string[] TopLabels = { "镜头编辑", "镜头", "章节", "练习", "画面与录制" };
+		private static readonly ReSekaiIcon[] TopIcons = { ReSekaiIcon.Pencil, ReSekaiIcon.Camera, ReSekaiIcon.List, ReSekaiIcon.Music, ReSekaiIcon.Record };
+		private static readonly Drawer[] TopDrawers = { Drawer.None, Drawer.Camera, Drawer.Chapters, Drawer.Practice, Drawer.Output };
+		private readonly float[] topWidths = new float[5];
 
 		private void DrawTopBar(Rect stage)
 		{
@@ -563,6 +570,7 @@ namespace ReSekai
 			float tw = Mathf.Max(0f, right - tx);
 			string subtitle = editMode ? "镜头编辑 · 暂停时摆好机位，按 K 记录"
 				: ReSekaiPlayerApp.HasChapters ? ChapterSubtitle(Timeline.GetChapterAt(player.Clock.CurrentTimeMs)) : player.Subtitle;
+			if (!editMode && practice.Mirror) subtitle = "镜像 · " + subtitle;
 			if (Event.current.type != EventType.Repaint) return;
 			// On a phone the member list runs into the buttons: end it in an ellipsis rather than cut a name in half.
 			G.ShadowText(new Rect(tx, y + 3f, tw, 22f), G.Fit(player.ContentTitle, tw, 15, true), 15, G.TextColor, true, TextAnchor.MiddleLeft, true);
@@ -775,7 +783,7 @@ namespace ReSekai
 		private void SetSpeed(float speed)
 		{
 			player.SetSpeed(speed);
-			if (!player.IsNormalSpeed) Toast("变速时静音，恢复 1× 后有声音");
+			if (!player.IsNormalSpeed) Toast(player.IsAudioMutedForRender ? "这个倍速没有声音，恢复 1× 后有声音" : "变速播放，音调不变");
 		}
 
 		/// <summary>
@@ -826,6 +834,8 @@ namespace ReSekai
 
 			if (!edit)
 			{
+				DrawPracticeMarks(rect, barY, barH, ToX);
+				if (LoopHandles(rect, barY, barH, span, ToX)) return;
 				var keyframes = Timeline.Keyframes;
 				for (int i = 0; i < keyframes.Count; i++)
 				{
@@ -910,7 +920,7 @@ namespace ReSekai
 		private void Scrub(float mouseX, Rect rect, double span)
 		{
 			float t = Mathf.Clamp01((mouseX - rect.x) / rect.width);
-			scrubTargetMs = player.Clock.StartMs + (long)(t * span);
+			scrubTargetMs = SnapToPracticeMark(player.Clock.StartMs + (long)(t * span), rect, span);
 			player.ScrubPreview(scrubTargetMs);
 		}
 
@@ -918,7 +928,7 @@ namespace ReSekai
 
 		private static readonly string[] OutputTabLabels = { "画面", "画质", "录制" };
 
-		private string DrawerTitle => drawer == Drawer.Camera ? "镜头" : drawer == Drawer.Chapters ? "章节" : "画面与录制";
+		private string DrawerTitle => drawer == Drawer.Camera ? "镜头" : drawer == Drawer.Chapters ? "章节" : drawer == Drawer.Practice ? "练习" : "画面与录制";
 
 		/// <summary>A phone held sideways: too low to fit a drawer between the bars, so it runs down to the edge.</summary>
 		private static bool CoversBottom(Rect area) => !Docks(area) && area.height < 520f;
@@ -977,6 +987,7 @@ namespace ReSekai
 			GUILayout.BeginVertical(GUILayout.Width(box.width - 32f));
 			if (drawer == Drawer.Camera) DrawCameraTab();
 			else if (drawer == Drawer.Chapters) DrawChaptersTab();
+			else if (drawer == Drawer.Practice) DrawPracticeTab();
 			else if (outputTab == 0) DrawViewTab();
 			else if (outputTab == 1) DrawQualityTab();
 			else DrawRecordTab();
@@ -1022,12 +1033,18 @@ namespace ReSekai
 			cam.FieldOfView = G.LSliderRow("视角", $"{cam.FieldOfView:F0}°", cam.FieldOfView, 10f, 110f);
 			cam.Roll = G.LSliderRow("倾斜", $"{cam.Roll:F0}°", cam.Roll, -45f, 45f, "点一下归零");
 			cam.MoveSpeed = G.LSliderRow("移动速度", $"{cam.MoveSpeed:F1}", cam.MoveSpeed, 1f, 20f);
+			if (Input.touchSupported) G.LCaption("左边拖动：前后左右移动；左边上下箭头：升降；右边拖动：转视角；双指：视角大小");
 
 			Rect follow = G.LRect(42f);
-			G.Line(new Rect(follow.x, follow.y, 60f, follow.height), "跟随角色", 12, G.TextDim);
+			G.Line(new Rect(follow.x, follow.y, 60f, follow.height), "看向角色", 12, G.TextDim);
 			string[] labels = FollowLabels(Math.Min(6, player.CharacterCount));
 			int pick = G.Segmented(new Rect(follow.x + 68f, follow.y, follow.width - 68f, follow.height), labels, cam.LockOnCharacterIndex + 1, 13, -1, null, true);
-			if (pick >= 0) cam.LockOnCharacterIndex = pick - 1;
+			if (pick >= 0)
+			{
+				cam.LockOnCharacterIndex = pick - 1;
+				if (pick > 0) cam.StopTracking();
+			}
+			if (cam.TrackCharacterIndex >= 0) G.LCaption($"正在跟拍 {cam.TrackCharacterIndex + 1} 号（在「练习」里关）");
 
 			G.LSeparator();
 			DrawKeyframeList();

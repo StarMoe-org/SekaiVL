@@ -16,12 +16,15 @@ cmd=${1:-}
 shift || true
 case "$cmd" in
   sync)
+    src=$(product < "$root/$SETTINGS")
     for t in "$@"; do
       p=$(product < "$t/$SETTINGS")
       paths=("$SELF")
       for entry in "${SHARED[@]}"; do
         dir=${entry%%:*}
         has "$p" "${entry#*:}" || continue
+        # Only what this end has itself (from SekaiCP there is no ReSekai.Player to copy, and the target's must stay).
+        has "$src" "${entry#*:}" || continue
         rm -rf "${t:?}/$dir"
         cp -a "$root/$dir" "$t/$dir"
         cp "$root/$dir.meta" "$t/$dir.meta"

@@ -56,7 +56,7 @@ print(call("status"))
   - 人物站在 z≈0 附近，头高约 1.2–1.5 米。
 - **fov**：垂直视角，单位度，范围 10–110。
 - **roll**：单位度，范围 -45 到 45。正值时画面里的景物顺时针转（地平线右低左高）。
-- **角色**：编号 n 从 1 开始，和界面上一致。status 的 cast 给出每个编号对应的 id 和名字。follow=0 表示不跟随。
+- **角色**：编号 n 从 1 开始，和界面上一致。status 的 cast 给出每个编号对应的 id 和名字。follow（看向）、track（跟拍）、member（练习成员）为 0 表示不用。
 - **画面像素**：head_px 以左上角为原点，x 向右、y 向下，按请求的 width 和当前画面的宽高比计算。为 null 表示不在画面里。
 - **facing**：比较角色脸的朝向和指向镜头的方向。front 表示正脸对镜头，side 是侧脸，back 是背影；facing_dot 是两者的点积，范围 -1 到 1。
 - 录制期间只能调用 status 和 `record {"action":"cancel"}`。
@@ -82,6 +82,7 @@ print(call("status"))
 
 ### status
 不需要参数。返回内容按所在页面不同：
+- 每个页面都有 `update {current,latest,newer,page,state,auto}`：程序启动时（一天最多一次，可在设置里关）查 GitHub 上 StarMoe-org 的最新发布，newer 为 true 表示有新版本。
 - 在列表页：`screen`、`busy`、`message`、`progress`。
 - 在演出里：
   - `phase`
@@ -90,7 +91,8 @@ print(call("status"))
   - `chapters [{index,label,start,end,current}]`
   - `characters`（人数）
   - `cast [{n,id,name}]`
-  - `camera {position,forward,fov,follow,keyframes,use_keyframes}`
+  - `camera {position,forward,fov,follow,keyframes,use_keyframes,track,track_view?,track_distance?}`
+  - `practice {mirror,loop {enabled,active,gap,start,end},counting_down,bookmarks [{index,time,label}],member,solo,stickers,has_stickers,effects,hidden_renderers,blur,blur_removed,blur_now}`
   - `quality {active,output_size,render_size}`
   - `recorder {busy,stage,progress,status,last_result,last_output,last_ok}`
 
@@ -104,16 +106,18 @@ print(call("status"))
 action 可选：
 - play、pause
 - seek：跳到 `time`
-- speed：倍速 `value`，只能是 0.25、0.5、1 或 2
+- speed：倍速 `value`，只能是 0.25、0.5、0.75、1 或 2（不是 1 时没有声音）
 - step：逐帧，`value` 为 ±1
 - chapter：跳到章节，`value` 是章节序号
 
 返回 `{time, paused, speed, chapter}`。
 
-### camera `{preset?, position?, look_at?, fov?, roll?, follow?, use_keyframes?}`
+### camera `{preset?, position?, look_at?, fov?, roll?, follow?, use_keyframes, track?, track_view?, track_distance?}`
 直接摆当前机位。preset 可选 front、close、high、left、right。
 - 改机位会关掉关键帧机位，除非同时传 `use_keyframes:true`。
 - 只传 `{"use_keyframes":true}` 就是打开关键帧机位。
+- `follow`：镜头看向第 n 个角色，只转向、不移动。
+- `track`：跟拍第 n 个角色（0 停止，机位留在原处）。镜头随这个角色在舞台上移动，方向固定、不随角色转身：`track_view` 为 front（从观众席方向，面对面看脸）、back（在身后，和角色同一朝向）、left、right、top（俯视），`track_distance` 为距离（米，1.5–20，默认 5）。开始跟拍时视角设为 40°，同时给的 fov 优先。用手绕着转过之后，再给一次 track_view（同一个也行）会转回这个方向本来的角度。给 preset、position 或 look_at 会停止跟拍。
 
 返回当前机位。
 
@@ -167,6 +171,18 @@ action 可选：
 - preset 可选 original、high、best、extreme。
 - 其余字段：super_sample、smaa、msaa、aniso、lod_bias、bloom、dither、monitor、codec（h264、h265、h265_gpu）、crf、ten_bit、chroma444、encoder_preset、png16。
 - 显卡内存不够时会自动降档，status 的 quality.active 显示实际用的设置。
+
+### practice `{mirror?, loop_start?, loop_end?, loop?, clear_loop?, gap?, bookmark?, index?, time?, label?, member?, solo?, stickers?, effects?, blur?}`
+学舞蹈用的练习功能，和界面「练习」抽屉是同一份。不给参数只返回状态（字段同 status 的 practice，另加 time、paused）。
+- `mirror`：屏幕画面左右镜像。截图（ui=false）和录像不镜像；ui=true 截的是屏幕，是镜像的。
+- 区间循环：`loop_start`、`loop_end`（秒），两个都给就打开循环；`loop` 开关（打开时不在区间里会跳到起点）；`clear_loop:true` 清除。放到终点时回到起点。`gap`（0–3 秒）：回到起点后先暂停倒数这么久再接着放，倒数时 `counting_down` 为 true。录制时不循环。
+- 书签：`bookmark` 为 add（`time` 默认当前时间，可带 `label`）、rename（`index`、`label`）、delete（`index`）、go（`index`，跳过去）、loop（`index`：从这个书签到下一个设为循环并跳到开头）、clear。
+- `member`（从 1 开始）加 `solo:true`：只显示这个成员，其他人不画出来（截图、录像和舞台大屏里也是）。跟拍用 camera 的 track。
+- `stickers`：叠在镜头上的贴纸（`has_stickers` 为 false 时这场演出没有，开关不起作用）。
+- `effects`：粒子和光斑特效。
+- `blur`：景深、柔焦、动感/放射模糊和画面扭曲（内容自带的画面后期）。status 的 `blur_now` 列出内容此刻打开的种类（depth_of_field、soft_focus、motion_blur、distortion，不管开关），`blur_removed` 为 true 表示正被去掉。
+- `hidden_renderers`：此刻被隐藏的渲染器个数，用来确认隐藏生效。
+- 镜像、停顿秒数、贴纸和特效开关是全局设置，下次打开还在；循环区间和书签按演出保存，再打开时区间还在但不自动循环。
 
 ## 5. 镜头关键帧的确切行为
 

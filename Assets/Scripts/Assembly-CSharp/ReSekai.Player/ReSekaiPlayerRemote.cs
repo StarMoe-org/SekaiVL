@@ -36,21 +36,38 @@ namespace ReSekai
 		{
 			new Tool { Name = "playback", Run = (r, c) => r.Playback(c),
 				Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"play\",\"pause\",\"seek\",\"speed\",\"step\",\"chapter\"]},"
-					+ "\"time\":{\"type\":\"number\",\"description\":\"seek 的目标，秒\"},\"value\":{\"type\":\"number\",\"description\":\"speed 的倍速（0.25/0.5/1/2）、step 的帧数（±1）或 chapter 的章节序号\"}}", "action"),
+					+ "\"time\":{\"type\":\"number\",\"description\":\"seek 的目标，秒\"},\"value\":{\"type\":\"number\",\"description\":\"speed 的倍速（0.25/0.5/0.75/1/2，" + ReSekaiPlayerApp.SpeedSound + "）、step 的帧数（±1）或 chapter 的章节序号\"}}", "action"),
 				Description = ReSekaiPlayerApp.HasChapters ? "播放控制：播放、暂停、跳到某秒、倍速、逐帧、跳到章节。" : "播放控制：播放、暂停、跳到某秒、倍速、逐帧。" },
 			new Tool { Name = "camera", Run = (r, c) => r.MoveCamera(c),
 				Schema = Schema("{\"preset\":{\"type\":\"string\",\"enum\":[\"front\",\"close\",\"high\",\"left\",\"right\"]},"
-					+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"相机位置 [x,y,z]，舞台中心在原点，y 向上，观众席在 -z\"},"
+					+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"相机位置 [x,y,z]，舞台中心在原点，y 向上，观众席在 " + (ReSekaiPlayerApp.FrontYaw == 0f ? "-z" : "+z") + "\"},"
 					+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
 					+ "\"fov\":{\"type\":\"number\",\"description\":\"视角，度\"},\"roll\":{\"type\":\"number\"},"
-					+ "\"follow\":{\"type\":\"integer\",\"description\":\"跟随第几个角色，0 为不跟随\"},"
+					+ "\"follow\":{\"type\":\"integer\",\"description\":\"镜头看向第几个角色（只转向，不移动），0 为不看\"},"
+					+ "\"track\":{\"type\":\"integer\",\"description\":\"跟拍第几个角色：镜头随这个角色在舞台上移动，方向固定对着舞台（不随角色转身），0 为停止跟拍（机位留在原处）\"},"
+					+ "\"track_view\":{\"type\":\"string\",\"enum\":[\"front\",\"back\",\"left\",\"right\",\"top\"],\"description\":\"跟拍方向，以观众席为正面：front 面对面看脸，back 在身后、和角色同一朝向，left、right 两侧，top 俯视\"},"
+					+ "\"track_distance\":{\"type\":\"number\",\"description\":\"跟拍距离，米（1.5–20，默认 5）\"},"
 					+ "\"use_keyframes\":{\"type\":\"boolean\",\"description\":\"按用户的镜头关键帧运动\"}"
 					+ (ReSekaiPlayerApp.HasOriginalCamera
 						? ",\"original\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words("true 切回", ReSekaiPlayerApp.Noun, "自带运镜（其他参数不用给）") + "\"}}"
 						: "}")),
 				Description = ReSekaiPlayerApp.HasOriginalCamera
-					? ReSekaiPlayer.Words("摆机位：切回", ReSekaiPlayerApp.Noun, "原镜头，或用自由镜头的预设、指定位置和朝向、视角、跟随角色。摆机位会切到自由镜头并关掉关键帧路径，除非 use_keyframes 为 true。")
-					: "摆机位：预设、指定位置和朝向、视角、跟随角色。改机位时会关掉关键帧路径，除非 use_keyframes 为 true。" },
+					? ReSekaiPlayer.Words("摆机位：切回", ReSekaiPlayerApp.Noun, "原镜头，或用自由镜头的预设、指定位置和朝向、视角、看向角色（follow）、跟拍角色（track）。摆机位会切到自由镜头并关掉关键帧路径，除非 use_keyframes 为 true；给 preset、position 或 look_at 会停止跟拍。")
+					: "摆机位：预设、指定位置和朝向、视角、看向角色（follow）、跟拍角色（track）。改机位时会关掉关键帧路径，除非 use_keyframes 为 true；给 preset、position 或 look_at 会停止跟拍。" },
+			new Tool { Name = "practice", Run = (r, c) => r.Practice(c),
+				Schema = Schema("{\"mirror\":{\"type\":\"boolean\",\"description\":\"屏幕画面左右镜像（截图和录像不镜像）\"},"
+					+ "\"loop_start\":{\"type\":\"number\",\"description\":\"循环起点，秒\"},\"loop_end\":{\"type\":\"number\",\"description\":\"循环终点，秒（给了起点和终点就打开循环）\"},"
+					+ "\"loop\":{\"type\":\"boolean\",\"description\":\"打开或关闭区间循环（要已有起点和终点；打开时不在区间里会跳到起点）\"},"
+					+ "\"clear_loop\":{\"type\":\"boolean\",\"description\":\"true 清除循环起点和终点\"},"
+					+ "\"gap\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"每次回到起点后暂停几秒并倒数，再接着放\"},"
+					+ "\"bookmark\":{\"type\":\"string\",\"enum\":[\"add\",\"rename\",\"delete\",\"clear\",\"loop\",\"go\"],\"description\":\"书签：add 在 time（默认当前时间）加，可带 label；rename、delete、go（跳过去）、loop（这一段到下一个书签设为循环并跳到开头）用 index；clear 全部删除\"},"
+					+ "\"index\":{\"type\":\"integer\",\"description\":\"书签序号，从 1 开始\"},\"time\":{\"type\":\"number\",\"description\":\"秒\"},\"label\":{\"type\":\"string\",\"description\":\"书签名（最多 24 字）\"},"
+					+ "\"member\":{\"type\":\"integer\",\"description\":\"练习的成员，从 1 开始，0 为不选\"},"
+					+ "\"solo\":{\"type\":\"boolean\",\"description\":\"只显示 member 这一个人，其他成员不画出来（录像里也是）\"},"
+					+ "\"stickers\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun, "原镜头叠在画面上的贴纸、文字和画框（自由镜头下总是隐藏）") + "\"},"
+					+ "\"effects\":{\"type\":\"boolean\",\"description\":\"粒子和光斑特效\"},"
+					+ "\"blur\":{\"type\":\"boolean\",\"description\":\"景深、柔焦、动感模糊和画面扭曲" + (ReSekaiPlayerApp.HasOriginalCamera ? "（自由镜头下总是关掉）" : "") + "\"}}"),
+				Description = "练习模式（学舞蹈用）：镜像、区间循环（重来前停顿倒数）、分段书签、只看一人、隐藏贴纸、特效和画面模糊。不给参数只返回当前状态。跟拍用 camera 的 track。循环点和书签按歌自动保存。" },
 			new Tool { Name = "keyframes", Run = (r, c) => r.EditKeyframes(c),
 				Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"list\",\"set\",\"add\",\"update\",\"delete\",\"clear\",\"undo\",\"redo\",\"save_scheme\",\"load_scheme\",\"list_schemes\",\"delete_scheme\"],\"default\":\"list\"},"
 					+ "\"keyframes\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"set：整套替换（一步可撤销）。每项 {time, position, look_at 或 forward, fov, roll, follow, ease}，格式同 list 的输出\"},"
@@ -123,6 +140,8 @@ namespace ReSekai
 				o["characters"] = p.CharacterCount;
 				o["cast"] = Cast(p);
 				o["camera"] = CameraState(p);
+				ReSekaiPractice practice = ReSekaiPractice.Of(p);
+				if (practice != null) o["practice"] = PracticeState(p, practice);
 				o["quality"] = new JObject
 				{
 					["active"] = p.ActiveQuality?.Summary(), ["output_size"] = new JArray(p.CurrentOutputSize.x, p.CurrentOutputSize.y),
@@ -175,6 +194,7 @@ namespace ReSekai
 				["forward"] = Vec(main.transform.forward),
 				["fov"] = Math.Round(main.fieldOfView, 1),
 				["follow"] = cam.LockOnCharacterIndex + 1,
+				["track"] = cam.TrackCharacterIndex + 1,
 				["keyframes"] = p.ReplayTimeline.Keyframes.Count,
 				["use_keyframes"] = p.ReplayTimeline.PathPlaybackEnabled
 			};
@@ -182,7 +202,49 @@ namespace ReSekai
 			{
 				o["mode"] = p.UseOriginalCamera ? "original" : "free";
 			}
+			if (cam.TrackCharacterIndex >= 0)
+			{
+				o["track_view"] = ReSekaiFreeCamera.TrackViewKeys[(int)cam.TrackViewMode];
+				o["track_distance"] = Math.Round(cam.TrackDistance, 2);
+			}
 			return o;
+		}
+
+		private static JObject PracticeState(IReSekaiPlayer p, ReSekaiPractice practice)
+		{
+			long origin = p.Clock.StartMs;
+			var marks = new JArray();
+			for (int i = 0; i < practice.Bookmarks.Count; i++)
+			{
+				var b = practice.Bookmarks[i];
+				marks.Add(new JObject { ["index"] = i + 1, ["time"] = Math.Round((b.timeMs - origin) / 1000.0, 3), ["label"] = b.label });
+			}
+			return new JObject
+			{
+				["mirror"] = practice.Mirror,
+				["loop"] = new JObject
+				{
+					["enabled"] = practice.LoopEnabled, ["active"] = practice.LoopActive, ["gap"] = practice.GapSec,
+					["start"] = practice.LoopStartMs >= 0L ? (JToken)Math.Round((practice.LoopStartMs - origin) / 1000.0, 3) : null,
+					["end"] = practice.HasLoopRange ? (JToken)Math.Round((practice.LoopEndMs - origin) / 1000.0, 3) : null
+				},
+				["counting_down"] = practice.CountingDown,
+				["bookmarks"] = marks,
+				["member"] = practice.Member + 1, ["solo"] = practice.Solo,
+				["stickers"] = practice.StickersShown, ["has_stickers"] = practice.HasStickers, ["effects"] = practice.EffectsShown,
+				["hidden_renderers"] = practice.HiddenCount,
+				["blur"] = practice.BlurShown, ["blur_removed"] = practice.BlurOut, ["blur_now"] = BlurList(practice.BlurNow)
+			};
+		}
+
+		private static JArray BlurList(int bits)
+		{
+			var list = new JArray();
+			for (int i = 0; i < ReSekaiPractice.BlurKinds.Length; i++)
+			{
+				if ((bits & (1 << i)) != 0) list.Add(ReSekaiPractice.BlurKinds[i]);
+			}
+			return list;
 		}
 
 		/// <summary>Name from the game's character table (e.g. 初音ミク); null when the table is not loaded.</summary>
@@ -255,7 +317,7 @@ namespace ReSekai
 					break;
 				case "speed":
 					float speed = value != null ? (float)value : 1f;
-					if (!new[] { 0.25f, 0.5f, 1f, 2f }.Contains(speed)) throw new ArgumentException("倍速只能是 0.25、0.5、1、2");
+					if (!ReSekaiPlayerHud.Speeds.Contains(speed)) throw new ArgumentException("倍速只能是 " + string.Join("、", ReSekaiPlayerHud.Speeds));
 					p.SetSpeed(speed);
 					break;
 				case "step": p.StepFrame(value != null && (double)value < 0 ? -1 : 1); break;
@@ -287,7 +349,8 @@ namespace ReSekai
 				yield break;
 			}
 			// Placing the camera takes it over from the content's own camera (SekaiMV), starting from where that camera is.
-			if (a["preset"] != null || a["position"] != null || a["look_at"] != null || a["fov"] != null || a["roll"] != null || a["follow"] != null)
+			bool tracks = a["track"] != null || a["track_view"] != null || a["track_distance"] != null;
+			if (a["preset"] != null || a["position"] != null || a["look_at"] != null || a["fov"] != null || a["roll"] != null || a["follow"] != null || tracks)
 			{
 				p.UseOriginalCamera = false;
 			}
@@ -318,12 +381,112 @@ namespace ReSekai
 				int follow = (int)a["follow"];
 				if (follow < 0 || follow > p.CharacterCount) throw new ArgumentException($"follow 要在 0 到 {p.CharacterCount} 之间");
 				cam.LockOnCharacterIndex = follow - 1;
+				if (follow > 0) cam.StopTracking();
+				moved = true;
+			}
+			if (tracks)
+			{
+				if (a["position"] != null || a["look_at"] != null || a["preset"] != null) throw new ArgumentException("track 不能和 preset、position、look_at 一起给");
+				ReSekaiFreeCamera.TrackView view = cam.TrackViewMode;
+				if (a["track_view"] != null)
+				{
+					int v = Array.IndexOf(ReSekaiFreeCamera.TrackViewKeys, (string)a["track_view"]);
+					if (v < 0) throw new ArgumentException("track_view 只能是 front、back、left、right、top");
+					view = (ReSekaiFreeCamera.TrackView)v;
+				}
+				int track = a["track"] != null ? (int)a["track"] : cam.TrackCharacterIndex + 1;
+				if (track < 0 || track > p.CharacterCount) throw new ArgumentException($"track 要在 0 到 {p.CharacterCount} 之间");
+				if (track == 0 && a["track"] == null) throw new ArgumentException("没有在跟拍，先给 track（第几个角色）");
+				if (track > 0)
+				{
+					cam.StartTracking(track - 1, view);
+					// Naming the view again turns back to it after going round by hand.
+					if (a["track_view"] != null) cam.ResetTrackAngle();
+				}
+				else cam.StopTracking();
+				// Starting to track sets its own field of view; one given in the same call wins.
+				if (a["fov"] != null) cam.FieldOfView = Mathf.Clamp((float)a["fov"], 10f, 110f);
+				if (a["track_distance"] != null) cam.TrackDistance = Mathf.Clamp((float)a["track_distance"], ReSekaiFreeCamera.MinTrackDistance, ReSekaiFreeCamera.MaxTrackDistance);
 				moved = true;
 			}
 			if (a["use_keyframes"] != null) p.ReplayTimeline.PathPlaybackEnabled = (bool)a["use_keyframes"];
 			else if (moved || a["fov"] != null || a["roll"] != null) p.ReplayTimeline.PathPlaybackEnabled = false;
 			for (int i = 0; i < 2; i++) yield return null;
 			c.Json(CameraState(p));
+		}
+
+		private IEnumerator Practice(Call c)
+		{
+			IReSekaiPlayer p = IdlePlayer();
+			ReSekaiPractice practice = ReSekaiPractice.Of(p) ?? throw new InvalidOperationException("练习模式不可用");
+			JObject a = c.Args;
+			// Checked before anything changes, so a refused call leaves everything as it was.
+			int member = a["member"] != null ? (int)a["member"] : practice.Member + 1;
+			if (member < 0 || member > p.CharacterCount) throw new ArgumentException($"member 要在 0 到 {p.CharacterCount} 之间");
+			// No member, no solo: member 0 alone ends it.
+			bool solo = (bool?)a["solo"] ?? (member > 0 && practice.Solo);
+			if (solo && member == 0) throw new ArgumentException("solo 需要先选 member");
+			if (a["gap"] != null && (a["gap"].Type != JTokenType.Integer || Array.IndexOf(ReSekaiPractice.Gaps, (int)a["gap"]) < 0))
+			{
+				throw new ArgumentException("gap 只能是 0、1、2、3（整秒）");
+			}
+			if (a["mirror"] != null) practice.Mirror = (bool)a["mirror"];
+			if (a["gap"] != null) practice.GapSec = (int)a["gap"];
+			if ((bool?)a["clear_loop"] == true) practice.ClearLoop();
+			if (a["loop_start"] != null && a["loop_end"] != null)
+			{
+				long start = Ms(p, a["loop_start"]), end = Ms(p, a["loop_end"]);
+				if (end - start < ReSekaiPractice.MinLoopMs) throw new ArgumentException("loop_end 要比 loop_start 至少晚 0.3 秒");
+				if (start < p.Clock.StartMs || end > p.Clock.EndMs) throw new ArgumentException($"循环超出{ReSekaiPlayerApp.Span}范围");
+				practice.SetLoopRange(start, end);
+			}
+			else if (a["loop_start"] != null) practice.SetLoopStart(Ms(p, a["loop_start"]));
+			else if (a["loop_end"] != null) practice.SetLoopEnd(Ms(p, a["loop_end"]));
+			if (a["loop"] != null)
+			{
+				bool on = (bool)a["loop"];
+				if (!practice.SetLoopEnabled(on)) throw new InvalidOperationException("还没有循环起点和终点（loop_start、loop_end）");
+				long now = p.Clock.CurrentTimeMs;
+				if (on && (now < practice.LoopStartMs || now >= practice.LoopEndMs)) p.Seek(practice.LoopStartMs);
+			}
+			string bookmark = (string)a["bookmark"];
+			if (bookmark != null)
+			{
+				int BookmarkIndex()
+				{
+					if (a["index"] == null) throw new ArgumentException("需要 index（从 1 开始）");
+					int index = (int)a["index"];
+					if (index < 1 || index > practice.Bookmarks.Count) throw new ArgumentException($"index 要在 1 到 {practice.Bookmarks.Count} 之间");
+					return index - 1;
+				}
+				switch (bookmark)
+				{
+					case "add":
+						long t = a["time"] != null ? Ms(p, a["time"]) : p.Clock.CurrentTimeMs;
+						if (t < p.Clock.StartMs || t > p.Clock.EndMs) throw new ArgumentException($"time 超出{ReSekaiPlayerApp.Span}范围");
+						practice.AddBookmark(t, (string)a["label"]);
+						break;
+					case "rename":
+						if (ReSekaiPractice.CleanLabel((string)a["label"]).Length == 0) throw new ArgumentException("需要 label");
+						practice.RenameBookmark(BookmarkIndex(), (string)a["label"]);
+						break;
+					case "delete": practice.RemoveBookmark(BookmarkIndex()); break;
+					case "clear": practice.ClearBookmarks(); break;
+					case "go": p.Seek(practice.Bookmarks[BookmarkIndex()].timeMs); break;
+					case "loop": practice.LoopSection(BookmarkIndex()); break;
+					default: throw new ArgumentException("bookmark 只能是 add、rename、delete、clear、loop、go");
+				}
+			}
+			if (a["member"] != null || a["solo"] != null) practice.SetMember(member - 1, solo);
+			if (a["stickers"] != null) practice.StickersShown = (bool)a["stickers"];
+			if (a["effects"] != null) practice.EffectsShown = (bool)a["effects"];
+			if (a["blur"] != null) practice.BlurShown = (bool)a["blur"];
+			// The hiding is applied at the end of the next frame.
+			for (int i = 0; i < 3; i++) yield return null;
+			JObject state = PracticeState(p, practice);
+			state["time"] = Sec(p.Clock.CurrentTimeMs - p.Clock.StartMs);
+			state["paused"] = p.Clock.IsPaused;
+			c.Json(state);
 		}
 
 		private static readonly string[] EaseNames = { "smooth", "linear", "ease", "cut" };
