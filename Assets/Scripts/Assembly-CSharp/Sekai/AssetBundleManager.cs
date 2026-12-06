@@ -295,6 +295,23 @@ namespace Sekai
 			return flag;
 		}
 
+		/// <summary>
+		/// ReSekai mirror (<see cref="global::ReSekai.ReSekaiSource"/>): the manifest is the mirror's bundle index, the files
+		/// come from the mirror without a signature (on the page what was downloaded only counts for the session).
+		/// </summary>
+		public void InitializeWeb(AssetBundleInfo info)
+		{
+			InitLocalPaths();
+			assetBundleURLBase = global::ReSekai.ReSekaiWeb.BundleBase;
+			assetBundleSecondaryURLBase = assetBundleURLBase;
+			onProgress = null;
+			AssetCompareType = CompareType.Crc;
+			_isSecondaryDownload = false;
+			LoadClientAssetBundleInfo();
+			serverAssetBundleInfo = info;
+			ParseServerAssetBundleInfo();
+		}
+
 		public void InitializeForLocalCache()
 		{
 			InitLocalPaths();
@@ -808,7 +825,7 @@ namespace Sekai
 				return false;
 			}
 			var crypt = global::CP.SingletonMonoBehaviour<global::Sekai.APIManager>.Instance.Crypt;
-			AssetBundleInfo info = await global::Cysharp.Threading.Tasks.UniTask.RunOnThreadPool(() =>
+			AssetBundleInfo info = await global::ReSekai.ReSekaiWeb.Run(() =>
 				global::CP.BinarySerializer.Deserialize<AssetBundleInfo>(crypt.DecryptBytes(global::System.IO.File.ReadAllBytes(path))));
 			if (info?.bundles == null || info.bundles.Count == 0)
 			{
@@ -1227,7 +1244,9 @@ namespace Sekai
 				}
 			}
 			if (serverAssetBundleInfo.bundles.TryGetValue(bundleName, out AssetBundleElement server) && !server.isBuiltin
-				&& global::ReSekai.ReSekaiCache.IsComplete(GetServerInfoAssetBundleName(bundleName), server.fileSize))
+				// The index gives the game's file sizes; the mirror's decrypted copies differ by a few bytes, so with the
+				// mirror any stored copy counts (files are put in place only once downloaded in full).
+				&& global::ReSekai.ReSekaiCache.IsComplete(GetServerInfoAssetBundleName(bundleName), global::ReSekai.ReSekaiSource.Mirror ? 0L : server.fileSize))
 			{
 				if (clientAssetBundleInfo.bundles.ContainsKey(bundleName))
 				{
@@ -1365,7 +1384,10 @@ namespace Sekai
 			onFinishedDownload = onFinished;
 			onErrorDownload = onError;
 			downloadRequestHeaders.Clear();
-			downloadRequestHeaders.Add("Cookie", global::CP.SingletonMonoBehaviour<global::Sekai.APIManager>.Instance.SignedCookieSignature);
+			if (!global::ReSekai.ReSekaiSource.Mirror)
+			{
+				downloadRequestHeaders.Add("Cookie", global::CP.SingletonMonoBehaviour<global::Sekai.APIManager>.Instance.SignedCookieSignature);
+			}
 			parallelDLControlState = ParallelDownloadControlStatus.InProgress;
 			this.onProgress = onProgress;
 			global::CP.SystemUtility.StopCoroutine(this, updateClientInfoCoroutine);
@@ -1611,6 +1633,10 @@ namespace Sekai
 
 		private string CreateDownloadUrl(string bundleName, bool isRetry)
 		{
+			if (global::ReSekai.ReSekaiSource.Mirror)
+			{
+				return global::ReSekai.ReSekaiWeb.BundleUrl(bundleName, serverAssetBundleInfo.bundles[bundleName].hash);
+			}
 			return CombineUrl(isRetry ? assetBundleURLBase : (_isSecondaryDownload ? (serverAssetBundleInfo.bundles[bundleName].isRelocate ? assetBundleSecondaryURLBase : assetBundleURLBase) : assetBundleURLBase), bundleName);
 		}
 
@@ -1618,7 +1644,8 @@ namespace Sekai
 		{
 			if (serverAssetBundleInfo.bundles.ContainsKey(bundleName))
 			{
-				string url = CreateDownloadUrl(bundleName, isRetry) + string.Format("?t={0}", global::System.DateTime.Now.ToString("yyyyMMddHHmmss"));
+				// ReSekai mirror: no time stamp, the URL carries the bundle's hash and caches may keep it.
+				string url = CreateDownloadUrl(bundleName, isRetry) + (global::ReSekai.ReSekaiSource.Mirror ? string.Empty : string.Format("?t={0}", global::System.DateTime.Now.ToString("yyyyMMddHHmmss")));
 				string serverInfoAssetBundleName = GetServerInfoAssetBundleName(bundleName);
 				CreateAssetBundleCacheDirectory(serverAssetBundleInfo.bundles[bundleName].cacheDirectoryName);
 				// ReSekai: written under a temporary name, the shared folder may get the same file from another app meanwhile.
@@ -1843,6 +1870,8 @@ namespace Sekai
 					if (!element.isBuiltin && !global::ReSekai.ReSekaiBundlePatcher.IsPatchFailure(dataPath))
 					{
 						DeleteBundle(bundleName);
+						// ReSekai: the file goes too, or the next download would keep it (unless another app has it open).
+						global::ReSekai.ReSekaiCache.TryDelete(dataPath);
 						global::CP.LogUtility.LogError("[LoadAssetBundle]Delete Cache:" + bundleName);
 					}
 					onFinished?.Invoke(null);
@@ -1938,6 +1967,7 @@ namespace Sekai
 						if (!assetBundleElement.isBuiltin && !global::ReSekai.ReSekaiBundlePatcher.IsPatchFailure(storageAssetBundleName))
 						{
 							bool flag2 = DeleteBundle(bundleName);
+							global::ReSekai.ReSekaiCache.TryDelete(storageAssetBundleName);
 							global::CP.LogUtility.LogError("[LoadAssetBundle]Delete Cache:" + bundleName);
 						}
 						assetBundleResource = null;

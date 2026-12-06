@@ -18,6 +18,7 @@ namespace Sekai.VLPlayer
 	/// 3. Fetches & decrypts AppInfoResponse from https://game-version.sekai.colorfulpalette.org/{appVersion}/{appHash}
 	/// 4. Initializes AssetBundleManager and fetches AssetBundleInfo manifest from official CDN
 	/// 5. Downloads & disk-caches the 14 required MasterData JSON tables and loads MasterDataManager
+	/// In the browser 2-4 are one step: the bundle index of the mirror the files come from (ReSekaiWeb).
 	/// </summary>
 	public static class VLCdnClient
 	{
@@ -64,6 +65,22 @@ namespace Sekai.VLPlayer
 			try
 			{
 				if (!master.IsLoaded) await master.LoadFromCacheDirectoryAsync(dir, ver.DataVersion);
+				if (ReSekai.ReSekaiSource.Mirror)
+				{
+					// The page keeps no manifest (the browser revalidates the index); elsewhere the last sync left a copy.
+					onStatus?.Invoke("获取资源清单…");
+					global::Sekai.AssetBundleInfo index = ReSekai.ReSekaiWeb.Active
+						? await ReSekai.ReSekaiSource.LoadMirrorIndexAsync(CancellationToken.None)
+						: await ReSekai.ReSekaiSource.LoadCachedMirrorIndexAsync();
+					if (index != null)
+					{
+						InitializeWebBundles(index);
+						IsOfflineReady = true;
+						return master.IsLoaded;
+					}
+					// No copy of the mirror's index yet: the official manifest from an earlier sync, if there is one.
+					if (!ReSekai.ReSekaiSource.FallBack("no saved index")) return false;
+				}
 				InitializeBundleManager(localOnly: true);
 				IsOfflineReady = await CP.SingletonMonoBehaviour<global::Sekai.AssetBundleManager>.Instance.LoadCachedResourceListAsync(ver.AssetVersion);
 			}
@@ -95,22 +112,47 @@ namespace Sekai.VLPlayer
 				version.AssetVersion = info.assetVersion;
 				version.AssetHash = info.assetHash;
 
-				onStatus?.Invoke("2/5 获取下载签名…");
-				await EnsureSignedCookieAsync(forceRefreshCookie, ct: ct);
-
-				onStatus?.Invoke($"3/5 获取应用信息 {info.appVersion}…");
-				await FetchAppInfoAsync(info.appVersion, info.appHash, ct);
-
-				onStatus?.Invoke($"4/5 获取资源清单 {info.assetVersion}…");
-				try
+				ReSekai.ReSekaiSource.ResetFallBack();
+				global::Sekai.AssetBundleInfo mirrorIndex = null;
+				if (ReSekai.ReSekaiSource.Mirror)
 				{
-					await RefreshAssetBundleManifestAsync(ct);
+					onStatus?.Invoke("2/5 获取镜像资源清单…");
+					try
+					{
+						mirrorIndex = await ReSekai.ReSekaiSource.LoadMirrorIndexAsync(ct);
+					}
+					catch (Exception ex) when (!(ex is OperationCanceledException) && ReSekai.ReSekaiSource.FallBack(ex.Message))
+					{
+						onStatus?.Invoke("镜像资源清单获取失败，改用官方…");
+					}
 				}
-				catch (Exception ex) when (!forceRefreshCookie && !(ex is OperationCanceledException))
+				if (mirrorIndex != null)
 				{
-					// Most likely the saved signature expired early.
-					await EnsureSignedCookieAsync(true, ct: ct);
-					await RefreshAssetBundleManifestAsync(ct);
+					if (mirrorIndex.version != info.assetVersion)
+					{
+						Debug.LogWarning($"[VLCdn] mirror has assets {mirrorIndex.version}, master data says {info.assetVersion}");
+					}
+					InitializeWebBundles(mirrorIndex);
+				}
+				else
+				{
+					onStatus?.Invoke("2/5 获取下载签名…");
+					await EnsureSignedCookieAsync(forceRefreshCookie, ct: ct);
+
+					onStatus?.Invoke($"3/5 获取应用信息 {info.appVersion}…");
+					await FetchAppInfoAsync(info.appVersion, info.appHash, ct);
+
+					onStatus?.Invoke($"4/5 获取资源清单 {info.assetVersion}…");
+					try
+					{
+						await RefreshAssetBundleManifestAsync(ct);
+					}
+					catch (Exception ex) when (!forceRefreshCookie && !(ex is OperationCanceledException))
+					{
+						// Most likely the saved signature expired early.
+						await EnsureSignedCookieAsync(true, ct: ct);
+						await RefreshAssetBundleManifestAsync(ct);
+					}
 				}
 
 				string cacheDir = GetMasterCacheDir(info.dataVersion);
@@ -131,6 +173,7 @@ namespace Sekai.VLPlayer
 				// Only now is the new version usable; until here the previous one stays valid on disk.
 				global::Sekai.ApplicationLocalVersionData.SaveToStorage(version);
 				DeleteOtherMasterVersions(cacheDir);
+				ReSekai.ReSekaiWeb.SyncFiles();
 				LastVersionInfo = info;
 				IsCdnReady = true;
 				IsOfflineReady = true;
@@ -222,7 +265,7 @@ namespace Sekai.VLPlayer
 					}
 					string path = Path.Combine(cacheDir, file);
 					// Shared by all apps; another one may store the same table meanwhile.
-					await UniTask.RunOnThreadPool(() => ReSekai.ReSekaiCache.WriteAllBytes(path, data, replace: true));
+					await ReSekai.ReSekaiWeb.Run(() => ReSekai.ReSekaiCache.WriteAllBytes(path, data, replace: true), ct);
 					done++;
 					onStatus?.Invoke($"5/5 下载主数据 {done}/{missing.Count}");
 				}
@@ -270,7 +313,7 @@ namespace Sekai.VLPlayer
 				await req.SendWebRequest().ToUniTask(cancellationToken: ct);
 				if (req.result != UnityWebRequest.Result.Success)
 				{
-					throw new Exception($"下载签名失败 {req.responseCode} {req.error}");
+					throw new Exception($"下载签名失败 {req.responseCode} {req.error}" + ReSekai.ReSekaiSource.OfficialHint(req.url, req.responseCode));
 				}
 
 				string setCookie = req.GetResponseHeader("Set-Cookie");
@@ -321,7 +364,7 @@ namespace Sekai.VLPlayer
 				await req.SendWebRequest().ToUniTask(cancellationToken: ct);
 				if (req.result != UnityWebRequest.Result.Success)
 				{
-					throw new Exception($"应用信息获取失败 {req.responseCode} {req.error}");
+					throw new Exception($"应用信息获取失败 {req.responseCode} {req.error}" + ReSekai.ReSekaiSource.OfficialHint(req.url, req.responseCode));
 				}
 
 				byte[] encrypted = req.downloadHandler.data;
@@ -333,6 +376,18 @@ namespace Sekai.VLPlayer
 				}
 				global::Sekai.EnvironmentConfig.SetAppInfo(appInfo);
 			}
+		}
+
+		/// <summary>The mirror's index as the manifest (the page has no bundle meta to set up).</summary>
+		private static void InitializeWebBundles(global::Sekai.AssetBundleInfo index)
+		{
+			var metaMgr = ReSekai.ReSekaiWeb.Active ? null : CP.SingletonMonoBehaviour<global::Sekai.AssetBundleMetaManager>.Instance;
+			if (metaMgr != null)
+			{
+				metaMgr.Initialize();
+				metaMgr.SetAssetBundleMeta();
+			}
+			CP.SingletonMonoBehaviour<global::Sekai.AssetBundleManager>.Instance.InitializeWeb(index);
 		}
 
 		private static global::Sekai.AssetBundleManager InitializeBundleManager(bool localOnly = false)
@@ -429,7 +484,7 @@ namespace Sekai.VLPlayer
 				try
 				{
 					onProgress?.Invoke($"{error}，第 {failures} 次重试…", info.AllProgress);
-					if (code == 403)
+					if (code == 403 && !ReSekai.ReSekaiSource.Mirror)
 					{
 						await EnsureSignedCookieAsync(true, ct: ct);
 						abm.RefreshSignedCookie();
@@ -495,7 +550,7 @@ namespace Sekai.VLPlayer
 				await req.SendWebRequest().ToUniTask(cancellationToken: ct);
 				if (req.result != UnityWebRequest.Result.Success)
 				{
-					throw new Exception($"{new Uri(url).Host} 返回 {req.responseCode} {req.error}");
+					throw new Exception($"{new Uri(url).Host} 返回 {req.responseCode} {req.error}" + ReSekai.ReSekaiSource.OfficialHint(url, req.responseCode));
 				}
 				return req.downloadHandler.text;
 			}
@@ -509,7 +564,7 @@ namespace Sekai.VLPlayer
 				await req.SendWebRequest().ToUniTask(cancellationToken: ct);
 				if (req.result != UnityWebRequest.Result.Success)
 				{
-					throw new Exception($"{new Uri(url).Host} 返回 {req.responseCode} {req.error}");
+					throw new Exception($"{new Uri(url).Host} 返回 {req.responseCode} {req.error}" + ReSekai.ReSekaiSource.OfficialHint(url, req.responseCode));
 				}
 				return req.downloadHandler.data;
 			}

@@ -38,6 +38,9 @@ namespace Sekai.VLPlayer
 
 		// Survive the trip into a live and back.
 		private static string searchFilter = string.Empty;
+		private const string PrefOldestFirst = "LIST_OLDEST_FIRST";
+		/// <summary>By start time; earliest first unless switched (the list's order before there was a switch).</summary>
+		private static bool oldestFirst = PlayerPrefs.GetInt(PrefOldestFirst, 1) == 1;
 		private static string typeFilter;
 		private static Vector2 listScroll;
 
@@ -162,6 +165,8 @@ namespace Sekai.VLPlayer
 		private void RebuildList()
 		{
 			List<MasterVirtualLive> found = FindLives(searchFilter).ToList();
+			found.Sort((a, b) => a.startAt != b.startAt ? a.startAt.CompareTo(b.startAt) : a.id.CompareTo(b.id));
+			if (!oldestFirst) found.Reverse();
 			foundCount = found.Count;
 			typeCounts.Clear();
 			foreach (IGrouping<string, MasterVirtualLive> group in found.GroupBy(vl => vl.virtualLiveType ?? string.Empty))
@@ -348,14 +353,27 @@ namespace Sekai.VLPlayer
 				G.Text(new Rect(head.x, head.y + 2f, head.width - unitWidth, head.height), lives.Count.ToString(), 12, G.TextDim, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
 			}
 
-			string filter = G.TextField(col.Take(compact ? 38f : 44f, 12f), "vl-search", searchFilter, 60, "搜索名称或编号", ReSekaiIcon.Search);
+			Rect searchRow = col.Take(compact ? 38f : 44f, 12f);
+			string order = oldestFirst ? "最早在前" : "最新在前";
+			float orderWidth = G.Measure(order, 13) + 46f;
+			string filter = G.TextField(new Rect(searchRow.x, searchRow.y, searchRow.width - orderWidth - 8f, searchRow.height), "vl-search", searchFilter, 60, "搜索名称或编号", ReSekaiIcon.Search);
+			if (G.Button(new Rect(searchRow.xMax - orderWidth, searchRow.y, orderWidth, searchRow.height), order, oldestFirst ? ReSekaiIcon.ChevronUp : ReSekaiIcon.ChevronDown,
+				G.Look.Line, tip: "按开始时间切换顺序", fontSize: 13))
+			{
+				oldestFirst = !oldestFirst;
+				PlayerPrefs.SetInt(PrefOldestFirst, oldestFirst ? 1 : 0);
+				PlayerPrefs.Save();
+				listScroll = Vector2.zero;
+				RebuildList();
+			}
 			if (filter != searchFilter)
 			{
 				searchFilter = filter;
 				listScroll = Vector2.zero;
 				RebuildList();
 			}
-			DrawTypeChips(ref col, compact);
+			// On a phone the chips are the top of the list and scroll away with it, or they would leave it a few rows.
+			if (!compact) col.Y += TypeChips(col.X, col.Y, col.W, false, true);
 
 			Rect view = new Rect(col.X, col.Y, rect.xMax - col.X - 6f, rect.yMax - col.Y - (compact ? 8f : 14f));
 			if (lives.Count == 0)
@@ -363,15 +381,19 @@ namespace Sekai.VLPlayer
 				G.Text(view, IsMasterLoaded ? "没有符合的演出" : launcher.Busy ? "正在同步…" : "还没有演出数据", 13, G.TextFaint, false, TextAnchor.MiddleCenter);
 				return;
 			}
-			float width = Mathf.Min(G.BeginScroll(10, view, ref listScroll, lives.Count * RowHeight), col.W);
+			// Measured and drawn at one width (the narrowest the rows get, beside a scroll bar) so they wrap the same.
+			float chipWidth = Mathf.Min(view.width - 12f, col.W);
+			float top = compact ? TypeChips(0f, 0f, chipWidth, true, false) : 0f;
+			float width = Mathf.Min(G.BeginScroll(10, view, ref listScroll, top + lives.Count * RowHeight), col.W);
+			if (compact) TypeChips(0f, 0f, chipWidth, true, true);
 			// Only what is visible: the list has several hundred rows.
-			int first = Mathf.Max(0, Mathf.FloorToInt(listScroll.y / RowHeight));
-			int last = Mathf.Min(lives.Count - 1, Mathf.CeilToInt((listScroll.y + view.height) / RowHeight));
+			int first = Mathf.Max(0, Mathf.FloorToInt((listScroll.y - top) / RowHeight));
+			int last = Mathf.Min(lives.Count - 1, Mathf.CeilToInt((listScroll.y - top + view.height) / RowHeight));
 			for (int i = first; i <= last; i++)
 			{
 				MasterVirtualLive vl = lives[i];
 				bool on = selected != null && selected.id == vl.id;
-				Rect row = new Rect(0f, i * RowHeight, width, RowHeight - 4f);
+				Rect row = new Rect(0f, top + i * RowHeight, width, RowHeight - 4f);
 				if (G.ListRow(row, on, vl.id)) Select(vl);
 				if (Event.current.type != EventType.Repaint) continue;
 				G.Text(new Rect(row.x + 6f, row.y, 46f, row.height), vl.id.ToString(), 13, on ? G.AccentColor : G.TextFaint, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
@@ -382,37 +404,41 @@ namespace Sekai.VLPlayer
 			G.EndScroll();
 		}
 
-		/// <summary>全部 and one chip per kind found, with counts; they wrap onto more lines when the panel is narrow.</summary>
-		private void DrawTypeChips(ref G.Column col, bool compact)
+		/// <summary>
+		/// 全部 and one chip per kind found, with counts; they wrap onto more lines when the panel is narrow. Returns the
+		/// height they take with the gap under them; <paramref name="draw"/> false only measures.
+		/// </summary>
+		private float TypeChips(float left, float top, float w, bool compact, bool draw)
 		{
-			if (typeCounts.Count < 2) return;
+			if (typeCounts.Count < 2) return 0f;
 			float height = compact ? 30f : 34f;
-			float x = col.X, y = col.Y, right = col.X + col.W;
+			float x = left, y = top, right = left + w;
 			string picked = typeFilter;
 			bool changed = false;
 			for (int i = -1; i < typeCounts.Count; i++)
 			{
 				string name = i < 0 ? "全部" : TypeName(typeCounts[i].Key);
 				string count = (i < 0 ? foundCount : typeCounts[i].Value).ToString();
-				float w = G.ChipWidth(name, count);
-				if (x + w > right + 0.5f && x > col.X)
+				float cw = G.ChipWidth(name, count);
+				if (x + cw > right + 0.5f && x > left)
 				{
-					x = col.X;
+					x = left;
 					y += height + 8f;
 				}
 				string key = i < 0 ? null : typeCounts[i].Key;
-				if (G.Chip(new Rect(x, y, w, height), name, count, typeFilter == key) && typeFilter != key)
+				if (draw && G.Chip(new Rect(x, y, cw, height), name, count, typeFilter == key) && typeFilter != key)
 				{
 					picked = key;
 					changed = true;
 				}
-				x += w + 6f;
+				x += cw + 6f;
 			}
-			col.Y = y + height + (compact ? 8f : 14f);
-			if (!changed) return;
+			float used = y + height + (compact ? 8f : 14f) - top;
+			if (!changed) return used;
 			typeFilter = picked;
 			listScroll = Vector2.zero;
 			RebuildList();
+			return used;
 		}
 
 		private void DrawDetail(Rect rect)

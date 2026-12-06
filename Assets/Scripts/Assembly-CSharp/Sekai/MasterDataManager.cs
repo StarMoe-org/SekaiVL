@@ -67,7 +67,7 @@ namespace Sekai
 		public async UniTask LoadFromCacheDirectoryAsync(string dirPath, string dataVersion, Action<string> onProgress = null)
 		{
 			onProgress?.Invoke("Parsing MasterData JSON...");
-			await UniTask.RunOnThreadPool(() =>
+			await ReSekai.ReSekaiWeb.Run(() =>
 			{
 				var vlList = ReadJsonArray<MasterVirtualLive>(Path.Combine(dirPath, "virtualLives.json"));
 				var c3dList = ReadJsonArray<MasterCharacter3D>(Path.Combine(dirPath, "character3ds.json"));
