@@ -18,7 +18,7 @@ namespace ReSekai
 	/// </summary>
 	public partial class ReSekaiPlayerHud : MonoBehaviour
 	{
-		private enum Drawer { None, Camera, Chapters, Practice, Output }
+		private enum Drawer { None, Camera, Chapters, Practice, VR, Output }
 
 		public static readonly float[] Speeds = { 0.25f, 0.5f, 0.75f, 1f, 2f };
 		private static readonly string[] ModeLabels = { "MP4", "JPG 序列", "PNG 序列" };
@@ -526,10 +526,10 @@ namespace ReSekai
 
 		// ------------------------------------------------------------------ top bar
 
-		private static readonly string[] TopLabels = { "镜头编辑", "镜头", "章节", "练习", "画面与录制" };
-		private static readonly ReSekaiIcon[] TopIcons = { ReSekaiIcon.Pencil, ReSekaiIcon.Camera, ReSekaiIcon.List, ReSekaiIcon.Music, ReSekaiIcon.Record };
-		private static readonly Drawer[] TopDrawers = { Drawer.None, Drawer.Camera, Drawer.Chapters, Drawer.Practice, Drawer.Output };
-		private readonly float[] topWidths = new float[5];
+		private static readonly string[] TopLabels = { "镜头编辑", "镜头", "章节", "练习", "VR", "画面与录制" };
+		private static readonly ReSekaiIcon[] TopIcons = { ReSekaiIcon.Pencil, ReSekaiIcon.Camera, ReSekaiIcon.List, ReSekaiIcon.Music, ReSekaiIcon.Eye, ReSekaiIcon.Record };
+		private static readonly Drawer[] TopDrawers = { Drawer.None, Drawer.Camera, Drawer.Chapters, Drawer.Practice, Drawer.VR, Drawer.Output };
+		private readonly float[] topWidths = new float[6];
 
 		private void DrawTopBar(Rect stage)
 		{
@@ -546,7 +546,7 @@ namespace ReSekai
 			float width = 4f;
 			for (int i = 0; i < TopLabels.Length; i++)
 			{
-				bool has = TopDrawers[i] != Drawer.Chapters || ReSekaiPlayerApp.HasChapters;
+				bool has = TopDrawers[i] == Drawer.Chapters ? ReSekaiPlayerApp.HasChapters : TopDrawers[i] != Drawer.VR || VR != null;
 				topWidths[i] = !has ? 0f : compact ? 40f : G.ButtonWidth(TopLabels[i], TopIcons[i], 13, 40f, null, ReSekaiIcon.None, null, true, 14f);
 				if (has) width += topWidths[i] + 4f;
 			}
@@ -938,7 +938,8 @@ namespace ReSekai
 
 		private static readonly string[] OutputTabLabels = { "画面", "画质", "录制" };
 
-		private string DrawerTitle => drawer == Drawer.Camera ? "镜头" : drawer == Drawer.Chapters ? "章节" : drawer == Drawer.Practice ? "练习" : "画面与录制";
+		private string DrawerTitle => drawer == Drawer.Camera ? "镜头" : drawer == Drawer.Chapters ? "章节" : drawer == Drawer.Practice ? "练习"
+			: drawer == Drawer.VR ? "VR" : "画面与录制";
 
 		/// <summary>A phone held sideways: too low to fit a drawer between the bars, so it runs down to the edge.</summary>
 		private static bool CoversBottom(Rect area) => !Docks(area) && area.height < 520f;
@@ -998,6 +999,7 @@ namespace ReSekai
 			if (drawer == Drawer.Camera) DrawCameraTab();
 			else if (drawer == Drawer.Chapters) DrawChaptersTab();
 			else if (drawer == Drawer.Practice) DrawPracticeTab();
+			else if (drawer == Drawer.VR) DrawVRTab();
 			else if (outputTab == 0) DrawViewTab();
 			else if (outputTab == 1) DrawQualityTab();
 			else DrawRecordTab();
@@ -1115,25 +1117,6 @@ namespace ReSekai
 			{
 				player.FrontView.FadeEnabled = G.LSwitchRow("转场淡入淡出", player.FrontView.FadeEnabled, null, audience.HasValue);
 			}
-			DrawVR();
-		}
-
-		private ReSekaiVR vr;
-
-		private void DrawVR()
-		{
-			if (vr == null && player is Component owner) vr = owner.GetComponent<ReSekaiVR>();
-			if (vr == null) return;
-			GUILayout.Space(10f);
-			G.LLabel("VR");
-			int pick = G.LSegmented(ReSekaiVR.ModeLabels, (int)vr.Mode);
-			if (pick >= 0 && pick != (int)vr.Mode) vr.SetMode((ReSekaiVRMode)pick);
-			if (vr.StatusText != null) G.LCaption(vr.StatusText);
-			if (vr.Mode == ReSekaiVRMode.Off) return;
-			G.LLabel("清晰度");
-			pick = G.LSegmented(ReSekaiVR.ScaleLabels, vr.ScaleIndex);
-			if (pick >= 0) vr.ScaleIndex = pick;
-			G.LCaption(vr.Mode == ReSekaiVRMode.Preview ? ReSekaiVR.PreviewHelp : ReSekaiVR.HeadsetHelp);
 		}
 
 		// ---- 画质: one set for watching, one for recording

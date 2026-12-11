@@ -95,12 +95,8 @@ namespace Sekai.VLPlayer
 				Page = "演出",
 				MasterUrl = () => EnvironmentConfig.MasterDataBaseUrl,
 				SetMasterUrl = url => EnvironmentConfig.MasterDataBaseUrl = url,
-				SourceNames = new[] { "GitHub", "ghfast", "gh-proxy" },
-				SourceUrls = new[]
-				{
-					EnvironmentConfig.DEFAULT_MASTER_DATA_BASE_URL, EnvironmentConfig.MIRROR_GHFAST_MASTER_DATA_BASE_URL,
-					EnvironmentConfig.MIRROR_GHPROXY_MASTER_DATA_BASE_URL
-				},
+				SourceNames = EnvironmentConfig.MasterDataSourceNames,
+				SourceUrls = EnvironmentConfig.MasterDataSourceUrls,
 				Sync = force => SyncAsync(force).Forget(),
 				CacheCleaned = () =>
 				{
@@ -315,9 +311,9 @@ namespace Sekai.VLPlayer
 		private void OnGUI()
 		{
 			Rect body = launcher.Begin();
-			if (launcher.Page == 1)
+			if (launcher.Page != 0)
 			{
-				launcher.DrawSettings(body);
+				launcher.DrawPage(body);
 			}
 			else if (body.width < 720f)
 			{

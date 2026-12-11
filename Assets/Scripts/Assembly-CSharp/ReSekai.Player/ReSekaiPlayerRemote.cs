@@ -135,8 +135,10 @@ namespace ReSekai
 					+ "\"move\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"沿视线水平走 [右, 上, 前]，米\"},"
 					+ "\"look\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"[转身度数（正为向右）, 抬头低头度数（正为低头，只用于预览）]\"},"
 					+ "\"snapshot\":{\"type\":\"boolean\",\"default\":false,\"description\":\"返回窗口里的左右眼画面（JPG）\"},"
-					+ "\"width\":{\"type\":\"integer\",\"default\":1280,\"description\":\"snapshot 的宽度\"}}"),
-				Description = "VR（仅 Windows）：开关预览或 SteamVR、换观看位置、走动转身，返回状态（每眼分辨率、帧率、头显刷新率、送给 SteamVR 的帧数和错误码、手柄是否连上、头的位置和朝向）。" },
+					+ "\"width\":{\"type\":\"integer\",\"default\":1280,\"description\":\"snapshot 的宽度\"},"
+					+ "\"show\":{\"type\":\"object\",\"properties\":{\"characters\":{\"type\":\"boolean\"},\"effects\":{\"type\":\"boolean\"},\"audience\":{\"type\":\"boolean\"},\"stage\":{\"type\":\"boolean\"},\"screens\":{\"type\":\"boolean\"}},"
+					+ "\"description\":\"VR 画面里显示哪些部分：角色、特效、观众、舞台、舞台屏幕；只给要改的（记住到下次）\"}}"),
+				Description = "VR（仅 Windows）：开关预览或 SteamVR、换观看位置、走动转身、选 VR 里显示的部分，返回状态（每眼分辨率、帧率、头显刷新率、送给 SteamVR 的帧数和错误码、手柄是否连上、头的位置和朝向）。" },
 		};
 
 		/// <summary>The player part of status, after the app's own screen and content fields.</summary>
@@ -775,6 +777,15 @@ namespace ReSekai
 			if (vr == null) throw new InvalidOperationException("这个版本没有 VR（只有 Windows 版有）");
 			JObject a = c.Args;
 			if (a["scale"] != null) vr.ScaleIndex = (int)a["scale"];
+			if (a["show"] is JObject show)
+			{
+				foreach (JProperty part in show.Properties())
+				{
+					int k = Array.IndexOf(ReSekaiVRLayers.Keys, part.Name);
+					if (k < 0) throw new ArgumentException("show 里没有 " + part.Name);
+					vr.Layers.SetShown(ReSekaiVRLayers.Order[k], (bool)part.Value);
+				}
+			}
 			if (a["mode"] != null)
 			{
 				string wanted = (string)a["mode"];
@@ -805,38 +816,25 @@ namespace ReSekai
 			if (((bool?)a["snapshot"] ?? false) && vr.Mirror != null)
 			{
 				yield return new WaitForEndOfFrame();
-				Texture source = vr.Mirror;
-				int width = Mathf.Clamp((int?)a["width"] ?? 1280, 320, 2560);
-				int height = Mathf.Max(2, Mathf.RoundToInt(width * (float)source.height / source.width));
-				RenderTexture target = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Linear);
-				var picture = new Texture2D(width, height, TextureFormat.RGB24, false);
-				try
-				{
-					Graphics.Blit(source, target);
-					RenderTexture previous = RenderTexture.active;
-					RenderTexture.active = target;
-					picture.ReadPixels(new Rect(0, 0, width, height), 0, 0, false);
-					RenderTexture.active = previous;
-					c.Image(picture.EncodeToJPG(85));
-				}
-				finally
-				{
-					RenderTexture.ReleaseTemporary(target);
-					Destroy(picture);
-				}
+				byte[] jpg = vr.MirrorJpg((int?)a["width"] ?? 1280);
+				if (jpg != null) c.Image(jpg);
 			}
-			Vector3 head = vr.HeadPosition;
-			Vector3 angles = vr.HeadRotation.eulerAngles;
-			c.Json(new JObject
+			JObject reply = vr.StatusJson();
+			reply["show"] = VRLayerState(vr.Layers, false);
+			reply["renderers"] = VRLayerState(vr.Layers, true);
+			c.Json(reply);
+		}
+
+		/// <summary>Each part: shown or not, or how many renderers it had at the last look (only looked at while one is off).</summary>
+		private static JObject VRLayerState(ReSekaiVRLayers layers, bool counts)
+		{
+			var o = new JObject();
+			for (int i = 0; i < ReSekaiVRLayers.Keys.Length; i++)
 			{
-				["mode"] = vr.Mode.ToString().ToLowerInvariant(), ["rendering"] = vr.IsRendering, ["status"] = vr.StatusText,
-				["eye_size"] = new JArray(vr.EyeSize.x, vr.EyeSize.y), ["fps"] = Math.Round(vr.FramesPerSecond, 1),
-				["refresh_hz"] = vr.RefreshHz, ["headset_tracked"] = vr.HeadsetTracked,
-				["hands"] = new JArray(vr.HandConnected(0), vr.HandConnected(1)),
-				["submitted"] = ReSekaiVR.SubmittedFrames, ["submit_error"] = ReSekaiVR.LastSubmitError, ["spot"] = vr.SpotLabel,
-				["head"] = new JArray(Math.Round(head.x, 3), Math.Round(head.y, 3), Math.Round(head.z, 3)),
-				["head_yaw"] = Math.Round(angles.y, 1), ["head_pitch"] = Math.Round(Mathf.DeltaAngle(0f, angles.x), 1)
-			});
+				ReSekaiVRLayer layer = ReSekaiVRLayers.Order[i];
+				o[ReSekaiVRLayers.Keys[i]] = counts ? (JToken)layers.CountOf(layer) : layers.IsShown(layer);
+			}
+			return o;
 		}
 
 		// Three frames each: 0.05–0.3 s depending on the picture settings, so 200 stay well inside the call timeout.

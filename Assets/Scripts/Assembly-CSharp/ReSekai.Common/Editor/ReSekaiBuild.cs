@@ -117,6 +117,25 @@ public static class ReSekaiAndroidBuild
 	}
 }
 
+#if UNITY_ANDROID
+/// <summary>The permission to hand an update to the system's package installer (ReSekaiInstaller).</summary>
+public sealed class ReSekaiAndroidManifest : UnityEditor.Android.IPostGenerateGradleAndroidProject
+{
+	public int callbackOrder => 0;
+
+	public void OnPostGenerateGradleAndroidProject(string path)
+	{
+		const string permission = "android.permission.REQUEST_INSTALL_PACKAGES";
+		string file = Path.Combine(path, "src", "main", "AndroidManifest.xml");
+		string xml = File.ReadAllText(file);
+		if (xml.Contains(permission)) return;
+		int end = xml.LastIndexOf("</manifest>", StringComparison.Ordinal);
+		if (end < 0) throw new BuildFailedException("AndroidManifest.xml has no </manifest>");
+		File.WriteAllText(file, xml.Insert(end, $"  <uses-permission android:name=\"{permission}\" />\n"));
+	}
+}
+#endif
+
 /// <summary>
 /// WebGL 2 build for browsers: <c>-executeMethod ReSekaiWebBuild.Run [-out Build/Web/SekaiCP] [-release]</c>.
 /// The page template (Web/index.html) and the CJK font (WebFonts) come from ReSekai.Common; framework.js gets the
