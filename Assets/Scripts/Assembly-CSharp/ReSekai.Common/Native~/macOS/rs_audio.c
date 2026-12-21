@@ -104,6 +104,14 @@ static void plog(const char *fmt, ...) {
 	int k = vsnprintf(g_plog + g_plog_n, sizeof g_plog - g_plog_n - 1, fmt, a); va_end(a);
 	if (k > 0) { g_plog_n += (size_t)k < sizeof g_plog - g_plog_n - 1 ? (size_t)k : sizeof g_plog - g_plog_n - 2; g_plog[g_plog_n++] = '\n'; g_plog[g_plog_n] = 0; }
 }
+/* The same, but every line only once: the game sets its AISAC controls on every frame of a fade. */
+static void plog_once(const char *fmt, ...) {
+	static char said[64][128]; static int n; char line[128];
+	va_list a; va_start(a, fmt); vsnprintf(line, sizeof line, fmt, a); va_end(a);
+	for (int i = 0; i < n; i++) if (!strcmp(said[i], line)) return;
+	if (n == 64) return;
+	strcpy(said[n++], line); plog("%s", line);
+}
 static volatile int g_cb_report;   /* set by the device callback when it set a new longest time */
 static void cb_report(void);
 static void unlock(void) {
@@ -587,7 +595,7 @@ RS_API void rs_criAtomExPlayer_SetAisacControlByName(void *h, const char *name, 
 	if (p && name) {
 		int id = rs_acf_find_control(g_acf, name);
 		if (id >= 0) player_set_aisac(p, (uint16_t)id, v);
-		else plog("AISAC control not found: %s", name);
+		else plog_once("AISAC control not found: %s", name);
 	}
 	unlock();
 }
@@ -644,6 +652,11 @@ static double speed_of(rs_player *p) {
 	rs_pool *pool = p->pool ? pool_by_id(p->pool) : NULL;
 	return (pool && pool->stretch && p->ratio > 0.01f) ? 1.0 / p->ratio : 1.0;
 }
+static void add_aisac(rs_pb *pb, const rs_aisac *a, const char *cue) {
+	if (!a->has_vol) return;
+	if (pb->naisacs == MAX_PB_AISACS) { plog_once("cue %s: more than %d AISACs, the others do nothing", cue, MAX_PB_AISACS); return; }
+	pb->aisacs[pb->naisacs] = *a; pb->aisacs[pb->naisacs++].name = NULL;
+}
 /* Builds and adds a playback; returns its id, or 0xFFFFFFFF. All under the lock (the decoder set-up and seek take well under
    a few milliseconds), so a cue sheet cannot be released while its data is being read. */
 static uint32_t start(void *h, int prepare) {
@@ -664,13 +677,14 @@ static uint32_t start(void *h, int prepare) {
 			rs_voice_set_pitch(v, p->pitch);
 			pb->v[vi] = v;
 			pb->vaisac_off[vi] = (uint8_t)pb->naisacs;
-			for (int j = 0; j < w[k].nglobal_aisac && pb->naisacs < MAX_PB_AISACS; j++) {
+			for (int j = 0; j < w[k].nglobal_aisac; j++) {
 				const rs_aisac *ga = rs_acf_find_global_aisac(g_acf, w[k].global_aisac[j]);
-				if (ga && ga->has_vol) { pb->aisacs[pb->naisacs] = *ga; pb->aisacs[pb->naisacs].name = NULL; pb->naisacs++; }
+				if (ga) add_aisac(pb, ga, a->cues[cue].name);
+				else plog_once("global AISAC not found: %s (its waveforms play at full volume)", w[k].global_aisac[j]);
 			}
-			for (int j = 0; j < w[k].nlocal_aisac && pb->naisacs < MAX_PB_AISACS; j++) {
+			for (int j = 0; j < w[k].nlocal_aisac; j++) {
 				int li = w[k].local_aisac[j];
-				if (li >= 0 && li < a->nlocals && a->locals[li].has_vol) { pb->aisacs[pb->naisacs] = a->locals[li]; pb->aisacs[pb->naisacs].name = NULL; pb->naisacs++; }
+				if (li >= 0 && li < a->nlocals) add_aisac(pb, &a->locals[li], a->cues[cue].name);
 			}
 			pb->vaisac_cnt[vi] = (uint8_t)(pb->naisacs - pb->vaisac_off[vi]);
 			pb->vgain[vi] = pb->vtarg[vi] = eval_voice_aisac(pb, vi, p);
