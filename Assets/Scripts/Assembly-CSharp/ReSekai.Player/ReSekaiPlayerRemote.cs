@@ -144,7 +144,8 @@ namespace ReSekai
 				Description = "查看或修改画质：观看用一套（要实时），录制用一套（不在乎速度）。不给参数只返回当前设置。" },
 			new Tool { Name = "vr", Run = (r, c) => r.VR(c),
 				Schema = Schema("{\"mode\":{\"type\":\"string\",\"enum\":[\"off\",\"preview\",\"steamvr\"],\"description\":\"preview 在窗口里左右眼并排，steamvr 送到头显\"},"
-					+ "\"scale\":{\"type\":\"integer\",\"enum\":[0,1,2],\"description\":\"清晰度：低、中、高\"},"
+					+ "\"scale\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"清晰度：低、中、高、超高\"},"
+					+ "\"smooth_turn\":{\"type\":\"boolean\",\"description\":\"右摇杆转身：true 连续转，false 每次 30°\"},"
 					+ "\"wait\":{\"type\":\"number\",\"default\":0,\"description\":\"开 steamvr 时最多等它启动好多少秒（0–30）\"},"
 					+ "\"action\":{\"type\":\"string\",\"enum\":[\"next_spot\",\"prev_spot\",\"recenter\",\"turn_left\",\"turn_right\"],\"description\":\"换观看位置、回到当前位置的起点、转身 30°\"},"
 					+ "\"move\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"沿视线水平走 [右, 上, 前]，米\"},"
@@ -851,9 +852,10 @@ namespace ReSekai
 		{
 			IReSekaiPlayer p = ReadyPlayer();
 			ReSekaiVR vr = p is Component owner ? owner.GetComponent<ReSekaiVR>() : null;
-			if (vr == null) throw new InvalidOperationException("这个版本没有 VR（只有 Windows 版有）");
+			if (vr == null) throw new InvalidOperationException("这里没有 VR（Windows 版和 Quest 上才有）");
 			JObject a = c.Args;
 			if (a["scale"] != null) vr.ScaleIndex = (int)a["scale"];
+			if (a["smooth_turn"] != null) vr.SmoothTurn = (bool)a["smooth_turn"];
 			if (a["show"] is JObject show)
 			{
 				foreach (JProperty part in show.Properties())
@@ -867,11 +869,11 @@ namespace ReSekai
 			{
 				string wanted = (string)a["mode"];
 				vr.SetMode(wanted == "off" ? ReSekaiVRMode.Off : wanted == "preview" ? ReSekaiVRMode.Preview
-					: wanted == "steamvr" ? ReSekaiVRMode.SteamVR : throw new ArgumentException("mode 不对"));
+					: wanted == "steamvr" ? ReSekaiVRMode.SteamVR : wanted == "headset" ? ReSekaiVRMode.Headset : throw new ArgumentException("mode 不对"));
 				if (vr.Mode == ReSekaiVRMode.Off && wanted != "off") throw new InvalidOperationException(vr.StatusText ?? "开不了 VR");
 			}
 			float until = Time.realtimeSinceStartup + Mathf.Clamp((float?)a["wait"] ?? 0f, 0f, 30f);
-			while (vr.Mode == ReSekaiVRMode.SteamVR && !vr.IsRendering && Time.realtimeSinceStartup < until) yield return null;
+			while (vr.Mode >= ReSekaiVRMode.SteamVR && !vr.IsRendering && Time.realtimeSinceStartup < until) yield return null;
 			// The first frames put the head at the spot.
 			for (int i = 0; i < 3; i++) yield return null;
 			if (vr.IsRendering)
