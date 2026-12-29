@@ -20,10 +20,13 @@ namespace ReSekai
 	/// <summary>SekaiVL's part of the remote control: its name, the list page tools (list_lives, enter_live, exit_live) and status.</summary>
 	public sealed partial class ReSekaiRemote
 	{
+		static partial void ConfigureCameraApi(ref bool enabled) => enabled = true;
+
 		private const string AgentName = "SekaiVL 虚拟演唱会播放器";
 
-		private const string McpInstructions = "SekaiVL 虚拟演唱会播放器。完整说明（坐标、关键帧行为、构图、例子）请调用 help 工具（同 GET /help）。先调用 status。列表页用 list_lives、enter_live 进入演出（会先下载），"
-			+ "进入后用 screenshot 看画面、camera 摆机位、playback 控制播放、record 录制视频。时间单位是秒，从演出开头算；角色编号从 1 开始。";
+		private const string McpInstructions = "SekaiVL 虚拟演唱会播放器。完整说明（调用方式、动态舞台坐标、关键帧无损编辑与运镜工作流）请先调用 help 工具（同 GET /help，无需令牌）。"
+			+ "进入演出后建议先调用 status {\"include\":[\"capabilities\",\"capture_context\"]} 获取版本令牌（version_token）与真实舞台坐标基底；"
+			+ "用 export_poses 无渲染高速导出 19 点姿态与舞台事件，用 keyframes 的无损 list / patch_range（dry_run:true 预览、dry_run:false 带 expected_version_token 原子写入并备份）安全编辑，用 contact_sheet 与 record（支持 wav 缓存 audio_cache_id、360p/12fps 预览、临时 keyframes 与 frame_origin_ms）快速验证并录制。";
 
 		private static List<Tool> Tools()
 		{
@@ -32,8 +35,9 @@ namespace ReSekai
 			{
 				new Tool { Name = "help", Run = (r, c) => r.Help(c), Schema = Schema("{}"),
 					Description = "完整使用说明（同 GET /help）：调用方式、坐标和时间约定、关键帧的确切行为、工作流程、构图建议、限制。第一次使用先读。" },
-				new Tool { Name = "status", Run = (r, c) => r.Status(c), Schema = Schema("{}"),
-					Description = "当前状态：在列表页还是演出里、播放时间、章节（每首歌和 MC 的起止秒数）、机位、角色名单（cast）、录制进度。" },
+				new Tool { Name = "status", Run = (r, c) => r.Status(c),
+					Schema = Schema("{\"include\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"capabilities\",\"capture_context\"]},\"description\":\"可选扩展：capabilities（契约版本与可用能力）、capture_context（版本令牌/坐标基底/完整相机/画幅/演员）\"}}"),
+					Description = "当前状态：在列表页还是演出里、播放时间、章节（每首歌和 MC 的起止秒数）、机位、角色名单（cast）、录制进度；可选 include 返回能力与拍摄上下文。" },
 				new Tool { Name = "list_lives", Run = (r, c) => r.ListLives(c),
 					Schema = Schema("{\"query\":{\"type\":\"string\",\"description\":\"名称或编号的一部分\"},\"limit\":{\"type\":\"integer\",\"default\":30}}"),
 					Description = "在列表页查找演出，返回编号、名称和节目单（JSON）。" },
@@ -71,12 +75,14 @@ namespace ReSekai
 					if (d.IsBusy) o["progress"] = Math.Round(d.Progress, 2);
 				}
 				PadStatus(o);
+				PlayerCameraStatus(o, null, c.Args);
 				c.Json(o);
 				yield break;
 			}
 			o["screen"] = "live";
 			o["live"] = new JObject { ["id"] = p.ContentId, ["name"] = p.ContentTitle };
 			PlayerStatus(o, p);
+			PlayerCameraStatus(o, p, c.Args);
 			PadStatus(o);
 			c.Json(o);
 		}
@@ -115,7 +121,7 @@ namespace ReSekai
 		{
 			IReSekaiPlayer p = Player();
 			if (p == null) throw new InvalidOperationException("不在演出里");
-			if (p.IsRecorderBusy) throw new InvalidOperationException("正在录制，先 record action=cancel");
+			AssertNotBusyForMotion(p);
 			p.ReturnToDashboard();
 			c.Text("正在回到列表页。");
 			yield break;

@@ -56,7 +56,7 @@ namespace ReSekai
 		protected override string CannotStart()
 		{
 			if (player == null || player.Phase != ReSekaiPlayerPhase.Ready) return "演出加载完再开 VR";
-			if (player.IsRecorderBusy) return "录制中不能开 VR";
+			if (ReSekaiCameraContext.IsCameraTaskBusy(player)) return "录制或相机任务运行中不能开 VR";
 			return null;
 		}
 
@@ -64,9 +64,9 @@ namespace ReSekai
 		{
 			reason = null;
 			if (player == null || player.Phase != ReSekaiPlayerPhase.Ready) return false;
-			if (player.IsRecorderBusy)
+			if (ReSekaiCameraContext.IsCameraTaskBusy(player))
 			{
-				reason = "开始录制时关掉了 VR";
+				reason = "开始录制或相机任务时关掉了 VR";
 				return false;
 			}
 			return true;

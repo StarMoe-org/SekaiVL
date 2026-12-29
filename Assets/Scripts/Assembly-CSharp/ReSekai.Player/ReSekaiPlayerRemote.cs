@@ -23,109 +23,191 @@ namespace ReSekai
 	/// </summary>
 	public sealed partial class ReSekaiRemote
 	{
+		static partial void ConfigureCameraApi(ref bool enabled);
+
+		public static bool IsCameraApiEnabled
+		{
+			get
+			{
+				bool enabled = false;
+				ConfigureCameraApi(ref enabled);
+				return enabled;
+			}
+		}
+
 		private IReSekaiPlayer guardPlayer;
 		private ReSekaiRenderGuard renderGuard;
+		private ReSekaiPoseExporter poseExporter;
+
+		private ReSekaiPoseExporter PoseExporter()
+		{
+			if (poseExporter == null) poseExporter = gameObject.AddComponent<ReSekaiPoseExporter>();
+			return poseExporter;
+		}
+
+		private bool IsPoseExporterBusy => poseExporter != null && poseExporter.IsBusy;
 
 		partial void OnDestroying()
 		{
+			poseExporter?.Abort("远程控制关闭");
 			renderGuard?.Dispose();
 		}
 
 		/// <summary>The player's tools; each player app's Tools() lists them after its own (help, status, list, enter, exit).</summary>
-		private static IEnumerable<Tool> PlayerTools() => new[]
+		private static IEnumerable<Tool> PlayerTools()
 		{
-			new Tool { Name = "playback", Run = (r, c) => r.Playback(c),
-				Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"play\",\"pause\",\"seek\",\"speed\",\"step\",\"chapter\"]},"
-					+ "\"time\":{\"type\":\"number\",\"description\":\"seek 的目标，秒\"},\"value\":{\"type\":\"number\",\"description\":\"speed 的倍速（0.25/0.5/0.75/1/2，" + ReSekaiPlayerApp.SpeedSound + "）、step 的帧数（±1）或 chapter 的章节序号\"}}", "action"),
-				Description = ReSekaiPlayerApp.HasChapters ? "播放控制：播放、暂停、跳到某秒、倍速、逐帧、跳到章节。" : "播放控制：播放、暂停、跳到某秒、倍速、逐帧。" },
-			new Tool { Name = "camera", Run = (r, c) => r.MoveCamera(c),
-				Schema = Schema("{\"preset\":{\"type\":\"string\",\"enum\":[\"front\",\"close\",\"high\",\"left\",\"right\"]},"
-					+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"相机位置 [x,y,z]，舞台中心在原点，y 向上，观众席在 " + (ReSekaiPlayerApp.FrontYaw == 0f ? "-z" : "+z") + "\"},"
-					+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
-					+ "\"fov\":{\"type\":\"number\",\"description\":\"视野（FOV），度\"},\"roll\":{\"type\":\"number\"},"
-					+ "\"follow\":{\"type\":\"integer\",\"description\":\"镜头看向第几个角色（只转向，不移动），0 为不看\"},"
-					+ "\"track\":{\"type\":\"integer\",\"description\":\"跟拍第几个角色：镜头随这个角色在舞台上移动，方向固定对着舞台（不随角色转身），0 为停止跟拍（机位留在原处）\"},"
-					+ "\"track_view\":{\"type\":\"string\",\"enum\":[\"front\",\"back\",\"left\",\"right\",\"top\"],\"description\":\"跟拍方向，以观众席为正面：front 面对面看脸，back 在身后、和角色同一朝向，left、right 两侧，top 俯视\"},"
-					+ "\"track_distance\":{\"type\":\"number\",\"description\":\"跟拍距离，米（1.5–20，默认 5）\"},"
-					+ "\"use_keyframes\":{\"type\":\"boolean\",\"description\":\"按用户的镜头关键帧运动\"}"
-					+ (ReSekaiPlayerApp.HasOriginalCamera
-						? ",\"original\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words("true 切回", ReSekaiPlayerApp.Noun, "自带运镜（其他参数不用给）") + "\"}}"
-						: "}")),
-				Description = ReSekaiPlayerApp.HasOriginalCamera
-					? ReSekaiPlayer.Words("摆机位：切回", ReSekaiPlayerApp.Noun, "原镜头，或用自由镜头的预设、指定位置和朝向、视野、看向角色（follow）、跟拍角色（track）。摆机位会切到自由镜头并关掉镜头路径，除非 use_keyframes 为 true；给 preset、position 或 look_at 会停止跟拍。")
-					: "摆机位：预设、指定位置和朝向、视野、看向角色（follow）、跟拍角色（track）。改机位时会关掉镜头路径，除非 use_keyframes 为 true；给 preset、position 或 look_at 会停止跟拍。" },
-			new Tool { Name = "practice", Run = (r, c) => r.Practice(c),
-				Schema = Schema("{\"mirror\":{\"type\":\"boolean\",\"description\":\"屏幕画面左右镜像（截图和录像不镜像）\"},"
-					+ "\"loop_start\":{\"type\":\"number\",\"description\":\"循环起点，秒\"},\"loop_end\":{\"type\":\"number\",\"description\":\"循环终点，秒（给了起点和终点就打开循环）\"},"
-					+ "\"loop\":{\"type\":\"boolean\",\"description\":\"打开或关闭区间循环（要已有起点和终点；打开时不在区间里会跳到起点）\"},"
-					+ "\"clear_loop\":{\"type\":\"boolean\",\"description\":\"true 清除循环起点和终点\"},"
-					+ "\"gap\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"每次回到起点后暂停几秒并倒数，再接着放\"},"
-					+ "\"resume_countdown\":{\"type\":\"boolean\",\"description\":\"暂停后按播放（界面按钮或空格）先倒数 3 秒再开始\"},"
-					+ "\"resume\":{\"type\":\"boolean\",\"description\":\"true：暂停中现在倒数 3 秒后继续播放（不看 resume_countdown）\"},"
-					+ "\"bookmark\":{\"type\":\"string\",\"enum\":[\"add\",\"rename\",\"delete\",\"clear\",\"loop\",\"go\"],\"description\":\"书签：add 在 time（默认当前时间）加，可带 label；rename、delete、go（跳过去）、loop（这一段到下一个书签设为循环并跳到开头）用 index；clear 全部删除\"},"
-					+ "\"index\":{\"type\":\"integer\",\"description\":\"书签序号，从 1 开始\"},\"time\":{\"type\":\"number\",\"description\":\"秒\"},\"label\":{\"type\":\"string\",\"description\":\"书签名（最多 24 字）\"},"
-					+ "\"member\":{\"type\":\"integer\",\"description\":\"练习的成员，从 1 开始，0 为不选\"},"
-					+ "\"solo\":{\"type\":\"boolean\",\"description\":\"只显示 member 这一个人，其他成员不画出来（录像里也是）\"},"
-					+ "\"stickers\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun, "原镜头叠在画面上的贴纸、文字和画框（自由镜头下总是隐藏）") + "\"},"
-					+ "\"effects\":{\"type\":\"boolean\",\"description\":\"粒子和光斑特效\"},"
-					+ "\"blur\":{\"type\":\"boolean\",\"description\":\"景深、柔焦、动感模糊和画面扭曲" + (ReSekaiPlayerApp.HasOriginalCamera ? "（自由镜头下总是关掉）" : "") + "\"},"
-					+ "\"map\":{\"type\":\"boolean\",\"description\":\"走位图：屏幕上的俯视小图，圆点是成员站位，尖角是身体朝向（录像里没有）；打开时返回每个人的位置（on_stage 为 false 是这时不在台上或没有显示）、是否在画面里和相机的位置；centre 不是 [0,0] 时，画面在另一处布景，位置都从那里算起\"},"
-					+ "\"map_camera\":{\"type\":\"boolean\",\"description\":\"走位图上画出相机和它拍到的范围（默认开）\"},"
-					+ "\"map_size\":{\"type\":\"string\",\"enum\":[\"small\",\"medium\",\"large\"]},"
-					+ "\"map_side\":{\"type\":\"string\",\"enum\":[\"auto\",\"top\",\"bottom\"],\"description\":\"走位图上观众在哪边；auto：镜像时在上，否则在下\"}}"),
-				Description = "练习模式（学舞蹈用）：镜像、区间循环（重来前停顿倒数）、分段书签、只看一人、走位图、隐藏贴纸、特效和画面模糊。不给参数只返回当前状态。跟拍用 camera 的 track。循环点和书签按歌自动保存。" },
-			new Tool { Name = "keyframes", Run = (r, c) => r.EditKeyframes(c),
-				Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"list\",\"set\",\"add\",\"update\",\"delete\",\"clear\",\"undo\",\"redo\",\"save_scheme\",\"load_scheme\",\"list_schemes\",\"delete_scheme\"],\"default\":\"list\"},"
-					+ "\"keyframes\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"set：整套替换（一步可撤销）。每项 {time, position, look_at 或 forward, fov, roll, follow, ease}，格式同 list 的输出\"},"
-					+ "\"name\":{\"type\":\"string\",\"description\":\"方案名（save_scheme、load_scheme、delete_scheme）\"},"
-					+ "\"forward\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"镜头朝向 [x,y,z]，可代替 look_at\"},"
-					+ "\"use_keyframes\":{\"type\":\"boolean\",\"description\":\"同时打开或关闭镜头路径\"},"
-					+ "\"index\":{\"type\":\"integer\",\"description\":\"关键帧序号，从 1 开始（update、delete）\"},"
-					+ "\"time\":{\"type\":\"number\",\"description\":\"秒。add 默认为当前时间；update 时把关键帧移到这一秒\"},"
-					+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"相机位置 [x,y,z]\"},"
-					+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
-					+ "\"fov\":{\"type\":\"number\"},\"roll\":{\"type\":\"number\"},"
-					+ "\"follow\":{\"type\":\"integer\",\"description\":\"跟随第几个角色，0 为不跟随\"},"
-					+ "\"ease\":{\"type\":\"string\",\"enum\":[\"smooth\",\"linear\",\"ease\",\"cut\"],\"description\":\"从上一个关键帧到这一个怎么走：平滑、匀速、缓入缓出、硬切\"}}"),
-				Description = "编辑镜头关键帧（和界面上的是同一份，自动保存）：list 列出、set 整套替换、add/update/delete 单个、clear、undo/redo，以及命名方案 save_scheme/load_scheme/list_schemes/delete_scheme。改用户的关键帧前先 save_scheme 备份。ease=cut 是切镜。" },
-			new Tool { Name = "screenshot", Run = (r, c) => r.Screenshot(c),
-				Schema = Schema("{\"time\":{\"type\":\"number\",\"description\":\"先暂停并跳到这一秒\"},\"width\":{\"type\":\"integer\",\"default\":960},"
-					+ "\"ui\":{\"type\":\"boolean\",\"default\":false,\"description\":\"截整个屏幕（含界面），否则只截舞台画面\"}}"),
-				Description = "截图（JPG），附带各角色名字、头部在图中的像素位置、世界坐标、离镜头的距离和脸的朝向（正面/侧面/背面）。HTTP 返回图片地址，MCP 直接返回图片。" },
-			new Tool { Name = "save_screenshot", Run = (r, c) => r.SaveScreenshot(c),
-				Schema = Schema("{\"time\":{\"type\":\"number\",\"description\":\"先暂停并跳到这一秒\"},"
-					+ "\"format\":{\"type\":\"string\",\"enum\":[\"png\",\"jpg\"]},\"png16\":{\"type\":\"boolean\",\"description\":\"PNG 每通道 16 位\"},"
-					+ "\"height\":{\"type\":\"integer\",\"enum\":[720,1080,1440,2160,2880,4320],\"description\":\"16:9 画面的高度\"},"
-					+ "\"quality\":{\"type\":\"object\",\"description\":\"只用于这一张的画质，字段同 quality 工具\"}}"),
-				Description = "存一张高画质截屏（不含界面）到图片文件夹或相册，返回保存位置。没给的项取截屏页里的设置；不影响播放和观看画质。只是想看画面用 screenshot。" },
-			new Tool { Name = "characters", Run = (r, c) => r.Characters(c),
-				Schema = Schema("{\"time\":{\"type\":\"number\",\"description\":\"秒；time、times、start/end 都不给就取当前时刻\"},"
-					+ "\"times\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"一次取多个时刻\"},"
-					+ "\"start\":{\"type\":\"number\"},\"end\":{\"type\":\"number\"},\"step\":{\"type\":\"number\",\"default\":0.5,\"description\":\"和 start、end 一起用：每隔多少秒取一次\"},"
-					+ "\"width\":{\"type\":\"integer\",\"default\":960,\"description\":\"head_px 按这个宽度的画面算\"}}"),
-				Description = "不截图，取各角色的头部和腰部位置、脸的朝向，以及在机位画面里的位置；一次最多 200 个时刻，每个约 0.05–0.3 秒（看画质设置），比截图快得多。开着镜头路径时，每个时刻的机位按关键帧算，可以用来检查整段运镜的构图。" },
-			new Tool { Name = "record", Run = (r, c) => r.Record(c),
+			bool camApi = IsCameraApiEnabled;
+			string span = ReSekaiPlayerApp.Span;
+			var list = new List<Tool>
+			{
+				new Tool { Name = "playback", Run = (r, c) => r.Playback(c),
+					Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"play\",\"pause\",\"seek\",\"speed\",\"step\",\"chapter\"]},"
+						+ "\"time\":{\"type\":\"number\",\"description\":\"seek 的目标，秒\"},\"value\":{\"type\":\"number\",\"description\":\"speed 的倍速（0.25/0.5/0.75/1/2，" + ReSekaiPlayerApp.SpeedSound + "）、step 的帧数（±1）或 chapter 的章节序号\"}}", "action"),
+					Description = ReSekaiPlayerApp.HasChapters ? "播放控制：播放、暂停、跳到某秒、倍速、逐帧、跳到章节。" : "播放控制：播放、暂停、跳到某秒、倍速、逐帧。" },
+				new Tool { Name = "camera", Run = (r, c) => r.MoveCamera(c),
+					Schema = Schema("{\"preset\":{\"type\":\"string\",\"enum\":[\"front\",\"close\",\"high\",\"left\",\"right\"]},"
+						+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\""
+							+ (camApi
+								? "相机位置 [x,y,z]，Unity 左手坐标系（米，y 向上），舞台朝向与观众席方向以 status capture_context.stage 为准"
+								: "相机位置 [x,y,z]，舞台中心在原点，y 向上，观众席在 " + (ReSekaiPlayerApp.FrontYaw == 0f ? "-z" : "+z"))
+							+ "\"},"
+						+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
+						+ "\"fov\":{\"type\":\"number\",\"description\":\"视野（FOV），度\"},\"roll\":{\"type\":\"number\"},"
+						+ "\"follow\":{\"type\":\"integer\",\"description\":\"镜头看向第几个角色（只转向，不移动），0 为不看\"},"
+						+ "\"track\":{\"type\":\"integer\",\"description\":\"跟拍第几个角色：镜头随这个角色在舞台上移动，方向固定对着舞台（不随角色转身），0 为停止跟拍（机位留在原处）\"},"
+						+ "\"track_view\":{\"type\":\"string\",\"enum\":[\"front\",\"back\",\"left\",\"right\",\"top\"],\"description\":\"跟拍方向，以观众席为正面：front 面对面看脸，back 在身后、和角色同一朝向，left、right 两侧，top 俯视\"},"
+						+ "\"track_distance\":{\"type\":\"number\",\"description\":\"跟拍距离，米（1.5–20，默认 5）\"},"
+						+ "\"use_keyframes\":{\"type\":\"boolean\",\"description\":\"按用户的镜头关键帧运动\"}"
+						+ (ReSekaiPlayerApp.HasOriginalCamera
+							? ",\"original\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words("true 切回", ReSekaiPlayerApp.Noun, "自带运镜（其他参数不用给）") + "\"}}"
+							: "}")),
+					Description = ReSekaiPlayerApp.HasOriginalCamera
+						? ReSekaiPlayer.Words("摆机位：切回", ReSekaiPlayerApp.Noun, "原镜头，或用自由镜头的预设、指定位置和朝向、视野、看向角色（follow）、跟拍角色（track）。摆机位会切到自由镜头并关掉镜头路径，除非 use_keyframes 为 true；给 preset、position 或 look_at 会停止跟拍。")
+						: "摆机位：预设、指定位置和朝向、视野、看向角色（follow）、跟拍角色（track）。改机位时会关掉镜头路径，除非 use_keyframes 为 true；给 preset、position 或 look_at 会停止跟拍。" },
+				new Tool { Name = "practice", Run = (r, c) => r.Practice(c),
+					Schema = Schema("{\"mirror\":{\"type\":\"boolean\",\"description\":\"屏幕画面左右镜像（截图和录像不镜像）\"},"
+						+ "\"loop_start\":{\"type\":\"number\",\"description\":\"循环起点，秒\"},\"loop_end\":{\"type\":\"number\",\"description\":\"循环终点，秒（给了起点和终点就打开循环）\"},"
+						+ "\"loop\":{\"type\":\"boolean\",\"description\":\"打开或关闭区间循环（要已有起点和终点；打开时不在区间里会跳到起点）\"},"
+						+ "\"clear_loop\":{\"type\":\"boolean\",\"description\":\"true 清除循环起点和终点\"},"
+						+ "\"gap\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"每次回到起点后暂停几秒并倒数，再接着放\"},"
+						+ "\"resume_countdown\":{\"type\":\"boolean\",\"description\":\"暂停后按播放（界面按钮或空格）先倒数 3 秒再开始\"},"
+						+ "\"resume\":{\"type\":\"boolean\",\"description\":\"true：暂停中现在倒数 3 秒后继续播放（不看 resume_countdown）\"},"
+						+ "\"bookmark\":{\"type\":\"string\",\"enum\":[\"add\",\"rename\",\"delete\",\"clear\",\"loop\",\"go\"],\"description\":\"书签：add 在 time（默认当前时间）加，可带 label；rename、delete、go（跳过去）、loop（这一段到下一个书签设为循环并跳到开头）用 index；clear 全部删除\"},"
+						+ "\"index\":{\"type\":\"integer\",\"description\":\"书签序号，从 1 开始\"},\"time\":{\"type\":\"number\",\"description\":\"秒\"},\"label\":{\"type\":\"string\",\"description\":\"书签名（最多 24 字）\"},"
+						+ "\"member\":{\"type\":\"integer\",\"description\":\"练习的成员，从 1 开始，0 为不选\"},"
+						+ "\"solo\":{\"type\":\"boolean\",\"description\":\"只显示 member 这一个人，其他成员不画出来（录像里也是）\"},"
+						+ "\"stickers\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun, "原镜头叠在画面上的贴纸、文字和画框（自由镜头下总是隐藏）") + "\"},"
+						+ "\"effects\":{\"type\":\"boolean\",\"description\":\"粒子和光斑特效\"},"
+						+ "\"blur\":{\"type\":\"boolean\",\"description\":\"景深、柔焦、动感模糊和画面扭曲" + (ReSekaiPlayerApp.HasOriginalCamera ? "（自由镜头下总是关掉）" : "") + "\"},"
+						+ "\"map\":{\"type\":\"boolean\",\"description\":\"走位图：屏幕上的俯视小图，圆点是成员站位，尖角是身体朝向（录像里没有）；打开时返回每个人的位置（on_stage 为 false 是这时不在台上或没有显示）、是否在画面里和相机的位置；centre 不是 [0,0] 时，画面在另一处布景，位置都从那里算起\"},"
+						+ "\"map_camera\":{\"type\":\"boolean\",\"description\":\"走位图上画出相机和它拍到的范围（默认开）\"},"
+						+ "\"map_size\":{\"type\":\"string\",\"enum\":[\"small\",\"medium\",\"large\"]},"
+						+ "\"map_side\":{\"type\":\"string\",\"enum\":[\"auto\",\"top\",\"bottom\"],\"description\":\"走位图上观众在哪边；auto：镜像时在上，否则在下\"}}"),
+					Description = "练习模式（学舞蹈用）：镜像、区间循环（重来前停顿倒数）、分段书签、只看一人、走位图、隐藏贴纸、特效和画面模糊。不给参数只返回当前状态。跟拍用 camera 的 track。循环点和书签按歌自动保存。" },
+				new Tool { Name = "keyframes", Run = (r, c) => r.EditKeyframes(c),
+					Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"list\",\"set\",\"add\",\"update\",\"delete\",\"clear\",\"undo\",\"redo\",\"save_scheme\",\"load_scheme\",\"list_schemes\",\"delete_scheme\""
+						+ (camApi ? ",\"patch_range\"" : "") + "],\"default\":\"list\"},"
+						+ "\"keyframes\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"" + (camApi ? "set：整套替换（一步可撤销）；patch_range：目标区间内的无损关键帧数组" : "set：整套替换（一步可撤销）。每项 {time, position, look_at 或 forward, fov, roll, follow, ease}，格式同 list 的输出") + "\"},"
+						+ "\"name\":{\"type\":\"string\",\"description\":\"方案名（save_scheme、load_scheme、delete_scheme）\"},"
+						+ "\"forward\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"镜头朝向 [x,y,z]，可代替 look_at\"},"
+						+ "\"use_keyframes\":{\"type\":\"boolean\",\"description\":\"" + (camApi ? "同时打开或关闭镜头路径（扩展只读 list 禁用）" : "同时打开或关闭镜头路径") + "\"},"
+						+ "\"index\":{\"type\":\"integer\",\"description\":\"关键帧序号，从 1 开始（update、delete）\"},"
+						+ "\"time\":{\"type\":\"number\",\"description\":\"秒。add 默认为当前时间；update 时把关键帧移到这一秒\"},"
+						+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"相机位置 [x,y,z]\"},"
+						+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
+						+ "\"fov\":{\"type\":\"number\"},\"roll\":{\"type\":\"number\"},"
+						+ "\"follow\":{\"type\":\"integer\",\"description\":\"跟随第几个角色，0 为不跟随\"},"
+						+ "\"ease\":{\"type\":\"string\",\"enum\":[\"smooth\",\"linear\",\"ease\",\"cut\"],\"description\":\"从上一个关键帧到这一个怎么走：平滑、匀速、缓入缓出、硬切\"}"
+						+ (camApi
+							? ",\"format\":{\"type\":\"string\",\"enum\":[\"lossless\",\"legacy\"],\"description\":\"list 扩展格式：lossless 返回原始单精度 position_m/rotation_xyzw/roll_deg/fov_y_deg/time_ms 与 version_token\"},"
+								+ "\"range_ms\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"相对" + span + "起点的左闭右开毫秒范围 [start_ms, end_ms)（list 过滤或 patch_range 目标区间）\"},"
+								+ "\"neighbors\":{\"type\":\"integer\",\"description\":\"list 配合 range_ms 时，左右各附带 0–8 个只读邻帧\"},"
+								+ "\"expected_version_token\":{\"type\":\"string\",\"description\":\"patch_range 乐观锁版本令牌（来自 status capture_context 或 list，dry_run:false 必填）\"},"
+								+ "\"expected_revision\":{\"type\":\"integer\",\"description\":\"patch_range 可选附加校验的 timeline_revision\"},"
+								+ "\"expected_source_id\":{\"type\":\"string\",\"description\":\"可选：校验当前来源 source_id，防止切场误写\"},"
+								+ "\"dry_run\":{\"type\":\"boolean\",\"default\":true,\"description\":\"patch_range：true 只读预演并检查邻镜影响；false 原子备份并落盘提交（单步撤销）\"},"
+								+ "\"allow_outside_changes\":{\"type\":\"boolean\",\"default\":false,\"description\":\"显式允许修改影响区间外相邻镜头姿态\"},"
+								+ "\"backup_name\":{\"type\":\"string\",\"description\":\"dry_run:false 时先保存的非覆盖备份方案名（重名报错不覆盖）\"}"
+							: "")
+						+ "}"),
+					Description = camApi
+						? "编辑镜头关键帧（和界面上的是同一份，自动保存）：list 列出（支持 range_ms/format=lossless/neighbors 只读无损查询）、patch_range 无状态区间替换（dry_run=true 预演检查邻镜，dry_run=false 原子备份提交、单步撤销），以及旧版 set/add/update/delete/clear/undo/redo 和命名方案。"
+						: "编辑镜头关键帧（和界面上的是同一份，自动保存）：list 列出、set 整套替换、add/update/delete 单个、clear、undo/redo，以及命名方案 save_scheme/load_scheme/list_schemes/delete_scheme。改用户的关键帧前先 save_scheme 备份。ease=cut 是切镜。" },
+				new Tool { Name = "screenshot", Run = (r, c) => r.Screenshot(c),
+					Schema = Schema("{\"time\":{\"type\":\"number\",\"description\":\"先暂停并跳到这一秒\"},\"width\":{\"type\":\"integer\",\"default\":960},"
+						+ "\"ui\":{\"type\":\"boolean\",\"default\":false,\"description\":\"截整个屏幕（含界面），否则只截舞台画面\"}}"),
+					Description = "截图（JPG），附带各角色名字、头部在图中的像素位置、世界坐标、离镜头的距离和脸的朝向（正面/侧面/背面）。HTTP 返回图片地址，MCP 直接返回图片。" },
+				new Tool { Name = "save_screenshot", Run = (r, c) => r.SaveScreenshot(c),
+					Schema = Schema("{\"time\":{\"type\":\"number\",\"description\":\"先暂停并跳到这一秒\"},"
+						+ "\"format\":{\"type\":\"string\",\"enum\":[\"png\",\"jpg\"]},\"png16\":{\"type\":\"boolean\",\"description\":\"PNG 每通道 16 位\"},"
+						+ "\"height\":{\"type\":\"integer\",\"enum\":[720,1080,1440,2160,2880,4320],\"description\":\"16:9 画面的高度\"},"
+						+ "\"quality\":{\"type\":\"object\",\"description\":\"只用于这一张的画质，字段同 quality 工具\"}}"),
+					Description = "存一张高画质截屏（不含界面）到图片文件夹或相册，返回保存位置。没给的项取截屏页里的设置；不影响播放和观看画质。只是想看画面用 screenshot。" },
+				new Tool { Name = "characters", Run = (r, c) => r.Characters(c),
+					Schema = Schema("{\"time\":{\"type\":\"number\",\"description\":\"秒；time、times、start/end 都不给就取当前时刻\"},"
+						+ "\"times\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"一次取多个时刻\"},"
+						+ "\"start\":{\"type\":\"number\"},\"end\":{\"type\":\"number\"},\"step\":{\"type\":\"number\",\"default\":0.5,\"description\":\"和 start、end 一起用：每隔多少秒取一次\"},"
+						+ "\"width\":{\"type\":\"integer\",\"default\":960,\"description\":\"head_px 按这个宽度的画面算\"}}"),
+					Description = "不截图，取各角色的头部和腰部位置、脸的朝向，以及在机位画面里的位置；一次最多 200 个时刻，每个约 0.05–0.3 秒（看画质设置），比截图快得多。开着镜头路径时，每个时刻的机位按关键帧算，可以用来检查整段运镜的构图。" }
+			};
+			if (camApi)
+			{
+				list.Add(new Tool { Name = "export_poses", Run = (r, c) => r.ExportPoses(c),
+					Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"status\",\"cancel\"],\"default\":\"start\"},"
+						+ "\"start_ms\":{\"type\":\"integer\",\"description\":\"起始毫秒（相对" + span + "起点）\"},"
+						+ "\"end_ms\":{\"type\":\"integer\",\"description\":\"结束毫秒（相对" + span + "起点，左闭右开）\"},"
+						+ "\"rate_hz\":{\"type\":\"integer\",\"enum\":[" + string.Join(",", ReSekaiPoseExporter.SupportedRatesHz) + "],\"default\":15,\"description\":\"固定步进采样率（Hz）\"},"
+						+ "\"slots\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"筛选角色槽位（从 1 开始）；省略为全体\"},"
+						+ "\"include_stage_events\":{\"type\":\"boolean\",\"default\":true,\"description\":\"同时导出舞台/章节/节拍事件 events.jsonl\"},"
+						+ "\"audio_cache_id\":{\"type\":\"string\",\"description\":\"" + (ReSekaiPlayerApp.HasLipSync ? "可选：绑定已缓存的口型曲线用于静默步进期间的口型回放" : "可选：绑定已缓存的音频/辅助曲线") + "\"},"
+						+ "\"output_dir\":{\"type\":\"string\",\"description\":\"可选输出根目录（完整绝对路径）；省略写入应用缓存目录\"}}"),
+					Description = "无渲染固定步进导出角色 19 点最终世界坐标、表情与舞台事件 JSONL（与 record 互斥，立刻返回，用 action=status 查询进度、action=cancel 取消并恢复原状态）。" });
+				list.Add(new Tool { Name = "contact_sheet", Run = (r, c) => r.ContactSheet(c),
+					Schema = Schema("{\"times_ms\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"1–8 个相对" + span + "起点的非负整数毫秒时刻（0 到" + span + "结束，每行对应同一仿真帧）\"},"
+						+ "\"cameras\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"1–8 个临时机位（每列），每项支持 id/label 与三种写法之一：rotation_xyzw+position_m、look_at_m+position_m、或内联无损 keyframes（含可选 fov_y_deg/roll_deg/follow）\"},"
+						+ "\"tile_width\":{\"type\":\"integer\",\"default\":480,\"description\":\"单格宽度（160–960 偶数，默认 480）\"},"
+						+ "\"aspect\":{\"type\":\"number\",\"default\":1.7777778,\"description\":\"单格宽高比（0.25–4.0，默认 16/9，且按 tile_width/aspect 推算出的高度须位于 90–960 之间；也可传 size_px:[w,h]）\"},"
+						+ "\"size_px\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"可选直接指定单格 [宽,高]（优先于 tile_width/aspect）\"},"
+						+ "\"format\":{\"type\":\"string\",\"enum\":[\"jpg\",\"png\"],\"default\":\"jpg\"},"
+						+ "\"jpeg_quality\":{\"type\":\"integer\",\"default\":90,\"description\":\"JPG 质量（50–100，默认 90）\"},"
+						+ "\"settle_frames\":{\"type\":\"integer\",\"default\":3,\"description\":\"每行跳转后的稳定帧数（1–10，默认 3）\"},"
+						+ "\"quality\":{\"type\":\"object\",\"description\":\"可选本次临时画质，字段同 quality 工具\"},"
+						+ "\"output_dir\":{\"type\":\"string\",\"description\":\"可选输出根目录（完整绝对路径）；省略写入应用缓存目录\"}}", "times_ms", "cameras"),
+					Description = "同帧多机位干净原图拼图（render_mode=seek_still）：每个时刻行冻结同一仿真帧，依次渲染多个临时机位列并输出无叠加原图及 sheet_meta.json（含 rect_px 与精确位姿），不改动活动关键帧与播放状态。" });
+			}
+			list.Add(new Tool { Name = "record", Run = (r, c) => r.Record(c),
 				Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"start\",\"cancel\"],\"default\":\"start\"},"
 					+ "\"start\":{\"type\":\"number\",\"description\":\"秒\"},\"end\":{\"type\":\"number\",\"description\":\"秒\"},"
-					+ "\"format\":{\"type\":\"string\",\"enum\":[\"mp4\",\"jpg\",\"png\"],\"default\":\"mp4\"},"
-					+ "\"height\":{\"type\":\"integer\",\"enum\":[360,540,720,1080,1440,2160,2880,4320],\"default\":1080,\"description\":\"360、540 只用于 jpg/png（分析用）\"},\"fps\":{\"type\":\"integer\",\"enum\":[30,60],\"default\":60},"
+					+ "\"format\":{\"type\":\"string\",\"enum\":[" + (camApi ? "\"mp4\",\"jpg\",\"png\",\"wav\"" : "\"mp4\",\"jpg\",\"png\"") + "],\"default\":\"mp4\"" + (camApi ? ",\"description\":\"wav 仅执行第 1 步录音并保存可复用的音频/口型缓存\"" : "") + "},"
+					+ "\"height\":{\"type\":\"integer\",\"enum\":[" + (camApi ? "360,540,720,1080,1440,1920,2160,2880,3840,4320,5760" : "360,540,720,1080,1440,2160,2880,4320") + "],\"default\":1080,\"description\":\"" + (camApi ? "普通视频取 360/540/720/1080/1440/2160/2880/4320；全景可取 1920/2880/3840/5760" : "360、540 只用于 jpg/png（分析用）") + "\"},"
+					+ "\"fps\":{\"type\":\"integer\",\"enum\":[" + string.Join(",", ReSekaiOfflineRecorder.AllowedFps(camApi)) + "],\"default\":60" + (camApi ? ",\"description\":\"12、15 用于快速预览；30、60 用于正式录制与切点核验\"" : "") + "},"
 					+ "\"output_dir\":{\"type\":\"string\",\"description\":\"只用于这一次的输出文件夹（完整路径）；不给就用程序设置里的\"},"
 					+ "\"audio\":{\"type\":\"boolean\",\"default\":true,\"description\":\"" + (ReSekaiPlayerApp.HasLipSync ? "录声音和 MC 口型" : "录声音") + "，要先实时播放一遍\"},"
+					+ (camApi
+						? "\"save_audio_cache\":{\"type\":\"boolean\",\"default\":false,\"description\":\"保留本次录音与口型曲线为 audio_cache_id 供后续复用（默认尾部补录 100ms 余量；与 audio_cache_id 互斥）\"},"
+							+ "\"audio_cache_id\":{\"type\":\"string\",\"description\":\"复用已保存的音频/口型缓存，跳过实时录音（按样本精确切片；与 save_audio_cache 互斥）\"},"
+						: "")
 					+ "\"use_keyframes\":{\"type\":\"boolean\",\"default\":false,\"description\":\"按用户的镜头关键帧运动，否则用当前机位\"},"
+					+ (camApi
+						? "\"keyframes\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"本次渲染专用的临时无损关键帧数组（不修改用户路径、撤销栈或磁盘）\"},"
+							+ "\"frame_origin_ms\":{\"type\":\"integer\",\"description\":\"可选全局帧网格原点（相对" + span + "起点毫秒），用于局部预览与整段录制切点帧号严格对齐\"},"
+						: "")
 					+ "\"quality\":{\"type\":\"object\",\"description\":\"只用于这一次的画质，字段同 quality 工具；没给的取录制画质\"},"
 					+ "\"jitter\":{\"type\":\"integer\",\"enum\":[2,3,4],\"description\":\"测试用：强制每帧分 n×n 次渲染合成（平时只在显卡内存不够时自动用）\"},"
 					+ "\"panorama\":{\"type\":\"string\",\"enum\":[\"none\",\"360\",\"180\",\"vr180\",\"360_3d\"],\"default\":\"none\",\"description\":\"全景：360 单眼 2:1、180 单眼 1:1、vr180 左右眼并排 2:1、360_3d 左眼在上 1:1；以机位为中心、朝机位水平方向。全景时 height 取 360/vr180: 1920、2880、3840，180: 1920、2880、3840，360_3d: 3840、5760\"},"
 					+ "\"ipd\":{\"type\":\"number\",\"default\":6.4,\"description\":\"3D 全景的两眼距离（厘米）\"}}"),
-				Description = "录制视频或图片序列，用当前机位（或跟随设置）。立刻返回，用 status 看进度和输出路径；cancel：录音阶段停止不保留任何内容；渲染阶段停止会保留已渲染的部分（编码器 10 秒内未能完成收尾时不保留）。" },
-			new Tool { Name = "perf", Run = (r, c) => r.Perf(c),
+				Description = camApi
+					? "录制视频、图片序列或仅缓存音频/口型（wav）。支持 audio_cache_id 复用免实时录音、360p/540p 与 12/15fps 快速预览、临时无损 keyframes 及 frame_origin_ms 帧对齐。立刻返回，用 status 看进度和输出路径；cancel：录音阶段停止不保留任何内容，渲染阶段停止保留已渲染部分（编码器 10 秒内未能完成收尾时不保留）。"
+					: "录制视频或图片序列，用当前机位（或跟随设置）。立刻返回，用 status 看进度和输出路径；cancel：录音阶段停止不保留任何内容；渲染阶段停止会保留已渲染的部分（编码器 10 秒内未能完成收尾时不保留）。" });
+			list.Add(new Tool { Name = "perf", Run = (r, c) => r.Perf(c),
 				Schema = Schema("{\"seconds\":{\"type\":\"number\",\"default\":5,\"description\":\"测多少秒（1–30）\"},"
 					+ "\"from\":{\"type\":\"number\",\"description\":\"先跳到这一秒再播放测量；不给就从当前位置\"},"
 					+ "\"uncapped\":{\"type\":\"boolean\",\"default\":false,\"description\":\"测量时不限 60 帧，看真实能跑多快\"},"
 					+ "\"disable\":{\"type\":\"array\",\"items\":{\"type\":\"string\"},\"description\":\"测量期间停用这些类型的脚本（类型名），测完恢复；用来看它们各占多少\"},"
 					+ "\"display_height\":{\"type\":\"integer\",\"description\":\"测量期间的观看分辨率高度（如 1080、2160），测完恢复\"},"
 					+ "\"quality\":{\"type\":\"object\",\"description\":\"测量期间的观看画质，字段同 quality 工具，测完恢复\"}}"),
-				Description = "性能测量：播放若干秒，统计每帧耗时（整帧、CPU 主线程、渲染线程、GPU，毫秒）和绘制调用数。测完恢复原来的暂停状态。" },
-			new Tool { Name = "quality", Run = (r, c) => r.Quality(c),
+				Description = "性能测量：播放若干秒，统计每帧耗时（整帧、CPU 主线程、渲染线程、GPU，毫秒）和绘制调用数。测完恢复原来的暂停状态。" });
+			list.Add(new Tool { Name = "quality", Run = (r, c) => r.Quality(c),
 				Schema = Schema("{\"target\":{\"type\":\"string\",\"enum\":[\"preview\",\"record\"],\"default\":\"preview\",\"description\":\"改观看画质还是录制画质\"},"
 					+ "\"preset\":{\"type\":\"string\",\"enum\":[\"original\",\"high\",\"best\",\"extreme\"],\"description\":\"先套用预设（原版/高/最佳/极限），再改下面给出的项\"},"
 					+ "\"super_sample\":{\"type\":\"number\",\"description\":\"超采样倍数 1–4（按输出尺寸的这个倍数渲染再缩小）\"},\"smaa\":{\"type\":\"boolean\"},"
@@ -141,8 +223,8 @@ namespace ReSekai
 					+ "\"hdr_peak\":{\"type\":\"integer\",\"description\":\"HDR 高光峰值，尼特（250–1000，界面提供 400、600、1000）；preview 与 record 各有一份，分别用于 HDR 显示和 HDR 视频\"},"
 					+ "\"hdr_display\":{\"type\":\"boolean\",\"description\":\"HDR 显示（实验，仅 preview）：显示器切到 HDR 输出，高光按 hdr_peak 扩展；需要支持 HDR 输出的版本和显示器\"},"
 					+ "\"hdr_bloom\":{\"type\":\"number\",\"description\":\"HDR 下的泛光倍数（0–2，乘在 bloom 上），仅在 HDR 显示或录制 HDR 视频时起作用\"}}"),
-				Description = "查看或修改画质：观看用一套（要实时），录制用一套（不在乎速度）。不给参数只返回当前设置。" },
-			new Tool { Name = "vr", Run = (r, c) => r.VR(c),
+				Description = "查看或修改画质：观看用一套（要实时），录制用一套（不在乎速度）。不给参数只返回当前设置。" });
+			list.Add(new Tool { Name = "vr", Run = (r, c) => r.VR(c),
 				Schema = Schema("{\"mode\":{\"type\":\"string\",\"enum\":[\"off\",\"preview\",\"steamvr\"],\"description\":\"preview 在窗口里左右眼并排，steamvr 送到头显\"},"
 					+ "\"scale\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"清晰度：低、中、高、超高\"},"
 					+ "\"smooth_turn\":{\"type\":\"boolean\",\"description\":\"右摇杆转身：true 连续转，false 每次 30°\"},"
@@ -154,12 +236,13 @@ namespace ReSekai
 					+ "\"width\":{\"type\":\"integer\",\"default\":1280,\"description\":\"snapshot 的宽度\"},"
 					+ "\"show\":{\"type\":\"object\",\"properties\":{\"characters\":{\"type\":\"boolean\"},\"effects\":{\"type\":\"boolean\"},\"audience\":{\"type\":\"boolean\"},\"stage\":{\"type\":\"boolean\"},\"screens\":{\"type\":\"boolean\"}},"
 					+ "\"description\":\"VR 画面里显示哪些部分：角色、特效、观众、舞台、舞台屏幕；只给要改的（记住到下次）\"}}"),
-				Description = "VR（仅 Windows）：开关预览或 SteamVR、换观看位置、走动转身、选 VR 里显示的部分，返回状态（每眼分辨率、帧率、头显刷新率、送给 SteamVR 的帧数和错误码、手柄是否连上、头的位置和朝向）。" },
-			new Tool { Name = "spatial_audio", Run = (r, c) => r.SpatialAudio(c),
+				Description = "VR（仅 Windows）：开关预览或 SteamVR、换观看位置、走动转身、选 VR 里显示的部分，返回状态（每眼分辨率、帧率、头显刷新率、送给 SteamVR 的帧数和错误码、手柄是否连上、头的位置和朝向）。" });
+			list.Add(new Tool { Name = "spatial_audio", Run = (r, c) => r.SpatialAudio(c),
 				Schema = Schema("{\"mode\":{\"type\":\"string\",\"enum\":[\"off\",\"front\",\"camera\"],\"description\":\"off 关闭；front 两只虚拟音箱固定在前方左右 30°；camera 音箱在舞台上，随镜头位置和朝向变化\"},"
 					+ "\"head_tracking\":{\"type\":\"boolean\",\"description\":\"AirPods 头部追踪（实验，不保存；测试运行中音频库不开启）\"}}"),
-				Description = "耳机空间音频（只在 macOS）：现场声音（歌曲、MC、观众声，整体混音）的左右声道作为两只虚拟音箱。只影响收听，录像和导出仍是原立体声。这里改的只用于这次运行，不保存。不给参数只返回当前状态。" },
-		};
+				Description = "耳机空间音频（只在 macOS）：现场声音（歌曲、MC、观众声，整体混音）的左右声道作为两只虚拟音箱。只影响收听，录像和导出仍是原立体声。这里改的只用于这次运行，不保存。不给参数只返回当前状态。" });
+			return list;
+		}
 
 		/// <summary>The player part of status, after the app's own screen and content fields.</summary>
 		private static void PlayerStatus(JObject o, IReSekaiPlayer p)
@@ -194,12 +277,76 @@ namespace ReSekai
 					["render_size"] = new JArray(p.RenderSize.x, p.RenderSize.y)
 				};
 				ReSekaiOfflineRecorder rec = p.Recorder;
-				o["recorder"] = new JObject
+				var recJson = new JObject
 				{
 					["busy"] = rec.IsBusy, ["stage"] = rec.CurrentStage.ToString(), ["progress"] = Math.Round(rec.Progress, 3), ["status"] = rec.StatusText,
 					["last_result"] = rec.LastResult, ["last_output"] = rec.LastOutputPath, ["last_ok"] = rec.LastSucceeded
 				};
+				if (!string.IsNullOrEmpty(rec.LastAudioCacheId)) recJson["audio_cache_id"] = rec.LastAudioCacheId;
+				if (rec.LastAudioReused) recJson["audio_reused"] = true;
+				if (rec.LastHasRequestedRange) recJson["requested_range_ms"] = new JArray(rec.LastRequestedStartRelMs, rec.LastRequestedEndRelMs);
+				if (rec.LastHasEffectiveCacheRange) recJson["effective_cache_range_ms"] = new JArray(rec.LastEffectiveCacheStartRelMs, rec.LastEffectiveCacheEndRelMs);
+				if (rec.LastFrameCount > 0)
+				{
+					recJson["frame_range"] = new JArray(rec.LastFirstFrameIndex, rec.LastFirstFrameIndex + rec.LastFrameCount);
+					recJson["first_live_us"] = rec.LastFirstLiveUs;
+					recJson["last_live_us"] = rec.LastLastLiveUs;
+				}
+				o["recorder"] = recJson;
 			}
+		}
+
+		/// <summary>Optional Camera API v1 extensions on <c>status</c> when <c>include</c> requests <c>capabilities</c>/<c>capture_context</c>.</summary>
+		private static void PlayerCameraStatus(JObject o, IReSekaiPlayer p, JObject args)
+		{
+			if (!IsCameraApiEnabled || args?["include"] == null || args["include"].Type == JTokenType.Null) return;
+			if (!(args["include"] is JArray includeArr))
+				throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "include 必须是字符串数组，例如 [\"capabilities\",\"capture_context\"]");
+			bool wantCaps = false, wantCtx = false;
+			foreach (JToken item in includeArr)
+			{
+				if (item.Type != JTokenType.String) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "include 数组元素必须是字符串");
+				string name = (string)item;
+				if (name == "capabilities") wantCaps = true;
+				else if (name == "capture_context") wantCtx = true;
+			}
+			bool ready = p != null && p.Phase == ReSekaiPlayerPhase.Ready;
+			if (wantCaps)
+			{
+				o["capabilities"] = new JObject
+				{
+					["contract_version"] = ReSekaiCameraContext.ContractVersion,
+					["camera_api"] = true, ["lossless_keyframes"] = true, ["patch_range"] = true,
+					["seekable"] = ready && ReSekaiCameraContext.IsSeekableOf(p),
+					["final_pose"] = true, ["export_poses"] = true, ["audio_cache"] = true,
+					["temp_keyframes_record"] = true,
+					["stage_events"] = !ready || p is IReSekaiStageEventProvider || (p.ReplayTimeline?.Chapters?.Count ?? 0) > 0,
+					["contact_sheet"] = true, ["preview"] = true,
+					["same_keyframe_ms"] = ReSekaiReplayTimeline.SameKeyframeMs,
+					["min_keyframe_spacing_ms"] = ReSekaiReplayTimeline.SameKeyframeMs + 1L,
+					["replays_isolated"] = ReSekaiPaths.IsReplaysIsolated
+				};
+			}
+			if (wantCtx) o["capture_context"] = ReSekaiCameraContext.BuildCaptureContext(p, CharacterName);
+		}
+
+		private static string ParseOutputDir(JObject args, bool createDir)
+		{
+			JToken tok = args?["output_dir"];
+			if (tok == null || tok.Type == JTokenType.Null) return null;
+			if (tok.Type != JTokenType.String) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "output_dir 必须是字符串");
+			string dir = ReSekaiPaths.ValidateOutputDirectory((string)tok, out string dirErr);
+			if (dir == null) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", $"output_dir 无效：{dirErr}");
+			if (createDir) Directory.CreateDirectory(dir);
+			return dir;
+		}
+
+		private static int OptStrictInt(JObject args, string key, int def)
+		{
+			JToken tok = args?[key];
+			if (tok == null || tok.Type == JTokenType.Null) return def;
+			if (tok.Type != JTokenType.Integer) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", $"{key} 必须是整数");
+			return (int)tok;
 		}
 
 		private static IReSekaiPlayer Player() => ReSekaiPlayer.Current;
@@ -207,15 +354,39 @@ namespace ReSekai
 		private static IReSekaiPlayer ReadyPlayer()
 		{
 			IReSekaiPlayer player = Player();
-			if (player == null || player.Phase != ReSekaiPlayerPhase.Ready) throw new InvalidOperationException($"没有在播放的{ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun)}（先 {ReSekaiPlayerApp.EnterTool}，等 status 的 phase 为 Ready）");
+			if (player == null || player.Phase != ReSekaiPlayerPhase.Ready)
+			{
+				throw new ReSekaiApiException(409, "NOT_READY",
+					$"没有在播放的{ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun)}（先 {ReSekaiPlayerApp.EnterTool}，等 status 的 phase 为 Ready）");
+			}
 			return player;
 		}
 
 		private static IReSekaiPlayer IdlePlayer()
 		{
 			IReSekaiPlayer player = ReadyPlayer();
-			if (player.IsRecorderBusy) throw new InvalidOperationException("正在录制（可以 record action=cancel）");
+			AssertNotBusyForMotion(player);
 			return player;
+		}
+
+		private static bool IsVrActive(IReSekaiPlayer p) =>
+			p is Component comp && comp.GetComponent<ReSekaiVR>() is ReSekaiVR vr && vr.Mode != ReSekaiVRMode.Off;
+
+		private static void AssertNotBusyForMotion(IReSekaiPlayer player)
+		{
+			if (player == null) return;
+			if (player.IsRecorderBusy)
+			{
+				throw new ReSekaiApiException(409, "RECORDER_BUSY", "正在录制（可以 record action=cancel）");
+			}
+			if (instance != null && instance.IsPoseExporterBusy)
+			{
+				throw new ReSekaiApiException(409, "EXPORTER_BUSY", "正在导出姿态（可以 export_poses action=cancel）");
+			}
+			if (ReSekaiContactSheet.IsBusyFor(player))
+			{
+				throw new ReSekaiApiException(409, "CONTACT_SHEET_BUSY", "正在生成多机位拼图，请稍后再试");
+			}
 		}
 
 		private static double Sec(long ms) => Math.Round(ms / 1000.0, 2);
@@ -634,11 +805,9 @@ namespace ReSekai
 			c.Json(state);
 		}
 
-		private static readonly string[] EaseNames = { "smooth", "linear", "ease", "cut" };
-
 		private static ReSekaiReplayTimeline.KeyEase ParseEase(JToken token)
 		{
-			int i = Array.IndexOf(EaseNames, ((string)token ?? string.Empty).ToLowerInvariant());
+			int i = Array.IndexOf(ReSekaiCameraPatch.EaseNames, ((string)token ?? string.Empty).ToLowerInvariant());
 			if (i < 0) throw new ArgumentException("ease 只能是 smooth、linear、ease、cut");
 			return (ReSekaiReplayTimeline.KeyEase)i;
 		}
@@ -676,8 +845,9 @@ namespace ReSekai
 			if (a["fov"] != null) fov = Mathf.Clamp((float)a["fov"], 10f, 110f);
 			if (a["follow"] != null)
 			{
+				int maxCast = ReSekaiCameraContext.MaxCharacterCountOf(p);
 				int f = (int)a["follow"];
-				if (f < 0 || f > p.CharacterCount) throw new ArgumentException($"follow 要在 0 到 {p.CharacterCount} 之间");
+				if (f < 0 || f > maxCast) throw new ArgumentException($"follow 要在 0 到 {maxCast} 之间");
 				follow = f - 1;
 			}
 			return new ReSekaiReplayTimeline.CameraKeyframe { Position = pos, Rotation = rot, fov = fov, roll = roll, lockOnCharIndex = follow };
@@ -688,17 +858,7 @@ namespace ReSekai
 			ReSekaiReplayTimeline tl = p.ReplayTimeline;
 			var list = new JArray();
 			for (int i = 0; i < tl.Keyframes.Count; i++)
-			{
-				var k = tl.Keyframes[i];
-				int ease = (int)k.ease;
-				list.Add(new JObject
-				{
-					["index"] = i + 1, ["time"] = Math.Round((k.timeMs - p.Clock.StartMs) / 1000.0, 3),
-					["ease"] = ease >= 0 && ease < EaseNames.Length ? EaseNames[ease] : ease.ToString(),
-					["position"] = Vec(k.Position, 3), ["forward"] = Vec(k.Rotation * Vector3.forward, 4),
-					["fov"] = Math.Round(k.fov, 2), ["roll"] = Math.Round(k.roll, 2), ["follow"] = k.lockOnCharIndex + 1
-				});
-			}
+				list.Add(ReSekaiCameraPatch.SerializeLegacyKey(tl.Keyframes[i], i + 1, p.Clock.StartMs));
 			return new JObject
 			{
 				["keyframes"] = list, ["use_keyframes"] = tl.PathPlaybackEnabled, ["can_undo"] = tl.CanUndo, ["can_redo"] = tl.CanRedo,
@@ -712,52 +872,96 @@ namespace ReSekai
 			ReSekaiReplayTimeline tl = p.ReplayTimeline;
 			JObject a = c.Args;
 			string action = (string)a["action"] ?? "list";
+			if (IsCameraApiEnabled && action == "list" && ReSekaiCameraPatch.IsExtendedListRequest(a))
+			{
+				string sourceId = ReSekaiCameraContext.SourceIdOf(p);
+				c.Json(ReSekaiCameraPatch.BuildExtendedList(tl, p.Clock.StartMs, sourceId, a));
+				yield break;
+			}
+			if (IsCameraApiEnabled && action == "patch_range")
+			{
+				string sourceId = ReSekaiCameraContext.SourceIdOf(p);
+				long minAllowedAbsMs = tl.Chapters.Count > 0
+					? Math.Min(p.Clock.StartMs, tl.Chapters[0].startMs)
+					: p.Clock.StartMs;
+				JObject patchResult = ReSekaiCameraPatch.PatchRange(
+					tl, p.ContentId, p.ContentTitle, p.Clock.StartMs, p.Clock.EndMs, minAllowedAbsMs,
+					ReSekaiCameraContext.MaxCharacterCountOf(p), sourceId, ReSekaiCameraContext.IsCameraTaskBusy(p), a);
+				if ((bool?)patchResult["applied"] == true)
+				{
+					for (int i = 0; i < 2; i++) yield return null;
+				}
+				c.Json(patchResult);
+				yield break;
+			}
+
+			bool? setUseKf = (bool?)a["use_keyframes"];
+			bool mutatesWorkingFile = action == "add" || action == "update" || action == "set" || action == "delete"
+				|| action == "undo" || action == "redo" || action == "clear" || action == "load_scheme";
+			if (mutatesWorkingFile && tl.IsDragging)
+				throw new ReSekaiApiException(409, "TIMELINE_DRAGGING", "界面正在拖动关键帧，请稍后再修改");
 			switch (action)
 			{
 				case "list":
+				case "list_schemes":
 					break;
 				case "add":
-				{
-					long t = a["time"] != null ? Ms(p, a["time"]) : p.Clock.CurrentTimeMs;
-					if (t < p.Clock.StartMs || t > p.Clock.EndMs) throw new ArgumentException($"time 超出{ReSekaiPlayerApp.Span}范围");
-					var pose = PoseFrom(p, a, null);
-					var k = tl.AddOrUpdateKeyframe(t, pose.Position, pose.Rotation, pose.fov, pose.roll, pose.lockOnCharIndex);
-					if (a["ease"] != null) tl.SetEase(k, ParseEase(a["ease"]));
-					break;
-				}
 				case "update":
+				case "set":
+				case "delete":
+				case "undo":
+				case "redo":
 				{
-					var k = KeyAt(tl, a);
-					if (HasPose(a))
+					if (tl.LoadState == ReSekaiReplayTimeline.TimelineLoadState.LoadFailed)
 					{
-						var pose = PoseFrom(p, a, k);
-						tl.AddOrUpdateKeyframe(k.timeMs, pose.Position, pose.Rotation, pose.fov, pose.roll, pose.lockOnCharIndex);
+						throw new ReSekaiApiException(409, "WORKFILE_CORRUPTED",
+							"磁盘上的工作关键帧文件已损坏或版本不受支持，拒绝自动覆写；请先修复或显式执行 load_scheme / clear 后再修改");
 					}
-					if (a["ease"] != null) tl.SetEase(k, ParseEase(a["ease"]));
-					if (a["time"] != null)
+					switch (action)
 					{
-						long t = Ms(p, a["time"]);
-						if (t < p.Clock.StartMs || t > p.Clock.EndMs) throw new ArgumentException($"time 超出{ReSekaiPlayerApp.Span}范围");
-						if (t != k.timeMs && !tl.MoveKeyframe(k, t)) throw new ArgumentException("那一帧已经有关键帧");
+						case "add":
+						{
+							long t = a["time"] != null ? Ms(p, a["time"]) : p.Clock.CurrentTimeMs;
+							if (t < p.Clock.StartMs || t > p.Clock.EndMs) throw new ArgumentException($"time 超出{ReSekaiPlayerApp.Span}范围");
+							var pose = PoseFrom(p, a, null);
+							ReSekaiReplayTimeline.KeyEase? ease = a["ease"] != null ? ParseEase(a["ease"]) : (ReSekaiReplayTimeline.KeyEase?)null;
+							var k = tl.AddOrUpdateKeyframe(t, pose.Position, pose.Rotation, pose.fov, pose.roll, pose.lockOnCharIndex);
+							if (ease.HasValue) tl.SetEase(k, ease.Value);
+							break;
+						}
+						case "update":
+						{
+							var k = KeyAt(tl, a);
+							ReSekaiReplayTimeline.CameraKeyframe newPose = HasPose(a) ? PoseFrom(p, a, k) : null;
+							ReSekaiReplayTimeline.KeyEase? newEase = a["ease"] != null ? ParseEase(a["ease"]) : (ReSekaiReplayTimeline.KeyEase?)null;
+							long? newTime = null;
+							if (a["time"] != null)
+							{
+								long t = Ms(p, a["time"]);
+								if (t < p.Clock.StartMs || t > p.Clock.EndMs) throw new ArgumentException($"time 超出{ReSekaiPlayerApp.Span}范围");
+								newTime = t;
+							}
+							tl.UpdateKeyframeAtomic(k, newPose, newEase, newTime);
+							break;
+						}
+						case "set": tl.ReplaceKeyframes(ParseKeyframeSet(p, a["keyframes"])); break;
+						case "delete": tl.RemoveKeyframe(KeyAt(tl, a)); break;
+						case "undo": if (!tl.Undo()) throw new InvalidOperationException("没有可以撤销的操作"); break;
+						case "redo": if (!tl.Redo()) throw new InvalidOperationException("没有可以重做的操作"); break;
 					}
 					break;
 				}
-				case "set": tl.ReplaceKeyframes(ParseKeyframeSet(p, a["keyframes"])); break;
-				case "delete": tl.RemoveKeyframe(KeyAt(tl, a)); break;
 				case "clear": tl.ClearKeyframes(); break;
-				case "undo": if (!tl.Undo()) throw new InvalidOperationException("没有可以撤销的操作"); break;
-				case "redo": if (!tl.Redo()) throw new InvalidOperationException("没有可以重做的操作"); break;
 				case "save_scheme": tl.SaveScheme(p.ContentId, p.ContentTitle, SchemeName(a)); break;
 				case "load_scheme":
 					if (!ReSekaiReplayTimeline.ListSchemes(p.ContentId).Contains(SchemeName(a))) throw new FileNotFoundException("没有这个方案，见 list_schemes");
 					tl.LoadScheme(p.ContentId, SchemeName(a));
 					break;
 				case "delete_scheme": ReSekaiReplayTimeline.DeleteScheme(p.ContentId, SchemeName(a)); break;
-				case "list_schemes": break;
 				default: throw new ArgumentException("action 不对，见 help");
 			}
-			if (a["use_keyframes"] != null) tl.PathPlaybackEnabled = (bool)a["use_keyframes"];
-			if (action != "list" && action != "list_schemes" && action != "save_scheme" && action != "delete_scheme") p.SaveKeyframes();
+			if (setUseKf.HasValue) tl.PathPlaybackEnabled = setUseKf.Value;
+			if (mutatesWorkingFile && p.ContentId > 0) tl.SaveToDisk(p.ContentId, p.ContentTitle);
 			for (int i = 0; i < 2; i++) yield return null;
 			c.Json(KeyframeList(p));
 		}
@@ -808,9 +1012,17 @@ namespace ReSekai
 		private IEnumerator Screenshot(Call c)
 		{
 			IReSekaiPlayer p = ReadyPlayer();
+			if (IsPoseExporterBusy)
+			{
+				throw new ReSekaiApiException(409, "EXPORTER_BUSY", "正在导出姿态，不能截图（可以 export_poses action=cancel）");
+			}
+			if (ReSekaiContactSheet.IsBusyFor(p))
+			{
+				throw new ReSekaiApiException(409, "CONTACT_SHEET_BUSY", "正在生成多机位拼图，请稍后再试");
+			}
 			if (c.Args["time"] != null)
 			{
-				if (p.IsRecorderBusy) throw new InvalidOperationException("录制中不能跳转");
+				AssertNotBusyForMotion(p);
 				p.SetPaused(true);
 				yield return null;   // the frame under way still plays on
 				p.Seek(Ms(p, c.Args["time"]));
@@ -909,6 +1121,7 @@ namespace ReSekai
 			if (a["mode"] != null)
 			{
 				string wanted = (string)a["mode"];
+				if (wanted != "off") AssertNotBusyForMotion(p);
 				vr.SetMode(wanted == "off" ? ReSekaiVRMode.Off : wanted == "preview" ? ReSekaiVRMode.Preview
 					: wanted == "steamvr" ? ReSekaiVRMode.SteamVR : wanted == "headset" ? ReSekaiVRMode.Headset : throw new ArgumentException("mode 不对"));
 				if (vr.Mode == ReSekaiVRMode.Off && wanted != "off") throw new InvalidOperationException(vr.StatusText ?? "无法开启 VR");
@@ -993,21 +1206,29 @@ namespace ReSekai
 			}
 			else
 			{
-				if (p.IsRecorderBusy) throw new InvalidOperationException("录制中不能跳转");
+				AssertNotBusyForMotion(p);
 				long backMs = p.Clock.CurrentTimeMs;
 				bool wasPaused = p.Clock.IsPaused;
-				p.SetPaused(true);
-				yield return null;
-				foreach (double t in times)
+				try
 				{
-					p.Seek(Ms(p, t));
-					for (int i = 0; i < 3; i++) yield return null;
-					if (c.Abandoned) yield break;
-					samples.Add(Sample(p, width, height));
+					p.SetPaused(true);
+					yield return null;
+					foreach (double t in times)
+					{
+						p.Seek(Ms(p, t));
+						for (int i = 0; i < 3; i++) yield return null;
+						if (c.Abandoned) yield break;
+						samples.Add(Sample(p, width, height));
+					}
 				}
-				// Leave the playhead where it was.
-				p.Seek(backMs);
-				p.SetPaused(wasPaused);
+				finally
+				{
+					if (p != null && p.Phase == ReSekaiPlayerPhase.Ready)
+					{
+						p.Seek(backMs);
+						p.SetPaused(wasPaused);
+					}
+				}
 				yield return null;
 			}
 			c.Json(new JObject { ["count"] = samples.Count, ["size"] = new JArray(width, height), ["samples"] = samples });
@@ -1075,6 +1296,131 @@ namespace ReSekai
 			c.Text("已保存：" + still.SavedPath);
 		}
 
+		private IEnumerator ExportPoses(Call c)
+		{
+			if (!IsCameraApiEnabled) throw new ReSekaiApiException(404, "NOT_FOUND", "当前宿主未启用 export_poses 工具");
+			string action = (string)c.Args["action"] ?? "start";
+			if (action == "status")
+			{
+				c.Json(poseExporter != null ? poseExporter.DescribeStatus() : new JObject { ["state"] = "idle", ["busy"] = false });
+				yield break;
+			}
+			if (action == "cancel")
+			{
+				if (poseExporter == null || !poseExporter.IsBusy) throw new ReSekaiApiException(409, "NOT_RUNNING", "当前没有运行中的姿态导出任务");
+				poseExporter.Cancel();
+				c.Json(poseExporter.DescribeStatus());
+				yield break;
+			}
+			if (action != "start") throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "action 只能是 start、status 或 cancel");
+
+			IReSekaiPlayer p = IdlePlayer();
+			if (IsVrActive(p)) throw new ReSekaiApiException(409, "VR_ACTIVE", "VR 运行中，请先关闭 VR（vr mode=off）再导出姿态");
+			if (!ReSekaiCameraContext.IsSeekableOf(p)) throw new ReSekaiApiException(409, "NOT_SEEKABLE", "当前模式不支持按时刻跳转导出姿态");
+
+			JObject a = c.Args;
+			if (a["start_ms"]?.Type != JTokenType.Integer || a["end_ms"]?.Type != JTokenType.Integer)
+				throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "start 模式需要整数 start_ms 和 end_ms");
+			long startAbs = Math.Max(p.Clock.StartMs, p.Clock.StartMs + (long)a["start_ms"]);
+			long endAbs = Math.Min(p.Clock.EndMs, p.Clock.StartMs + (long)a["end_ms"]);
+			if (endAbs <= startAbs) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "end_ms 必须大于 start_ms 且落在演出范围内");
+
+			int rateHz = OptStrictInt(a, "rate_hz", 15);
+			if (!ReSekaiPoseExporter.IsValidRateHz(rateHz))
+				throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "rate_hz 只能是 " + string.Join("、", ReSekaiPoseExporter.SupportedRatesHz));
+
+			int maxCast = ReSekaiCameraContext.MaxCharacterCountOf(p);
+			int[] slotsZero = null;
+			if (a["slots"] != null && a["slots"].Type != JTokenType.Null)
+			{
+				if (!(a["slots"] is JArray slotArr)) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "slots 必须是 1-based 整数数组");
+				var slots = new List<int>(slotArr.Count);
+				foreach (JToken tok in slotArr)
+				{
+					int s = (int)tok;
+					if (s < 1 || s > maxCast) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", $"slot {s} 超出 1..{maxCast}");
+					if (!slots.Contains(s - 1)) slots.Add(s - 1);
+				}
+				slotsZero = slots.ToArray();
+			}
+
+			var req = new ReSekaiPoseExporter.ExportRequest
+			{
+				StartAbsMs = startAbs,
+				EndAbsMs = endAbs,
+				RateHz = rateHz,
+				SlotsZeroBased = slotsZero,
+				IncludeStageEvents = (bool?)a["include_stage_events"] ?? true,
+				AudioCacheId = (string)a["audio_cache_id"],
+				OutputDirectory = ParseOutputDir(a, createDir: true)
+			};
+			ReSekaiPoseExporter exporter = PoseExporter();
+			exporter.StartExport(p, req, CharacterName);
+			c.Json(exporter.DescribeStatus());
+			yield break;
+		}
+
+		private IEnumerator ContactSheet(Call c)
+		{
+			if (!IsCameraApiEnabled) throw new ReSekaiApiException(404, "NOT_FOUND", "当前宿主未启用 contact_sheet 工具");
+			IReSekaiPlayer p = IdlePlayer();
+			if (IsVrActive(p)) throw new ReSekaiApiException(409, "VR_ACTIVE", "VR 运行中，请先关闭 VR（vr mode=off）再生成多机位拼图");
+			if (!ReSekaiCameraContext.IsSeekableOf(p)) throw new ReSekaiApiException(409, "NOT_SEEKABLE", "当前模式不支持按时刻跳转生成多机位拼图");
+
+			JObject a = c.Args;
+			List<long> absTimes = ReSekaiContactSheet.ParseAndValidateTimesAbsMs(a["times_ms"] as JArray, p.Clock.StartMs, p.Clock.EndMs);
+			long minKeyAbs = p.ReplayTimeline.Chapters.Count > 0 ? Math.Min(p.Clock.StartMs, p.ReplayTimeline.Chapters[0].startMs) : p.Clock.StartMs;
+			if (!(a["cameras"] is JArray camsArr)) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "cameras 必须是机位数组");
+			List<ReSekaiContactSheet.CameraSpec> cameras = ReSekaiContactSheet.ParseCameraSpecs(camsArr, p.Clock.StartMs, p.Clock.EndMs, minKeyAbs, ReSekaiCameraContext.MaxCharacterCountOf(p));
+
+			int tileW, tileH;
+			if (a["size_px"] != null && a["size_px"].Type != JTokenType.Null)
+			{
+				if (!(a["size_px"] is JArray szArr) || szArr.Count != 2) throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "size_px 必须是 [width, height] 整数数组");
+				int reqW = (int)szArr[0], reqH = (int)szArr[1];
+				if (reqW < ReSekaiContactSheet.MinTileWidth || reqW > ReSekaiContactSheet.MaxTileWidth
+					|| reqH < ReSekaiContactSheet.MinTileHeight || reqH > ReSekaiContactSheet.MaxTileHeight)
+				{
+					throw new ReSekaiApiException(400, "INVALID_ARGUMENT", $"size_px 超出允许范围（宽 {ReSekaiContactSheet.MinTileWidth}–{ReSekaiContactSheet.MaxTileWidth}，高 {ReSekaiContactSheet.MinTileHeight}–{ReSekaiContactSheet.MaxTileHeight}）");
+				}
+				int evenW = reqW & ~1, evenH = reqH & ~1;
+				ReSekaiContactSheet.ComputeTileSize(evenW, (float)evenW / evenH, absTimes.Count, cameras.Count, out tileW, out tileH);
+			}
+			else
+			{
+				ReSekaiContactSheet.ComputeTileSize(OptStrictInt(a, "tile_width", ReSekaiContactSheet.DefaultTileWidth),
+					(float?)a["aspect"] ?? (16f / 9f), absTimes.Count, cameras.Count, out tileW, out tileH);
+			}
+
+			string format = ((string)a["format"] ?? "jpg").ToLowerInvariant();
+			if (format != "jpg" && format != "png") throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "format 只能是 jpg 或 png");
+			ReSekaiQualityProfile qualityOverride = null;
+			if (a["quality"] is JObject qa) { qualityOverride = ReSekaiRenderQuality.Preview.Clone(); ReadQuality(qualityOverride, qa, false); }
+
+			var req = new ReSekaiContactSheet.Request
+			{
+				TimesAbsMs = absTimes.ToArray(),
+				Cameras = cameras,
+				TileWidth = tileW,
+				TileHeight = tileH,
+				Format = format,
+				JpegQuality = Mathf.Clamp(OptStrictInt(a, "jpeg_quality", 90), 50, 100),
+				SettleFrames = Mathf.Clamp(OptStrictInt(a, "settle_frames", ReSekaiContactSheet.DefaultSettleFrames), 1, 10),
+				QualityOverride = qualityOverride,
+				OutputDirectory = ParseOutputDir(a, createDir: true)
+			};
+
+			JObject result = null;
+			IEnumerator routine = ReSekaiContactSheet.RenderRoutine(p, req, r => result = r);
+			try { while (routine.MoveNext()) yield return routine.Current; }
+			finally { (routine as IDisposable)?.Dispose(); }
+			if (result != null)
+			{
+				c.Json(result);
+				c.Text($"已生成 {absTimes.Count}×{cameras.Count} 多机位拼图（{tileW * cameras.Count}×{tileH * absTimes.Count}）：{result["image_path"]}");
+			}
+		}
+
 		private IEnumerator Record(Call c)
 		{
 			IReSekaiPlayer p = ReadyPlayer();
@@ -1088,23 +1434,22 @@ namespace ReSekai
 					: "正在停止。渲染阶段停止会保留已渲染的部分（编码器 10 秒内未能完成收尾时不保留）。");
 				yield break;
 			}
-			if (rec.IsBusy) throw new InvalidOperationException("已经在录制");
+			AssertNotBusyForMotion(p);
+			if (!ReSekaiCameraContext.IsSeekableOf(p)) throw new ReSekaiApiException(409, "NOT_SEEKABLE", "当前模式不支持按时间范围录制");
 			if (c.Args["start"] == null || c.Args["end"] == null) throw new ArgumentException("需要 start 和 end（秒）");
 			long startMs = Math.Max(p.Clock.StartMs, Ms(p, c.Args["start"]));
 			long endMs = Math.Min(p.Clock.EndMs, Ms(p, c.Args["end"]));
 			if (endMs - startMs < ReSekaiOfflineRecorder.MinRangeMs) throw new ArgumentException($"范围太短或超出{ReSekaiPlayerApp.Span}");
 
-			// Everything is read and checked before anything changes, so a refused call leaves the 录制 drawer's choices
-			// (and the disk) as they were: the folder used to be made and the choices overwritten before ffmpeg, the space
-			// and the encoder were looked at.
+			bool camApi = IsCameraApiEnabled;
 			string format = (string)c.Args["format"] ?? "mp4";
-			if (format != "mp4" && format != "jpg" && format != "png") throw new ArgumentException("format 只能是 mp4、jpg、png");
+			if (format != "mp4" && format != "jpg" && format != "png" && (!camApi || format != "wav"))
+				throw new ArgumentException(camApi ? "format 只能是 mp4、jpg、png、wav" : "format 只能是 mp4、jpg、png");
 			string panoramaKey = (string)c.Args["panorama"] ?? "none";
 			int kindIndex = Array.IndexOf(ReSekaiPanorama.Keys, panoramaKey);
 			if (kindIndex < 0) throw new ArgumentException("panorama 只能是 " + string.Join("、", ReSekaiPanorama.Keys));
 			ReSekaiPanoramaKind panorama = ReSekaiPanorama.Kinds[kindIndex];
-			int width;
-			int height;
+			int width, height;
 			if (panorama != ReSekaiPanoramaKind.None)
 			{
 				Vector2Int[] sizes = ReSekaiPanorama.Sizes(panorama);
@@ -1116,82 +1461,166 @@ namespace ReSekai
 			else
 			{
 				height = (int?)c.Args["height"] ?? 1080;
-				int[] heights = format == "mp4" ? new[] { 720, 1080, 1440, 2160, 2880, 4320 } : new[] { 360, 540, 720, 1080, 1440, 2160, 2880, 4320 };
+				int[] heights = (!camApi && format == "mp4")
+					? new[] { 720, 1080, 1440, 2160, 2880, 4320 }
+					: new[] { 360, 540, 720, 1080, 1440, 2160, 2880, 4320 };
 				if (!heights.Contains(height)) throw new ArgumentException($"{format} 的 height 只能是 {string.Join("、", heights)}");
 				width = height * 16 / 9;
 			}
 			float ipdCm = (float?)c.Args["ipd"] ?? ReSekaiPanorama.DefaultIpd * 100f;
 			if (ipdCm < 0f || ipdCm > 30f) throw new ArgumentException("ipd 是厘米，0–30");
-			string outputDir = (string)c.Args["output_dir"];
-			if (!string.IsNullOrWhiteSpace(outputDir))
+			string outputDir = ParseOutputDir(c.Args, createDir: false);
+
+			int fps = OptStrictInt(c.Args, "fps", 60);
+			int[] allowedFps = ReSekaiOfflineRecorder.AllowedFps(camApi);
+			if (!allowedFps.Contains(fps))
+				throw new ArgumentException($"fps 只能是 {string.Join("、", allowedFps)}");
+
+			string reuseAudioCacheId = camApi ? (string)c.Args["audio_cache_id"] : null;
+			bool explicitSaveCache = camApi && (bool?)c.Args["save_audio_cache"] == true;
+			bool explicitAudioFalse = (bool?)c.Args["audio"] == false;
+			if (!string.IsNullOrEmpty(reuseAudioCacheId) && explicitSaveCache)
+				throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "audio_cache_id 与 save_audio_cache:true 互斥，不可同时指定");
+			if (explicitAudioFalse && explicitSaveCache)
+				throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "audio:false 时不能同时指定 save_audio_cache:true");
+			bool saveAudioCache = camApi && (explicitSaveCache || (format == "wav" && string.IsNullOrEmpty(reuseAudioCacheId)));
+
+			long? frameOriginAbsMs = null;
+			if (camApi && c.Args["frame_origin_ms"] != null && c.Args["frame_origin_ms"].Type != JTokenType.Null)
 			{
-				outputDir = outputDir.Trim().Trim('"');
-				if (!Path.IsPathRooted(outputDir)) throw new ArgumentException(Application.platform == RuntimePlatform.OSXPlayer ? "output_dir 要写完整路径，例如 /Volumes/Media/Renders" : "output_dir 要写完整路径，例如 E:\\Renders");
+				if (c.Args["frame_origin_ms"].Type != JTokenType.Integer)
+					throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "frame_origin_ms 必须是整数毫秒");
+				frameOriginAbsMs = p.Clock.StartMs + (long)c.Args["frame_origin_ms"];
 			}
-			int fps = (int?)c.Args["fps"] ?? 60;
-			if (fps != 30 && fps != 60) throw new ArgumentException("fps 只能是 30 或 60");
-			bool audio = (bool?)c.Args["audio"] ?? true;
-			bool useKeyframes = (bool?)c.Args["use_keyframes"] ?? false;
-			int jitter = (int?)c.Args["jitter"] ?? 0;
-			ReSekaiOfflineRecorder.OutputMode mode = format == "jpg" ? ReSekaiOfflineRecorder.OutputMode.JpgSequence
+
+			ReSekaiOfflineRecorder.ComputeFrameGrid(startMs, endMs, frameOriginAbsMs, fps,
+				out long firstIdx, out _, out int plannedFrames, out _);
+			long padTailMs = (saveAudioCache && string.IsNullOrEmpty(reuseAudioCacheId)) ? ReSekaiOfflineRecorder.DefaultAudioCachePadTailMs : 0L;
+			ReSekaiOfflineRecorder.ComputeEffectiveAudioWindowMs(startMs, endMs, p.Clock.StartMs, p.Clock.EndMs,
+				format == "wav", frameOriginAbsMs, firstIdx, plannedFrames, fps,
+				out long effAudioStartAbsMs, out long effAudioEndAbsMs, padTailMs);
+
+			ReSekaiAudioCache.AudioCacheMeta preAudioMeta = null;
+			string preAudioWavPath = null;
+			ReSekaiLipSyncTrack preLipSync = null;
+			if (!string.IsNullOrEmpty(reuseAudioCacheId))
+			{
+				if (!ReSekaiAudioCache.TryLoadCache(reuseAudioCacheId, out preAudioMeta, out preAudioWavPath, out preLipSync))
+					throw new ReSekaiApiException(404, "AUDIO_CACHE_NOT_FOUND", $"音频缓存不存在：{reuseAudioCacheId}");
+				if (!ReSekaiAudioCache.ValidateForReuse(preAudioMeta, ReSekaiCameraContext.SourceIdOf(p), ReSekaiAudioCache.CurrentSpatialAudioMode(),
+					effAudioStartAbsMs - p.Clock.StartMs, effAudioEndAbsMs - p.Clock.StartMs, out string mismatch))
+				{
+					throw new ReSekaiApiException(409, "AUDIO_CACHE_MISMATCH", mismatch);
+				}
+			}
+
+			IReadOnlyList<ReSekaiReplayTimeline.CameraKeyframe> tempKeys = null;
+			if (camApi && c.Args["keyframes"] != null && c.Args["keyframes"].Type != JTokenType.Null)
+			{
+				if (!(c.Args["keyframes"] is JArray keyArr) || keyArr.Count == 0)
+					throw new ReSekaiApiException(400, "INVALID_ARGUMENT", "keyframes 必须是非空的无损关键帧数组");
+				long minAbs = p.ReplayTimeline.Chapters.Count > 0 ? Math.Min(p.Clock.StartMs, p.ReplayTimeline.Chapters[0].startMs) : p.Clock.StartMs;
+				tempKeys = ReSekaiCameraPatch.ParseLosslessKeyframes(keyArr, p.Clock.StartMs, p.Clock.EndMs, minAbs, ReSekaiCameraContext.MaxCharacterCountOf(p));
+			}
+
+			ReSekaiOfflineRecorder.OutputMode targetMode = format == "wav" ? ReSekaiOfflineRecorder.OutputMode.AudioOnly
+				: format == "jpg" ? ReSekaiOfflineRecorder.OutputMode.JpgSequence
 				: format == "png" ? ReSekaiOfflineRecorder.OutputMode.PngSequence : ReSekaiOfflineRecorder.OutputMode.Video;
-			if (mode == ReSekaiOfflineRecorder.OutputMode.Video)
+			if (targetMode == ReSekaiOfflineRecorder.OutputMode.Video)
 			{
 				string unavailable = rec.VideoUnavailableReasonAt(width, height);
 				if (unavailable != null) throw new InvalidOperationException(unavailable);
 			}
-			// The disk this run writes to: output_dir when given, else the folder of the settings.
 			bool ownFolder = !string.IsNullOrWhiteSpace(outputDir);
-			long bytes = ReSekaiOfflineRecorder.EstimateBytes(startMs, endMs, mode, width, height, fps);
+			long bytes = targetMode == ReSekaiOfflineRecorder.OutputMode.AudioOnly
+				? (endMs - startMs) * 200L
+				: ReSekaiOfflineRecorder.EstimateBytes(startMs, endMs, targetMode, width, height, fps);
 			long free = ownFolder ? ReSekaiOfflineRecorder.FreeBytes(outputDir) : ReSekaiOfflineRecorder.FreeBytes();
-			if (free >= 0L && bytes > free - (1L << 30)) throw new InvalidOperationException((ownFolder ? "output_dir" : "保存位置") + "所在磁盘空间不足（需另外预留 1 GB）");
+			if (free >= 0L && bytes > free - (1L << 30))
+				throw new InvalidOperationException((ownFolder ? "output_dir" : "保存位置") + "所在磁盘空间不足（需另外预留 1 GB）");
 
 			ReSekaiQualityProfile quality = ReSekaiRenderQuality.Record.Clone();
 			if (c.Args["quality"] is JObject qa) ReadQuality(quality, qa, true);
-			string encoderProblem = mode == ReSekaiOfflineRecorder.OutputMode.Video
+			string encoderProblem = targetMode == ReSekaiOfflineRecorder.OutputMode.Video
 				? ReSekaiOfflineRecorder.EncoderUnavailableReason(quality) ?? ReSekaiOfflineRecorder.PanoramaUnavailableReason(panorama, quality) : null;
 			if (encoderProblem != null) throw new InvalidOperationException(encoderProblem);
 			if (ownFolder)
 			{
-				try
-				{
-					Directory.CreateDirectory(outputDir);
-				}
+				try { Directory.CreateDirectory(outputDir); }
 				catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException || ex is NotSupportedException || ex is ArgumentException)
 				{
 					Debug.LogWarning($"[ReSekaiRemote] output_dir {outputDir}: {ex}");
 					throw new ArgumentException($"output_dir 无法使用：{ReSekaiErrors.DescribeLocal(ex)}");
 				}
 			}
-			// For this run only: not saved, as the drawer's own choices are (ReSekaiOfflineRecorder.SaveChoices).
-			rec.Mode = mode;
-			rec.Height = height;
-			rec.Width = width;
-			rec.Panorama = panorama;
-			rec.Ipd = ipdCm / 100f;
-			rec.Fps = fps;
-			rec.IncludeAudio = audio;
-			rec.StartRender(startMs, endMs, useKeyframes, quality, outputDir, jitter);
-			if (!rec.IsBusy) throw new InvalidOperationException(rec.LastResult);
-			ReSekaiQualityProfile fitted = rec.Quality;
-			float scale = fitted.superSample;
-			int renderWidth = Mathf.RoundToInt(rec.Width * scale), renderHeight = Mathf.RoundToInt(rec.Height * scale);
-			if (panorama != ReSekaiPanoramaKind.None)
+
+			var prevSettings = ReSekaiOfflineRecorder.RecorderSettingsSnapshot.Capture(rec);
+			bool isPreviewOverride = saveAudioCache || !string.IsNullOrEmpty(reuseAudioCacheId)
+				|| tempKeys != null || frameOriginAbsMs.HasValue
+				|| format == "wav" || fps < 30 || (camApi && panorama == ReSekaiPanoramaKind.None && height < 720);
+			ReSekaiOfflineRecorder.CameraApiRenderOptions renderOptions = isPreviewOverride
+				? new ReSekaiOfflineRecorder.CameraApiRenderOptions
+				{
+					SaveAudioCache = saveAudioCache,
+					ReuseAudioCacheId = reuseAudioCacheId,
+					PreloadedAudioMeta = preAudioMeta,
+					PreloadedAudioWavPath = preAudioWavPath,
+					PreloadedLipSync = preLipSync,
+					TempKeyframes = tempKeys,
+					FrameOriginAbsMs = frameOriginAbsMs,
+					RestoreRecorderSettings = true,
+					SavedSettings = prevSettings
+				} : null;
+
+			bool requestedAudio = format == "wav" || !string.IsNullOrEmpty(reuseAudioCacheId) || ((bool?)c.Args["audio"] ?? true);
+			try
 			{
-				Vector2Int view = rec.PanoramaViewSize(quality);
-				renderWidth = view.x;
-				renderHeight = view.y;
+				rec.Mode = targetMode; rec.Height = height; rec.Width = width;
+				rec.Panorama = panorama; rec.Ipd = ipdCm / 100f; rec.Fps = fps; rec.IncludeAudio = requestedAudio;
+				rec.StartRender(startMs, endMs, ((bool?)c.Args["use_keyframes"] ?? false) || tempKeys != null, quality, outputDir, (int?)c.Args["jitter"] ?? 0, renderOptions);
+				if (!rec.IsBusy && !rec.LastSucceeded) throw new InvalidOperationException(rec.LastResult);
 			}
-			c.Json(new JObject
+			catch
 			{
-				["started"] = true, ["format"] = format, ["frames"] = rec.CountFrames(startMs, endMs), ["fps"] = rec.Fps,
-				["output_size"] = new JArray(rec.Width, rec.Height), ["render_size"] = new JArray(renderWidth, renderHeight),
-				["quality"] = fitted.Summary(), ["audio"] = rec.IncludeAudio,
-				["panorama"] = panoramaKey, ["renders_per_frame"] = ReSekaiPanorama.RenderCount(panorama, rec.Width, rec.Height),
-				["output_dir"] = string.IsNullOrWhiteSpace(outputDir) ? ReSekaiOfflineRecorder.OutputRoot : outputDir
-			});
-			c.Text($"已开始：{rec.Width}×{rec.Height} {rec.Fps} 帧，共 {rec.CountFrames(startMs, endMs)} 帧，按 {renderWidth}×{renderHeight} 渲染"
-				+ (rec.IncludeAudio ? "，先实时播放一遍录声音" : string.Empty) + "。用 status 看 recorder 的 progress、last_result、last_output。");
+				if (!rec.IsBusy) prevSettings.Restore(rec);
+				throw;
+			}
+
+			bool syncCompleted = !rec.IsBusy && rec.LastSucceeded;
+			ReSekaiQualityProfile fitted = rec.Quality;
+			int renderWidth = Mathf.RoundToInt(width * fitted.superSample), renderHeight = Mathf.RoundToInt(height * fitted.superSample);
+			if (panorama != ReSekaiPanoramaKind.None) { Vector2Int view = rec.PanoramaViewSize(fitted); renderWidth = view.x; renderHeight = view.y; }
+
+			var reply = new JObject
+			{
+				["started"] = true, ["format"] = format, ["frames"] = format == "wav" ? 0 : plannedFrames, ["fps"] = fps,
+				["output_size"] = new JArray(width, height), ["render_size"] = new JArray(renderWidth, renderHeight),
+				["quality"] = fitted.Summary(), ["audio"] = requestedAudio,
+				["panorama"] = panoramaKey, ["renders_per_frame"] = ReSekaiPanorama.RenderCount(panorama, width, height),
+				["output_dir"] = string.IsNullOrWhiteSpace(outputDir) ? ReSekaiOfflineRecorder.OutputRoot : outputDir,
+				["requested_range_ms"] = new JArray(startMs - p.Clock.StartMs, endMs - p.Clock.StartMs)
+			};
+			if (saveAudioCache && string.IsNullOrEmpty(reuseAudioCacheId))
+				reply["effective_cache_range_ms"] = new JArray(effAudioStartAbsMs - p.Clock.StartMs, effAudioEndAbsMs - p.Clock.StartMs);
+			else if (rec.LastHasEffectiveCacheRange)
+				reply["effective_cache_range_ms"] = new JArray(rec.LastEffectiveCacheStartRelMs, rec.LastEffectiveCacheEndRelMs);
+			if (!string.IsNullOrEmpty(reuseAudioCacheId)) reply["audio_reused"] = true;
+			if (tempKeys != null) reply["temp_keyframes"] = true;
+			if (frameOriginAbsMs.HasValue) reply["frame_range"] = new JArray(firstIdx, firstIdx + plannedFrames);
+			if (syncCompleted)
+			{
+				reply["completed"] = true;
+				reply["last_output"] = rec.LastOutputPath;
+				reply["last_result"] = rec.LastResult;
+				if (!string.IsNullOrEmpty(rec.LastAudioCacheId)) reply["audio_cache_id"] = rec.LastAudioCacheId;
+			}
+			c.Json(reply);
+			c.Text(syncCompleted ? rec.LastResult
+				: format == "wav"
+				? "已开始第 1 步录音并生成可复用音频/口型缓存。用 status 看 recorder 的 progress、audio_cache_id、last_output。"
+				: $"已开始：{width}×{height} {fps} 帧，共 {plannedFrames} 帧，按 {renderWidth}×{renderHeight} 渲染"
+					+ (!string.IsNullOrEmpty(reuseAudioCacheId) ? "（复用音频缓存，跳过实时录音）" : requestedAudio ? "，先实时播放一遍录声音" : string.Empty)
+					+ "。用 status 看 recorder 的 progress、last_result、last_output。");
 		}
 
 		private static readonly string[] PresetNames = { "original", "high", "best", "extreme" };
@@ -1203,51 +1632,33 @@ namespace ReSekai
 		private IEnumerator Perf(Call c)
 		{
 			IReSekaiPlayer p = ReadyPlayer();
-			if (p.IsRecorderBusy) throw new InvalidOperationException("录制中不能测");
+			AssertNotBusyForMotion(p);
 			float seconds = Mathf.Clamp((float?)c.Args["seconds"] ?? 5f, 1f, 30f);
 			bool uncapped = (bool?)c.Args["uncapped"] == true;
-			bool wasPaused = p.Clock.IsPaused;
-			if (c.Args["from"] != null)
-			{
-				p.SetPaused(true);
-				p.Seek(Ms(p, c.Args["from"]));
-				for (int i = 0; i < 10; i++) yield return null;
-			}
-			int savedHeight = p.DisplayHeight;
-			bool qualityChanged = false;
+			// Pre-validate all arguments BEFORE pausing or seeking.
+			long? fromMs = c.Args["from"] != null ? Ms(p, c.Args["from"]) : (long?)null;
+			int? reqDisplayHeight = c.Args["display_height"] != null ? (int)c.Args["display_height"] : (int?)null;
+			ReSekaiQualityProfile trialQuality = null;
 			if (c.Args["quality"] is JObject perfQuality)
 			{
-				ReSekaiQualityProfile trial = ReSekaiRenderQuality.Preview.Clone();
-				ReadQuality(trial, perfQuality, false);
-				p.ApplyQuality(trial);
-				qualityChanged = true;
+				trialQuality = ReSekaiRenderQuality.Preview.Clone();
+				ReadQuality(trialQuality, perfQuality, false);
 			}
-			if (c.Args["display_height"] != null) p.DisplayHeight = (int)c.Args["display_height"];
-			p.SetPaused(false);
-			int savedRate = Application.targetFrameRate, savedVSync = QualitySettings.vSyncCount;
-			if (uncapped)
-			{
-				// Also out of step with the display: with vSyncCount above 0 the display still set the rate, and the answer
-				// said uncapped all the same.
-				Application.targetFrameRate = -1;
-				QualitySettings.vSyncCount = 0;
-			}
-			// Let the seek, the first loads and the frame rate settle.
-			for (int i = 0; i < 30; i++) yield return null;
-			var disabled = new List<MonoBehaviour>();
+			HashSet<string> disableNames = null;
 			if (c.Args["disable"] is JArray disableTypes && disableTypes.Count > 0)
 			{
-				var typeNames = new HashSet<string>(disableTypes.Select(t => (string)t));
-				foreach (MonoBehaviour behaviour in FindObjectsOfType<MonoBehaviour>())
-				{
-					if (behaviour.enabled && typeNames.Contains(behaviour.GetType().Name))
-					{
-						behaviour.enabled = false;
-						disabled.Add(behaviour);
-					}
-				}
-				for (int i = 0; i < 10; i++) yield return null;
+				disableNames = new HashSet<string>(disableTypes.Select(t => (string)t));
 			}
+
+			bool wasPaused = p.Clock.IsPaused;
+			int savedHeight = p.DisplayHeight;
+			bool displayHeightChanged = false;
+			bool qualityChanged = false;
+			int savedRate = Application.targetFrameRate;
+			int savedVSync = QualitySettings.vSyncCount;
+			bool rateChanged = false;
+			bool loopTimerActive = false;
+			var disabled = new List<MonoBehaviour>();
 			var frame = new List<double>();
 			var main = new List<double>();
 			var render = new List<double>();
@@ -1257,67 +1668,134 @@ namespace ReSekai
 			var setPass = new List<double>();
 			var triangles = new List<double>();
 			var gc = new List<double>();
-			var timings = new FrameTiming[1];
-			using (var drawRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"))
-			using (var passRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"))
-			using (var triRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Triangles Count"))
-			using (var gcRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"))
-			{
-				ReSekaiLoopTimer.Begin();
-				yield return null;
-				float end = Time.realtimeSinceStartup + seconds;
-				while (Time.realtimeSinceStartup < end && !p.Clock.IsPaused)
-				{
-					yield return null;
-					frame.Add(Time.unscaledDeltaTime * 1000.0);
-					FrameTimingManager.CaptureFrameTimings();
-					if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
-					{
-						main.Add(timings[0].cpuMainThreadFrameTime);
-						render.Add(timings[0].cpuRenderThreadFrameTime);
-						gpu.Add(timings[0].gpuFrameTime);
-						wait.Add(timings[0].cpuMainThreadPresentWaitTime);
-					}
-					if (drawRec.Valid) draws.Add(drawRec.LastValue);
-					if (passRec.Valid) setPass.Add(passRec.LastValue);
-					if (triRec.Valid) triangles.Add(triRec.LastValue);
-					if (gcRec.Valid) gc.Add(gcRec.LastValue / 1024.0);
-				}
-			}
-			List<KeyValuePair<string, double>> loop = ReSekaiLoopTimer.End();
-			foreach (MonoBehaviour behaviour in disabled)
-			{
-				if (behaviour != null) behaviour.enabled = true;
-			}
+			List<KeyValuePair<string, double>> loop = null;
 			var behaviours = new JArray();
-			foreach (var group in FindObjectsOfType<MonoBehaviour>().Where(b => b.enabled).GroupBy(b => b.GetType())
-				.Select(g => new { Type = g.Key, Count = g.Count(), Magic = PerFrameMethods(g.Key) }).Where(g => g.Magic.Length > 0)
-				.OrderByDescending(g => g.Count).Take(40))
-			{
-				behaviours.Add($"{group.Type.Name} ×{group.Count} {group.Magic}");
-			}
 			var cameras = new JArray();
-			foreach (Camera cam in Camera.allCameras)
-			{
-				cameras.Add($"{cam.name} depth {cam.depth} {(cam.targetTexture != null ? "→ texture" : "→ screen")}");
-			}
-			if (uncapped)
-			{
-				Application.targetFrameRate = savedRate;
-				QualitySettings.vSyncCount = savedVSync;
-			}
 			long at = p.Clock.CurrentTimeMs;
 			Vector2Int measuredRender = p.RenderSize, measuredOutput = p.CurrentOutputSize;
 			string measuredQuality = p.ActiveQuality?.Summary();
-			if (c.Args["display_height"] != null) p.DisplayHeight = savedHeight;
-			if (qualityChanged) p.ApplyQuality(ReSekaiRenderQuality.Preview);
-			var steps = new JArray();
-			double loopTotal = loop.Sum(x => x.Value);
-			foreach (KeyValuePair<string, double> step in loop.Take(16))
+			try
 			{
-				steps.Add(new JArray(step.Key, Math.Round(step.Value, 2)));
+				if (fromMs.HasValue)
+				{
+					p.SetPaused(true);
+					p.Seek(fromMs.Value);
+					for (int i = 0; i < 10; i++) yield return null;
+				}
+				if (trialQuality != null)
+				{
+					p.ApplyQuality(trialQuality);
+					qualityChanged = true;
+				}
+				if (reqDisplayHeight.HasValue)
+				{
+					p.DisplayHeight = reqDisplayHeight.Value;
+					displayHeightChanged = true;
+				}
+				p.SetPaused(false);
+				if (uncapped)
+				{
+					// Also out of step with the display: with vSyncCount above 0 the display still set the rate, and the answer
+					// said uncapped all the same.
+					Application.targetFrameRate = -1;
+					QualitySettings.vSyncCount = 0;
+					rateChanged = true;
+				}
+				// Let the seek, the first loads and the frame rate settle.
+				for (int i = 0; i < 30; i++) yield return null;
+				if (disableNames != null)
+				{
+					foreach (MonoBehaviour behaviour in FindObjectsOfType<MonoBehaviour>())
+					{
+						if (behaviour.enabled && disableNames.Contains(behaviour.GetType().Name))
+						{
+							behaviour.enabled = false;
+							disabled.Add(behaviour);
+						}
+					}
+					for (int i = 0; i < 10; i++) yield return null;
+				}
+				var timings = new FrameTiming[1];
+				using (var drawRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Draw Calls Count"))
+				using (var passRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count"))
+				using (var triRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Triangles Count"))
+				using (var gcRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Memory, "GC Allocated In Frame"))
+				{
+					ReSekaiLoopTimer.Begin();
+					loopTimerActive = true;
+					yield return null;
+					float end = Time.realtimeSinceStartup + seconds;
+					while (Time.realtimeSinceStartup < end && !p.Clock.IsPaused)
+					{
+						yield return null;
+						frame.Add(Time.unscaledDeltaTime * 1000.0);
+						FrameTimingManager.CaptureFrameTimings();
+						if (FrameTimingManager.GetLatestTimings(1, timings) > 0)
+						{
+							main.Add(timings[0].cpuMainThreadFrameTime);
+							render.Add(timings[0].cpuRenderThreadFrameTime);
+							gpu.Add(timings[0].gpuFrameTime);
+							wait.Add(timings[0].cpuMainThreadPresentWaitTime);
+						}
+						if (drawRec.Valid) draws.Add(drawRec.LastValue);
+						if (passRec.Valid) setPass.Add(passRec.LastValue);
+						if (triRec.Valid) triangles.Add(triRec.LastValue);
+						if (gcRec.Valid) gc.Add(gcRec.LastValue / 1024.0);
+					}
+				}
+				loop = ReSekaiLoopTimer.End();
+				loopTimerActive = false;
+				foreach (MonoBehaviour behaviour in disabled)
+				{
+					if (behaviour != null) behaviour.enabled = true;
+				}
+				disabled.Clear();
+				foreach (var group in FindObjectsOfType<MonoBehaviour>().Where(b => b.enabled).GroupBy(b => b.GetType())
+					.Select(g => new { Type = g.Key, Count = g.Count(), Magic = PerFrameMethods(g.Key) }).Where(g => g.Magic.Length > 0)
+					.OrderByDescending(g => g.Count).Take(40))
+				{
+					behaviours.Add($"{group.Type.Name} ×{group.Count} {group.Magic}");
+				}
+				foreach (Camera cam in Camera.allCameras)
+				{
+					cameras.Add($"{cam.name} depth {cam.depth} {(cam.targetTexture != null ? "→ texture" : "→ screen")}");
+				}
+				at = p.Clock.CurrentTimeMs;
+				measuredRender = p.RenderSize;
+				measuredOutput = p.CurrentOutputSize;
+				measuredQuality = p.ActiveQuality?.Summary();
 			}
-			if (wasPaused) p.SetPaused(true);
+			finally
+			{
+				if (loopTimerActive)
+				{
+					try { ReSekaiLoopTimer.End(); } catch (Exception) { }
+				}
+				foreach (MonoBehaviour behaviour in disabled)
+				{
+					if (behaviour != null) behaviour.enabled = true;
+				}
+				if (rateChanged)
+				{
+					Application.targetFrameRate = savedRate;
+					QualitySettings.vSyncCount = savedVSync;
+				}
+				if (p != null && p.Phase == ReSekaiPlayerPhase.Ready)
+				{
+					if (displayHeightChanged) p.DisplayHeight = savedHeight;
+					if (qualityChanged) p.ApplyQuality(ReSekaiRenderQuality.Preview);
+					p.SetPaused(wasPaused);
+				}
+			}
+			var steps = new JArray();
+			double loopTotal = loop != null ? loop.Sum(x => x.Value) : 0.0;
+			if (loop != null)
+			{
+				foreach (KeyValuePair<string, double> step in loop.Take(16))
+				{
+					steps.Add(new JArray(step.Key, Math.Round(step.Value, 2)));
+				}
+			}
 			JObject Stats(List<double> v)
 			{
 				if (v.Count == 0) return null;
@@ -1368,6 +1846,8 @@ namespace ReSekai
 		{
 			if (c.Args["mode"] != null || c.Args["head_tracking"] != null)
 			{
+				IReSekaiPlayer sp = Player();
+				if (sp != null) AssertNotBusyForMotion(sp);
 				if (!ReSekaiSpatialAudio.Supported) throw new InvalidOperationException("这个平台没有空间音频（只在 macOS）");
 				ReSekaiSpatialAudio.Mode mode = ReSekaiSpatialAudio.Current;
 				if (c.Args["mode"] != null)
@@ -1387,6 +1867,11 @@ namespace ReSekai
 		{
 			string target = (string)c.Args["target"] ?? "preview";
 			if (target != "preview" && target != "record") throw new ArgumentException("target 只能是 preview 或 record");
+			if (c.Args.Properties().Any(prop => prop.Name != "target"))
+			{
+				IReSekaiPlayer busyCheck = Player();
+				if (busyCheck != null) AssertNotBusyForMotion(busyCheck);
+			}
 			bool forRecording = target == "record";
 			ReSekaiQualityProfile q = forRecording ? ReSekaiRenderQuality.Record : ReSekaiRenderQuality.Preview;
 			// Read into a copy and taken over whole once every field is accepted: a refused field further down used to leave
@@ -1397,7 +1882,7 @@ namespace ReSekai
 				JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(draft), q);
 				ReSekaiRenderQuality.Save();
 				IReSekaiPlayer p = Player();
-				if (!forRecording && p != null && p.Phase == ReSekaiPlayerPhase.Ready && !p.IsRecorderBusy) p.ApplyQuality(ReSekaiRenderQuality.Preview);
+				if (!forRecording && p != null && p.Phase == ReSekaiPlayerPhase.Ready && !ReSekaiCameraContext.IsCameraTaskBusy(p)) p.ApplyQuality(ReSekaiRenderQuality.Preview);
 			}
 			c.Json(new JObject
 			{
