@@ -211,6 +211,13 @@ namespace ReSekai
 		{
 		}
 
+		/// <summary>The middle of the performers now on, in the scene; false when there are none.</summary>
+		protected virtual bool FindPerformers(out Vector3 middle)
+		{
+			middle = Vector3.zero;
+			return false;
+		}
+
 		/// <summary>The first headset pose is in (and on <see cref="Recenter"/>): put the head somewhere with <see cref="PlaceHead"/>.</summary>
 		protected abstract void PlaceAtStart();
 
@@ -603,11 +610,26 @@ namespace ReSekai
 			rigPosition = head - Quaternion.Euler(0f, rigYaw, 0f) * (hmdPosition * WorldScale);
 		}
 
-		/// <summary><see cref="SwapSides"/> changed: the head keeps its place in the scene, so what is ahead stays ahead and only turns round.</summary>
+		/// <summary>
+		/// <see cref="SwapSides"/> changed: the head keeps its place in the scene, and one direction stays where it is while
+		/// everything only turns round. On the screen that is straight ahead. In a headset the head may just be turned to a
+		/// button, and the scene must not turn with it: there it is the way to the performers.
+		/// </summary>
 		private void ChangeSides()
 		{
+			float ahead = LevelYaw(HeadRotation, rigYaw);
+			float kept = ahead;
+			if (mode != ReSekaiVRMode.Preview)
+			{
+				kept = 0f; // along the scene's middle, which the mirror leaves as it is
+				if (FindPerformers(out Vector3 middle))
+				{
+					Vector3 way = ToScene(middle) - HeadPosition;
+					if (new Vector2(way.x, way.z).magnitude > 0.5f * WorldScale) kept = Mathf.Atan2(way.x, way.z) * Mathf.Rad2Deg;
+				}
+			}
 			swapped = !swapped;
-			PlaceBody(Reflect(HeadPosition), -LevelYaw(HeadRotation, rigYaw));
+			PlaceBody(Reflect(HeadPosition), ahead - 2f * kept);
 		}
 
 		/// <summary>Where something seen at <paramref name="p"/> is in the scene, and the other way round.</summary>

@@ -510,7 +510,7 @@ namespace ReSekai
 			catch (Exception ex)
 			{
 				Debug.LogException(ex);
-				hud.Toast("练习书签保存失败：" + ex.Message, 5f);
+				hud.Toast("练习书签保存失败：" + ReSekaiPlayerHud.ErrorText(ex), 5f);
 			}
 		}
 
@@ -591,12 +591,18 @@ namespace ReSekai
 			wanted.Clear();
 			if (Solo && Member >= 0)
 			{
+				Sekai.Core.MusicItemModel[] items = FindObjectsOfType<Sekai.Core.MusicItemModel>(true);
 				for (int i = 0; i < player.CharacterCount; i++)
 				{
 					if (i == Member) continue;
 					foreach (Sekai.Core.CharacterModel ch in player.ModelsOf(i))
 					{
-						if (ch != null) Collect(ch.gameObject);
+						if (ch == null) continue;
+						Collect(ch.gameObject);
+						foreach (Sekai.Core.MusicItemModel item in items)
+						{
+							if (IsHeldBy(item, ch)) Collect(item.gameObject);
+						}
 					}
 				}
 			}
@@ -630,6 +636,15 @@ namespace ReSekai
 			{
 				if (r != null) hidden.Add(r);
 			}
+		}
+
+		/// <summary>
+		/// An instrument or microphone is an object of its own beside its owner's model, with the owner's place in the
+		/// formation. (One waiting in a show's pool has a place from an earlier song, but lies elsewhere.)
+		/// </summary>
+		private static bool IsHeldBy(Sekai.Core.MusicItemModel item, Sekai.Core.CharacterModel owner)
+		{
+			return item.FormationId == owner.FormationId && item.transform.parent == owner.transform.parent;
 		}
 
 		private void Collect(GameObject root)

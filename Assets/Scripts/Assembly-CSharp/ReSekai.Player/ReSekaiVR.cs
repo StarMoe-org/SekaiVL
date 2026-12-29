@@ -205,7 +205,15 @@ namespace ReSekai
 		/// <summary>On the stage 2.5 m in front of the performers, at standing eye height, facing them.</summary>
 		private bool StageSpot(out Vector3 position)
 		{
-			position = Vector3.zero;
+			if (!FindPerformers(out position)) return false;
+			position += Quaternion.Euler(0f, ReSekaiPlayerApp.FrontYaw, 0f) * new Vector3(0f, 0f, -2.5f) + new Vector3(0f, StandingEyes, 0f);
+			return true;
+		}
+
+		/// <summary>Between the performers, on the lowest one's floor.</summary>
+		protected override bool FindPerformers(out Vector3 middle)
+		{
+			middle = Vector3.zero;
 			int count = 0;
 			float floor = float.MaxValue;
 			for (int i = 0; i < player.CharacterCount; i++)
@@ -213,14 +221,12 @@ namespace ReSekai
 				Sekai.Core.CharacterModel model = player.GetCharacterAtIndex(i);
 				if (model == null || !model.gameObject.activeInHierarchy) continue;
 				Vector3 p = model.transform.position;
-				position += p;
+				middle += p;
 				floor = Mathf.Min(floor, p.y);
 				count++;
 			}
 			if (count == 0) return false;
-			position /= count;
-			Quaternion front = Quaternion.Euler(0f, ReSekaiPlayerApp.FrontYaw, 0f);
-			position = new Vector3(position.x, floor + StandingEyes, position.z) + front * new Vector3(0f, 0f, -2.5f);
+			middle = new Vector3(middle.x / count, floor, middle.z / count);
 			return true;
 		}
 

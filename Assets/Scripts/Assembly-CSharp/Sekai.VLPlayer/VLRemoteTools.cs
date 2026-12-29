@@ -42,6 +42,7 @@ namespace ReSekai
 					Description = "从列表页进入演出（缺资源会先下载）。立刻返回，用 status 看进度，screen 变成 live 且 phase 为 Ready 即可操作。" },
 				new Tool { Name = "exit_live", Run = (r, c) => r.ExitLive(c), Schema = Schema("{}"), Description = "退出演出，回到列表页。" }
 			};
+			tools.AddRange(DownloadTools("live（演出编号）"));
 			tools.AddRange(PlayerTools());
 			return tools;
 		}
@@ -84,7 +85,7 @@ namespace ReSekai
 		{
 			string query = (string)c.Args["query"] ?? string.Empty;
 			int limit = Mathf.Clamp((int?)c.Args["limit"] ?? 30, 1, 200);
-			if (!VLBootDashboard.IsMasterLoaded) throw new InvalidOperationException("演出列表还没加载（在列表页等一下或先同步）");
+			if (!VLBootDashboard.IsMasterLoaded) throw new InvalidOperationException("演出列表尚未加载，请在列表页稍候或先同步");
 			var found = VLBootDashboard.FindLives(query).ToList();
 			var lives = new JArray();
 			foreach (var vl in found.Take(limit))
@@ -103,7 +104,7 @@ namespace ReSekai
 		{
 			if (Player() != null) throw new InvalidOperationException("已经在演出里，先 exit_live");
 			VLBootDashboard d = FindObjectOfType<VLBootDashboard>();
-			if (d == null) throw new InvalidOperationException("列表页还没准备好");
+			if (d == null) throw new InvalidOperationException("列表页尚未就绪，请稍后再试");
 			string error = d.RemoteEnter((int)c.Args["id"], (bool?)c.Args["audience"] ?? true);
 			if (error != null) throw new InvalidOperationException(error);
 			c.Text("已开始（下载后进入），用 status 查看进度。");
