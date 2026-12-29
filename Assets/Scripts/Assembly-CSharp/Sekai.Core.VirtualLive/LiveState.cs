@@ -596,6 +596,29 @@ namespace Sekai.Core.VirtualLive
 			}
 		}
 
+		/// <summary>Leaves this song's stage as the end of the song does, without its performers, sound and effects.</summary>
+		public void ShowStageEnd()
+		{
+			// With the manager given, a song with a timeline gets its stage put at the end of it (SetupMCStage).
+			controller.Stage.SpawnStage(liveData.StageModelData, manager, null, useMcExtension: false);
+			if (!liveData.IsExistsLivePerformanceTimeline)
+			{
+				// It plays on while the stage fades out.
+				float endSec = (float)Duration / 1000f + VirtualLiveController.FadeOutTime;
+				musicScore.Update(endSec);
+				float endBars = global::Sekai.Live.MusicScore.CurrentFrameInfo.bar + global::Sekai.Live.MusicScore.CurrentFrameInfo.barProgress;
+				StageAnimationSample Sample(StageAnimationTarget target, PerformanceEvent x) => new StageAnimationSample(target, (IRhythmEvent)x,
+					endSec - musicScore.GetTimeFromBar(x.Bar, x.BarProgress), endBars - x.Bar - x.BarProgress);
+				controller.Stage.SampleAnimations(from x in liveData.LivePerformanceData.GetPerformanceArray()
+					where x is StageEvent || x is ExtensionModelAnimationEvent
+					select Sample(!(x is StageEvent stageEvent) ? StageAnimationTarget.ExtensionModel
+						: stageEvent.StageIndex < 0 ? StageAnimationTarget.StageModel
+						: controller.Stage.GetStageDecorationAnimationTarget(stageEvent.StageIndex), x));
+			}
+			controller.Stage.Reset();
+			controller.Avatar?.FarAvatarGroup?.ResetPenlightVisibleOverride();
+		}
+
 		/// <summary>First evaluation after a jump: applies past events without their one-shot sounds.</summary>
 		public void CatchUp(long timeMs)
 		{

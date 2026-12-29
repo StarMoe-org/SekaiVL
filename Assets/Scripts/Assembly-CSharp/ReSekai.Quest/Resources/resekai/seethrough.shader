@@ -44,8 +44,20 @@ Shader "Hidden/ReSekai/SeeThrough"
             ZTest Always
 
             CGPROGRAM
-            #pragma vertex vert_img
+            #pragma vertex vert
             #pragma fragment frag
+
+            // Not UnityCG's v2f_img: its half uv is really 16 bits on a phone's or headset's GPU, too coarse for a picture
+            // this wide. Whole columns were read up to half a pixel off, which blurs and shows as stripes along outlines.
+            struct v2f { float4 pos : SV_POSITION; float2 uv : TEXCOORD0; };
+
+            v2f vert (appdata_img v)
+            {
+                v2f o;
+                o.pos = UnityObjectToClipPos(v.vertex);
+                o.uv = v.texcoord;
+                return o;
+            }
 
             sampler2D _MainTex;
             float4 _MainTex_TexelSize;
@@ -57,7 +69,7 @@ Shader "Hidden/ReSekai/SeeThrough"
                 return fixed4(tex2D(_MainTex, uv).rgb, tex2D(_ReSekaiCoverage, uv).r);
             }
 
-            fixed4 frag (v2f_img i) : SV_Target
+            fixed4 frag (v2f i) : SV_Target
             {
                 float2 uv = float2(lerp(i.uv.x, 1 - i.uv.x, _ReSekaiFlip), i.uv.y);
                 float2 h = _MainTex_TexelSize.xy * 0.5;

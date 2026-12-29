@@ -15,6 +15,7 @@ namespace Sekai.Core.VirtualLive
 		GameObject[] GetStageDecorations(int musicId);
 		GameObject GetExtentionModel(int stageId);
 		void RecycleStage(GameObject stage);
+		void RenewStage(StageModelData stageModelData);
 		void RecycleObject(GameObject obj);
 		void RecycleObjects(GameObject[] objects);
 	}

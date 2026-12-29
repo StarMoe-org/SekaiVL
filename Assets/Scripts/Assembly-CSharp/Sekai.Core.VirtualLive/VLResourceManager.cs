@@ -40,6 +40,9 @@ namespace Sekai.Core.VirtualLive
 
 		private global::System.Collections.Generic.Dictionary<string, global::UnityEngine.Texture2D> defaultTextures = new global::System.Collections.Generic.Dictionary<string, global::UnityEngine.Texture2D>();
 
+		/// <summary>By stage: its own textures that songs have replaced, by name.</summary>
+		private readonly global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.Dictionary<string, global::UnityEngine.Texture2D>> ownTextures = new global::System.Collections.Generic.Dictionary<int, global::System.Collections.Generic.Dictionary<string, global::UnityEngine.Texture2D>>();
+
 		private global::System.Collections.Generic.Dictionary<string, global::UnityEngine.GameObject> stageObjectModels = new global::System.Collections.Generic.Dictionary<string, global::UnityEngine.GameObject>();
 
 		public int CharacterCount { get; private set; }
@@ -536,6 +539,14 @@ namespace Sekai.Core.VirtualLive
 				}
 				int? musicId2 = stageModelData.MusicId;
 				global::Sekai.Core.StageFactory.OverrideStageTextures(gameObject, stageOverrideTextures[musicId2.Value], defaultTextures);
+				if (!ownTextures.TryGetValue(stageModelData.StageInfo.Id, out var own))
+				{
+					ownTextures.Add(stageModelData.StageInfo.Id, own = new global::System.Collections.Generic.Dictionary<string, global::UnityEngine.Texture2D>());
+				}
+				foreach (global::System.Collections.Generic.KeyValuePair<string, global::UnityEngine.Texture2D> texture in defaultTextures)
+				{
+					own.TryAdd(texture.Key, texture.Value);
+				}
 			}
 			return gameObject;
 		}
@@ -605,6 +616,53 @@ namespace Sekai.Core.VirtualLive
 				}
 			}
 			return null;
+		}
+
+		/// <summary>
+		/// A stage's parts anew, as they are before a song has played on them. There is one instance of each, and the game,
+		/// which only plays forward, never needs them back as they were. None of them may be in use.
+		/// </summary>
+		public void RenewStage(StageModelData stageModelData)
+		{
+			// Every creation counts its bundle once more, and Unload takes back only the one of Load.
+			int stageId = stageModelData.StageInfo.Id;
+			if (stageModels.TryGetValue(stageId, out global::UnityEngine.GameObject stage))
+			{
+				global::UnityEngine.GameObject renewed = global::Sekai.Core.StageFactory.CreateVirtualLiveStage(stageModelData, root);
+				if (ownTextures.TryGetValue(stageId, out var own))
+				{
+					// A song's textures go into the loaded materials; recycling puts only the old stage's copies of them back.
+					global::Sekai.Core.StageFactory.OverrideStageTextures(renewed, own);
+				}
+				stageModels[stageId] = Renew(stage, renewed);
+				global::Sekai.Core.StageFactory.UnloadVirtualLiveStage(stageModelData);
+			}
+			if (extensionModels.TryGetValue(stageId, out global::UnityEngine.GameObject extension))
+			{
+				extensionModels[stageId] = Renew(extension, global::Sekai.Core.StageFactory.CreateVirtualLiveExtentionModel(stageModelData, root));
+				global::Sekai.Core.StageFactory.UnloadVirtualLiveExtentionModel(stageModelData);
+			}
+			if (stageModelData.MusicId.HasValue && stageDecorationModels.TryGetValue(stageModelData.MusicId.Value, out global::UnityEngine.GameObject[] decorations))
+			{
+				global::UnityEngine.GameObject[] renewed = global::Sekai.Core.StageFactory.CreateVirtualLiveDecorations(stageModelData.StageInfo.StageDecorationInfos, root);
+				for (int i = 0; i < renewed.Length; i++)
+				{
+					Renew(i < decorations.Length ? decorations[i] : null, renewed[i]);
+				}
+				stageDecorationModels[stageModelData.MusicId.Value] = renewed;
+				global::Sekai.Core.StageFactory.UnloadVirtualLiveDecorations(stageModelData.StageInfo.StageDecorationInfos);
+			}
+		}
+
+		private static global::UnityEngine.GameObject Renew(global::UnityEngine.GameObject old, global::UnityEngine.GameObject renewed)
+		{
+			global::CP.GameObjectUtility.ChangeLayer(renewed, global::Sekai.LayerID.LiveMV, includeChildren: true);
+			renewed.SetActive(value: false);
+			if (old != null)
+			{
+				UnityEngine.Object.Destroy(old);
+			}
+			return renewed;
 		}
 
 		public void RecycleStage(global::UnityEngine.GameObject stage)
@@ -765,6 +823,7 @@ namespace Sekai.Core.VirtualLive
 			}
 			stageSettings.Clear();
 			defaultTextures.Clear();
+			ownTextures.Clear();
 			global::Sekai.Live.Model.MusicVideoModel.Instance.OnDestroy();
 		}
 	}

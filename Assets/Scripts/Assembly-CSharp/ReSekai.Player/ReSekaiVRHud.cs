@@ -43,7 +43,7 @@ namespace ReSekai
 				G.LLabel("清晰度");
 				pick = G.LSegmented(ReSekaiVR.ScaleLabels, v.ScaleIndex);
 				if (pick >= 0) v.ScaleIndex = pick;
-				if (v.ScaleIndex == ReSekaiVR.ScaleLabels.Length - 1) G.LCaption("画面一顿一顿时，请调低一档");
+				G.LCaption(v.ScaleIndex == ReSekaiVR.ScaleLabels.Length - 1 ? "画面一顿一顿时，请调低一档" : "VR 画面的精细程度只看这里，画质设置里的超采样不起作用");
 				if (v.Mode != ReSekaiVRMode.Preview)
 				{
 					GUILayout.Space(10f);

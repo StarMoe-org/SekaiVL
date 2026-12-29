@@ -84,6 +84,9 @@ namespace Sekai.Core.VirtualLive
 
 		public StageModelData CurrentStageModel { get; private set; }
 
+		// Stages a song has played on since their parts were made: it leaves some of them hidden, moved or lit.
+		private readonly global::System.Collections.Generic.HashSet<int> playedStages = new global::System.Collections.Generic.HashSet<int>();
+
 		public void Setup(VirtualLiveController controller, global::UnityEngine.Transform parent)
 		{
 			this.controller = controller;
@@ -340,6 +343,10 @@ namespace Sekai.Core.VirtualLive
 				UpdateGlobalSpotLight(stageSettings.SpotLightOuterColor, stageSettings.SpotLightPosition, stageSettings.SpotLightRadiusNear, stageSettings.SpotLightRadiusFar);
 			}
 			CurrentStageModel = stageModelData;
+			if (stageModelData.MusicId.HasValue)
+			{
+				playedStages.Add(stageModelData.StageInfo.Id);
+			}
 			Sekai.Rendering.Utility.System.SingletonMonoBehaviour<global::Sekai.Core.LiveMonitorManager>.Instance.Begin();
 			return stageObject;
 		}
@@ -358,6 +365,71 @@ namespace Sekai.Core.VirtualLive
 				UnityEngine.Object.Destroy(stageObject.musicExtensionModel);
 			}
 			Sekai.Rendering.Utility.System.SingletonMonoBehaviour<global::Sekai.Core.LiveMonitorManager>.Instance.End();
+		}
+
+		/// <summary>Takes the stage down; when a song has played on the given one, its parts are made anew.</summary>
+		public void RenewStage(StageModelData stageModelData)
+		{
+			if (!playedStages.Remove(stageModelData.StageInfo.Id))
+			{
+				return;
+			}
+			UnspawnStage();
+			stageObject = default;
+			controller.VlResource.RenewStage(stageModelData);
+		}
+
+		/// <summary>Puts the stage's parts where the last animation on each layer has them, at once.</summary>
+		public void SampleAnimations(global::System.Collections.Generic.IEnumerable<StageAnimationSample> samples)
+		{
+			var last = new global::System.Collections.Generic.SortedDictionary<(StageAnimationTarget, int), StageAnimationSample>();
+			foreach (StageAnimationSample sample in samples)
+			{
+				int layer = GetAnimationLayer(sample.Event.AssetbundleName, layerKeysDict[sample.Target]);
+				if (layer != -1)
+				{
+					last[(sample.Target, layer)] = sample;
+				}
+			}
+			var materials = new global::System.Collections.Generic.Dictionary<global::UnityEngine.Renderer, global::UnityEngine.MaterialPropertyBlock>();
+			foreach (StageAnimationSample sample in last.Values)
+			{
+				global::UnityEngine.Animator animator = GetAnimatedModel(sample.Target)?.GetComponentInChildren<global::UnityEngine.Animator>(includeInactive: true);
+				global::UnityEngine.AnimationClip clip = global::Sekai.AssetBundleUtility.LoadAsset<global::UnityEngine.AnimationClip>(GetAnimationBundleName(sample.Target, sample.Event.AssetbundleName), sample.Event.AssetbundleName);
+				if (animator != null && clip != null)
+				{
+					foreach (global::UnityEngine.Renderer renderer in animator.GetComponentsInChildren<global::UnityEngine.Renderer>(includeInactive: true))
+					{
+						if (!materials.ContainsKey(renderer))
+						{
+							global::UnityEngine.MaterialPropertyBlock block = null;
+							if (renderer.HasPropertyBlock())
+							{
+								block = new global::UnityEngine.MaterialPropertyBlock();
+								renderer.GetPropertyBlock(block);
+							}
+							materials.Add(renderer, block);
+						}
+					}
+					clip.SampleAnimation(animator.gameObject, sample.TimeIn(clip));
+				}
+			}
+			// Animated material values go back when a played animation is taken off (everything else stays); a sampled one keeps them.
+			foreach (global::System.Collections.Generic.KeyValuePair<global::UnityEngine.Renderer, global::UnityEngine.MaterialPropertyBlock> material in materials)
+			{
+				material.Key.SetPropertyBlock(material.Value);
+			}
+		}
+
+		private global::UnityEngine.GameObject GetAnimatedModel(StageAnimationTarget target)
+		{
+			if (target == StageAnimationTarget.StageModel || target == StageAnimationTarget.ExtensionModel)
+			{
+				global::UnityEngine.GameObject model = target == StageAnimationTarget.StageModel ? stageObject.stage : stageObject.extentionModel;
+				return model != null ? model : null;
+			}
+			int index = target - StageAnimationTarget.StageDecorationModel1;
+			return stageObject.decorations != null && index < stageObject.decorations.Length ? stageObject.decorations[index] : null;
 		}
 
 		private void SetupMCStage(LivePerformanceManager livePerformanceManager, int musicId, StageObject stageObject)
