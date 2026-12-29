@@ -31,10 +31,12 @@ public sealed class ReSekaiQuestManifest : IPostGenerateGradleAndroidProject
 		// The app goes on drawing under the headset's own menu and keyboard.
 		start.Parent.Add(Named("meta-data", "com.oculus.vr.focusaware", "value", "true"));
 		application.Add(Named("meta-data", "com.oculus.supportedDevices", "value", "quest2|questpro|quest3|quest3s"));
-		foreach (string feature in new[] { "android.hardware.vr.headtracking", "com.oculus.feature.PASSTHROUGH", "oculus.software.overlay_keyboard" })
+		foreach (string feature in new[] { "android.hardware.vr.headtracking", "com.oculus.feature.PASSTHROUGH", "oculus.software.overlay_keyboard", "oculus.software.handtracking" })
 		{
 			manifest.Add(Named("uses-feature", feature, "required", "false"));
 		}
+		// Bare hands beside the controllers; without both lines the headset does not show them to the app.
+		manifest.Add(Named("uses-permission", "com.oculus.permission.HAND_TRACKING"));
 		// What the Khronos loader's own manifest asks for: to find the headset's OpenXR (Android 11 hides other packages).
 		manifest.Add(Named("uses-permission", "org.khronos.openxr.permission.OPENXR"));
 		manifest.Add(Named("uses-permission", "org.khronos.openxr.permission.OPENXR_SYSTEM"));

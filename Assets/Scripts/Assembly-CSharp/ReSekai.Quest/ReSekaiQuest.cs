@@ -44,6 +44,17 @@ namespace ReSekai
 			public XrExtent2Df PanelSize;
 		}
 
+		/// <summary>What one hand does to the panel, with a controller or bare.</summary>
+		private struct Pointer
+		{
+			public bool Aimed;
+			public bool Bare;
+			public Vector3 Position;
+			public Quaternion Turn;
+			public float Trigger;
+			public float Grip;
+		}
+
 		private sealed class Swapchain
 		{
 			public ulong Handle;
@@ -94,6 +105,11 @@ namespace ReSekai
 		private readonly ulong[] handPaths = new ulong[2];
 		private ulong stickAction, stickClickAction, primaryAction, secondaryAction, menuAction, triggerAction, gripAction, aimAction;
 		private readonly ulong[] aimSpaces = new ulong[2];
+		private readonly Pointer[] pointers = new Pointer[2];
+
+		private bool canTrackHands;
+		private readonly ulong[] handTrackers = new ulong[2]; // 0: none
+		private XrLocateHandJointsEXT locateHand;
 
 		public bool Ready => sessionRunning && tracked;
 
@@ -191,15 +207,19 @@ namespace ReSekai
 			Check(initialize(&loader), "初始化");
 
 			var android = new XrInstanceCreateInfoAndroidKHR { type = XR_TYPE_INSTANCE_CREATE_INFO_ANDROID_KHR, applicationVM = vm, applicationActivity = activity.GetRawObject() };
-			var info = new XrInstanceCreateInfo { type = XR_TYPE_INSTANCE_CREATE_INFO, next = &android, apiVersion = OpenXR.ApiVersion, applicationVersion = 1, enabledExtensionCount = 2 };
+			var wanted = new List<string> { "XR_KHR_opengl_es_enable", "XR_KHR_android_create_instance" };
+			canTrackHands = HasExtensions(HandExtensions);
+			if (canTrackHands) wanted.AddRange(HandExtensions);
+			var info = new XrInstanceCreateInfo { type = XR_TYPE_INSTANCE_CREATE_INFO, next = &android, apiVersion = OpenXR.ApiVersion, applicationVersion = 1, enabledExtensionCount = (uint)wanted.Count };
 			SetName(info.applicationName, 128, Application.productName);
 			SetName(info.engineName, 128, "Unity");
-			byte* gles = stackalloc byte[64], create = stackalloc byte[64];
-			SetName(gles, 64, "XR_KHR_opengl_es_enable");
-			SetName(create, 64, "XR_KHR_android_create_instance");
-			byte** extensions = stackalloc byte*[2];
-			extensions[0] = gles;
-			extensions[1] = create;
+			byte* names = stackalloc byte[wanted.Count * 64];
+			byte** extensions = stackalloc byte*[wanted.Count];
+			for (int i = 0; i < wanted.Count; i++)
+			{
+				extensions[i] = names + i * 64;
+				SetName(extensions[i], 64, wanted[i]);
+			}
 			info.enabledExtensionNames = extensions;
 			Check(xrCreateInstance(&info, out instance), "创建实例");
 
@@ -216,6 +236,24 @@ namespace ReSekai
 			{
 				for (int i = 0; i < count; i++) canSeeThrough |= modes[i] == XR_ENVIRONMENT_BLEND_MODE_ALPHA_BLEND;
 			}
+		}
+
+		/// <summary>Bare hands: the headset itself finds where one points and which fingers pinch.</summary>
+		private static readonly string[] HandExtensions = { "XR_EXT_hand_tracking", "XR_FB_hand_tracking_aim" };
+
+		/// <summary>Asked before the instance is made: one extension the headset lacks, and there would be none.</summary>
+		private static bool HasExtensions(string[] names)
+		{
+			if (xrEnumerateInstanceExtensionProperties(null, 0, out uint count, null) < 0 || count == 0) return false;
+			var all = new XrExtensionProperties[count];
+			for (int i = 0; i < all.Length; i++) all[i].type = XR_TYPE_EXTENSION_PROPERTIES;
+			var offered = new HashSet<string>();
+			fixed (XrExtensionProperties* p = all)
+			{
+				if (xrEnumerateInstanceExtensionProperties(null, count, out count, p) < 0) return false;
+				for (int i = 0; i < count; i++) offered.Add(Marshal.PtrToStringAnsi((IntPtr)p[i].extensionName));
+			}
+			return Array.TrueForAll(names, offered.Contains);
 		}
 
 		/// <summary>What the headset asks for, but the sharpest setting has to fit into its largest image.</summary>
@@ -524,18 +562,54 @@ namespace ReSekai
 			return true;
 		}
 
+		/// <summary>
+		/// A bare hand in a controller's place: thumb and index finger pinched are the trigger, thumb and middle finger the
+		/// grip. True when the headset's own menu gesture was made (the hand that is not the main one, palm to the face,
+		/// pinches), which is the menu button; that hand need not point anywhere. While the headset takes a gesture for
+		/// itself, a pinch is not the app's.
+		/// </summary>
+		private bool ReadBareHand(int hand, ref Pointer pointer)
+		{
+			if (handTrackers[hand] == 0) return false;
+			XrHandJointLocationEXT* joints = stackalloc XrHandJointLocationEXT[XR_HAND_JOINT_COUNT_EXT];
+			var aim = new XrHandTrackingAimStateFB { type = XR_TYPE_HAND_TRACKING_AIM_STATE_FB };
+			var info = new XrHandJointsLocateInfoEXT { type = XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT, baseSpace = space, time = displayTime };
+			var found = new XrHandJointLocationsEXT { type = XR_TYPE_HAND_JOINT_LOCATIONS_EXT, next = &aim, jointCount = XR_HAND_JOINT_COUNT_EXT, jointLocations = joints };
+			if (!Worked(locateHand(handTrackers[hand], &info, &found), "xrLocateHandJointsEXT") || found.isActive == 0) return false;
+			if ((aim.status & XR_HAND_TRACKING_AIM_VALID_BIT_FB) != 0)
+			{
+				bool mine = (aim.status & XR_HAND_TRACKING_AIM_SYSTEM_GESTURE_BIT_FB) == 0;
+				bool index = mine && (aim.status & XR_HAND_TRACKING_AIM_INDEX_PINCHING_BIT_FB) != 0;
+				// The middle finger often comes along with the index finger.
+				bool middle = mine && !index && (aim.status & XR_HAND_TRACKING_AIM_MIDDLE_PINCHING_BIT_FB) != 0;
+				pointer = new Pointer
+				{
+					Aimed = true, Bare = true, Position = ToUnity(aim.aimPose.position), Turn = ToUnity(aim.aimPose.orientation),
+					Trigger = index ? 1f : 0f, Grip = middle ? 1f : 0f
+				};
+			}
+			return (aim.status & XR_HAND_TRACKING_AIM_MENU_PRESSED_BIT_FB) != 0;
+		}
+
 		/// <summary>The panel is always there without a live; during one the menu button opens and closes it.</summary>
 		private void DrivePanel()
 		{
 			Locate();
 			if (!tracked) return;
 			bool menu = Down(menuAction, 0);
+			for (int hand = 0; hand < 2; hand++)
+			{
+				ref Pointer pointer = ref pointers[hand];
+				pointer = new Pointer { Trigger = Pull(triggerAction, hand), Grip = Pull(gripAction, hand) };
+				pointer.Aimed = Aim(hand, out pointer.Position, out pointer.Turn);
+				if (!pointer.Aimed) menu |= ReadBareHand(hand, ref pointer);
+			}
 			panel.Follow(drawEyes != null, menu && !menuWasDown, headPosition, headTurn);
 			menuWasDown = menu;
 			for (int hand = 0; hand < 2; hand++)
 			{
-				bool aimed = Aim(hand, out Vector3 position, out Quaternion turn);
-				panel.Point(hand, aimed, position, turn, Pull(triggerAction, hand), Pull(gripAction, hand), headPosition);
+				Pointer pointer = pointers[hand];
+				panel.Point(hand, pointer.Aimed, pointer.Position, pointer.Turn, pointer.Trigger, pointer.Grip, headPosition, pointer.Bare);
 			}
 			panel.Touch();
 			for (int hand = 0; hand < 2; hand++)
@@ -623,6 +697,7 @@ namespace ReSekai
 				aim.poseInActionSpace.orientation.w = 1f;
 				Check(xrCreateActionSpace(session, &aim, out aimSpaces[hand]), "手柄位置");
 			}
+			if (canTrackHands) CreateHandTrackers();
 
 			Check(xrEnumerateSwapchainFormats(session, 0, out uint count, null), "画面格式");
 			long* formats = stackalloc long[(int)count];
@@ -636,6 +711,20 @@ namespace ReSekai
 			// Large enough for the sharpest setting, whose sides are rounded to even numbers; a lower one uses a part of it.
 			for (int eye = 0; eye < 2; eye++) eyeChains[eye] = MakeSwapchain(format, (int)(eyeSize.x * ReSekaiVRBase.MaxScale) + 2, (int)(eyeSize.y * ReSekaiVRBase.MaxScale) + 2);
 			panelChain = MakeSwapchain(format, ReSekaiQuestPanel.Width, ReSekaiQuestPanel.Height);
+		}
+
+		/// <summary>Without them (hand tracking not allowed, for one) the controllers still work.</summary>
+		private void CreateHandTrackers()
+		{
+			var create = Resolve<XrCreateHandTrackerEXT>(instance, "xrCreateHandTrackerEXT");
+			locateHand = Resolve<XrLocateHandJointsEXT>(instance, "xrLocateHandJointsEXT");
+			if (create == null || locateHand == null) return;
+			for (int hand = 0; hand < 2; hand++)
+			{
+				var info = new XrHandTrackerCreateInfoEXT { type = XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT, hand = XR_HAND_LEFT_EXT + hand };
+				ulong tracker = 0;
+				if (Worked(create(session, &info, &tracker), "xrCreateHandTrackerEXT")) handTrackers[hand] = tracker;
+			}
 		}
 
 		private Swapchain MakeSwapchain(long format, int width, int height)

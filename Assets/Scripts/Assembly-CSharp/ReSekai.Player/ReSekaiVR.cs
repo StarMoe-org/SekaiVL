@@ -18,7 +18,7 @@ namespace ReSekai
 		public const string PreviewHelp = "拖动画面转头；WASD 走动，E/Q 升降，Tab 换位置，R 回到起点";
 		public const string HeadsetHelp = "左摇杆走动，推得越多走得越快；右摇杆左右转身、上下升降；A 播放/暂停，B 换位置，X/Y 后退/前进 10 秒，按下左摇杆回到起点。键盘同预览（拖动画面转身）";
 
-		public const string QuestHelp = "左摇杆走动，推得越多走得越快；右摇杆左右转身、上下升降；A 播放/暂停，B 换位置，X/Y 后退/前进 10 秒，按下左摇杆回到起点。左手菜单键打开或收起这块面板，手柄指着它时，扳机点按，摇杆滚动，握住侧键可以搬动它";
+		public const string QuestHelp = "左摇杆走动，推得越多走得越快；右摇杆左右转身、上下升降；A 播放/暂停，B 换位置，X/Y 后退/前进 10 秒，按下左摇杆回到起点。左手菜单键打开或收起这块面板，手柄指着它时，扳机点按，摇杆滚动，握住侧键可以搬动它。\n放下手柄也能用手操作：手指向面板，拇指和食指捏合点按、拖动，拇指和中指捏合搬动它；左手（惯用左手的是右手）掌心朝向自己捏合，等于菜单键";
 
 		private const long SeekStepMs = 10000L;
 		private const float StandingEyes = 1.6f;

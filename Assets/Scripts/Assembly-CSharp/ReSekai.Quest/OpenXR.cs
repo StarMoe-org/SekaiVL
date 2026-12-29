@@ -15,6 +15,7 @@ namespace ReSekai
 		public const int XR_SUCCESS = 0;
 		public const int XR_EVENT_UNAVAILABLE = 4;
 
+		public const int XR_TYPE_EXTENSION_PROPERTIES = 2;
 		public const int XR_TYPE_INSTANCE_CREATE_INFO = 3;
 		public const int XR_TYPE_SYSTEM_GET_INFO = 4;
 		public const int XR_TYPE_VIEW_LOCATE_INFO = 6;
@@ -53,7 +54,11 @@ namespace ReSekai
 		public const int XR_TYPE_GRAPHICS_BINDING_OPENGL_ES_ANDROID_KHR = 1000024001;
 		public const int XR_TYPE_SWAPCHAIN_IMAGE_OPENGL_ES_KHR = 1000024002;
 		public const int XR_TYPE_GRAPHICS_REQUIREMENTS_OPENGL_ES_KHR = 1000024003;
+		public const int XR_TYPE_HAND_TRACKER_CREATE_INFO_EXT = 1000051001;
+		public const int XR_TYPE_HAND_JOINTS_LOCATE_INFO_EXT = 1000051002;
+		public const int XR_TYPE_HAND_JOINT_LOCATIONS_EXT = 1000051003;
 		public const int XR_TYPE_LOADER_INIT_INFO_ANDROID_KHR = 1000089000;
+		public const int XR_TYPE_HAND_TRACKING_AIM_STATE_FB = 1000111001;
 
 		public const int XR_FORM_FACTOR_HEAD_MOUNTED_DISPLAY = 1;
 		public const int XR_VIEW_CONFIGURATION_TYPE_PRIMARY_STEREO = 2;
@@ -73,6 +78,14 @@ namespace ReSekai
 		public const int XR_ACTION_TYPE_FLOAT_INPUT = 2;
 		public const int XR_ACTION_TYPE_VECTOR2F_INPUT = 3;
 		public const int XR_ACTION_TYPE_POSE_INPUT = 4;
+
+		public const int XR_HAND_LEFT_EXT = 1;
+		public const int XR_HAND_JOINT_COUNT_EXT = 26;
+		public const ulong XR_HAND_TRACKING_AIM_VALID_BIT_FB = 0x2;
+		public const ulong XR_HAND_TRACKING_AIM_INDEX_PINCHING_BIT_FB = 0x4;
+		public const ulong XR_HAND_TRACKING_AIM_MIDDLE_PINCHING_BIT_FB = 0x8;
+		public const ulong XR_HAND_TRACKING_AIM_SYSTEM_GESTURE_BIT_FB = 0x40;
+		public const ulong XR_HAND_TRACKING_AIM_MENU_PRESSED_BIT_FB = 0x100;
 
 		public const ulong XR_COMPOSITION_LAYER_BLEND_TEXTURE_SOURCE_ALPHA_BIT = 0x2;
 		public const ulong XR_SWAPCHAIN_USAGE_COLOR_ATTACHMENT_BIT = 0x1;
@@ -261,11 +274,36 @@ namespace ReSekai
 
 		[StructLayout(LayoutKind.Sequential)] public struct XrSpaceLocation { public int type; public void* next; public ulong locationFlags; public XrPosef pose; }
 
+		[StructLayout(LayoutKind.Sequential)]
+		public struct XrExtensionProperties { public int type; public void* next; public fixed byte extensionName[128]; public uint extensionVersion; }
+
+		[StructLayout(LayoutKind.Sequential)] public struct XrHandTrackerCreateInfoEXT { public int type; public void* next; public int hand; public int handJointSet; }
+
+		[StructLayout(LayoutKind.Sequential)] public struct XrHandJointsLocateInfoEXT { public int type; public void* next; public ulong baseSpace; public long time; }
+
+		[StructLayout(LayoutKind.Sequential)] public struct XrHandJointLocationEXT { public ulong locationFlags; public XrPosef pose; public float radius; }
+
+		[StructLayout(LayoutKind.Sequential)]
+		public struct XrHandJointLocationsEXT { public int type; public void* next; public uint isActive; public uint jointCount; public XrHandJointLocationEXT* jointLocations; }
+
+		[StructLayout(LayoutKind.Sequential)]
+		public struct XrHandTrackingAimStateFB
+		{
+			public int type;
+			public void* next;
+			public ulong status;
+			public XrPosef aimPose;
+			public float pinchStrengthIndex, pinchStrengthMiddle, pinchStrengthRing, pinchStrengthLittle;
+		}
+
 		// Extension functions are not exported: they are asked for by name (Resolve).
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int XrInitializeLoaderKHR(XrLoaderInitInfoAndroidKHR* info);
 		[UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int XrGetOpenGLESGraphicsRequirementsKHR(ulong instance, ulong systemId, XrGraphicsRequirementsOpenGLESKHR* requirements);
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int XrCreateHandTrackerEXT(ulong session, XrHandTrackerCreateInfoEXT* info, ulong* tracker);
+		[UnmanagedFunctionPointer(CallingConvention.Cdecl)] public delegate int XrLocateHandJointsEXT(ulong tracker, XrHandJointsLocateInfoEXT* info, XrHandJointLocationsEXT* locations);
 
 		[DllImport(Loader)] public static extern int xrGetInstanceProcAddr(ulong instance, [MarshalAs(UnmanagedType.LPStr)] string name, out IntPtr function);
+		[DllImport(Loader)] public static extern int xrEnumerateInstanceExtensionProperties(byte* layer, uint capacity, out uint count, XrExtensionProperties* properties);
 		[DllImport(Loader)] public static extern int xrCreateInstance(XrInstanceCreateInfo* info, out ulong instance);
 		[DllImport(Loader)] public static extern int xrPollEvent(ulong instance, XrEventDataBuffer* data);
 		[DllImport(Loader)] public static extern int xrGetSystem(ulong instance, XrSystemGetInfo* info, out ulong systemId);

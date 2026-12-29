@@ -5,8 +5,8 @@ namespace ReSekai
 	/// <summary>
 	/// The app's flat screen as a panel in the room: everything the app draws on a phone's screen, copied at the end of the
 	/// frame. A controller points at it (a dot shows where), the trigger is a finger on the glass, the stick a mouse's wheel,
-	/// the grip carries it. Touches and wheel go through Android like real ones, so lists, sliders and text fields need
-	/// nothing of their own.
+	/// the grip carries it; a bare hand does the same with its fingers. Touches and wheel go through Android like real ones,
+	/// so lists, sliders and text fields need nothing of their own.
 	/// </summary>
 	internal sealed class ReSekaiQuestPanel
 	{
@@ -18,6 +18,7 @@ namespace ReSekai
 		private const float BelowEyes = 0.1f;
 		private const float PressAt = 0.6f; // of the trigger's and the grip's way
 		private const float LetGoAt = 0.4f;
+		private const float PinchSlop = 32f; // pixels a bare hand's ray may slip while its fingers close, without it being a drag
 		private const int DotSize = 28;
 		private const float ScrollSpeed = 1800f; // the panel's pixels per second, with the stick pushed all the way
 		private const float StickRest = 0.2f;
@@ -34,6 +35,7 @@ namespace ReSekai
 			public bool Pressed; // the trigger went down in this frame
 			public bool Grip;
 			public bool Scrolls; // its stick is the panel's
+			public bool Bare; // no controller in it
 			public Vector3 Position;
 		}
 
@@ -44,6 +46,7 @@ namespace ReSekai
 		private Vector3 carryOffset;
 		private bool touching;
 		private Vector2 touched;
+		private bool resting; // the touch has not left the place where it began
 		private Vector2 scrolled = new Vector2(0.25f, 0.6f); // where a stick scrolls when no ray is on the panel: the list, at first
 		private bool inLive;
 		private bool opened;
@@ -96,10 +99,11 @@ namespace ReSekai
 			placed = true;
 		}
 
-		/// <summary>One hand's ray, trigger and grip; <paramref name="aimed"/>: the controller is tracked.</summary>
-		public void Point(int index, bool aimed, Vector3 position, Quaternion turn, float trigger, float grip, Vector3 head)
+		/// <summary>One hand's ray, trigger and grip; <paramref name="aimed"/>: it is tracked, <paramref name="bare"/>: without a controller.</summary>
+		public void Point(int index, bool aimed, Vector3 position, Quaternion turn, float trigger, float grip, Vector3 head, bool bare = false)
 		{
 			Hand hand = hands[index];
+			hand.Bare = bare;
 			hand.OnPanel = false;
 			if (!aimed || !Shown)
 			{
@@ -147,7 +151,7 @@ namespace ReSekai
 			if (!touching)
 			{
 				if (!hand.Pressed || !hand.OnPanel) return;
-				touching = true;
+				touching = resting = true;
 				touched = hand.Spot;
 				Send(TouchDown);
 				return;
@@ -159,6 +163,8 @@ namespace ReSekai
 			}
 			var spot = new Vector2(Mathf.Clamp01(hand.Spot.x), Mathf.Clamp01(hand.Spot.y));
 			if (spot == touched) return;
+			if (resting && hand.Bare && Vector2.Scale(spot - touched, new Vector2(Width, Height)).magnitude < PinchSlop) return;
+			resting = false;
 			touched = spot;
 			Send(TouchMove);
 		}
