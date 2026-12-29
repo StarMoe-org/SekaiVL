@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 using CriWare;
+using Newtonsoft.Json;
 using UnityEngine;
 using Sekai;
 
@@ -229,41 +232,35 @@ namespace ReSekai
 		private void WriteHeader(long frames)
 		{
 			int dataBytes = (int)Math.Min(int.MaxValue - HeaderBytes, frames * 4L);
-			using (var ms = new MemoryStream(HeaderBytes))
-			using (var w = new BinaryWriter(ms))
-			{
-				w.Write(new[] { (byte)'R', (byte)'I', (byte)'F', (byte)'F' });
-				w.Write(dataBytes + 36);
-				w.Write(new[] { (byte)'W', (byte)'A', (byte)'V', (byte)'E', (byte)'f', (byte)'m', (byte)'t', (byte)' ' });
-				w.Write(16);
-				w.Write((short)1);
-				w.Write((short)2);
-				w.Write(SampleRate);
-				w.Write(SampleRate * 4);
-				w.Write((short)4);
-				w.Write((short)16);
-				w.Write(new[] { (byte)'d', (byte)'a', (byte)'t', (byte)'a' });
-				w.Write(dataBytes);
-				w.Flush();
-				stream.Position = 0L;
-				stream.Write(ms.GetBuffer(), 0, HeaderBytes);
-			}
+			stream.Position = 0L;
+			ReSekaiAudioCache.WriteWavHeader(stream, SampleRate, 2, 16, dataBytes);
 		}
 
 		public void Dispose()
 		{
-			if (stream != null)
+			try
 			{
-				stream.Dispose();
-				stream = null;
+				if (stream != null)
+				{
+					stream.Dispose();
+					stream = null;
+				}
 			}
-			if (analyzer != null)
+			catch (Exception ex)
 			{
-				stopping = true;
-				pumpThread?.Join();
-				analyzer.DetachDspBus();
-				analyzer.Dispose();
-				analyzer = null;
+				Debug.LogException(ex);
+			}
+			finally
+			{
+				if (analyzer != null)
+				{
+					stopping = true;
+					// Unbounded Join guarantees PumpLoop has exited ExecutePcmCaptureCallback before native Detach/Dispose.
+					pumpThread?.Join();
+					try { analyzer.DetachDspBus(); } catch (Exception ex) { Debug.LogException(ex); }
+					try { analyzer.Dispose(); } catch (Exception ex) { Debug.LogException(ex); }
+					analyzer = null;
+				}
 			}
 		}
 	}
@@ -282,6 +279,8 @@ namespace ReSekai
 		private const double HoldSec = 0.1;
 
 		private readonly Dictionary<string, List<(double time, float rms)>> curves = new Dictionary<string, List<(double, float)>>();
+
+		public bool HasData => curves.Count > 0;
 
 		public void Record(string key, double timeSec, float rms)
 		{
@@ -306,6 +305,340 @@ namespace ReSekai
 			}
 			double age = timeSec - curve[lo].time;
 			return age >= -ReSekaiClock.SimulationStepSec && age <= HoldSec ? curve[lo].rms : (float?)null;
+		}
+
+		public bool HasSampleAt(string key, double timeSec) => Sample(key, timeSec).HasValue;
+
+		public string ToJson()
+		{
+			var serializable = new Dictionary<string, List<double[]>>(curves.Count);
+			foreach (var kv in curves)
+			{
+				var list = new List<double[]>(kv.Value.Count);
+				for (int i = 0; i < kv.Value.Count; i++)
+				{
+					list.Add(new[] { kv.Value[i].time, (double)kv.Value[i].rms });
+				}
+				serializable[kv.Key] = list;
+			}
+			return JsonConvert.SerializeObject(serializable, Formatting.None);
+		}
+
+		public static ReSekaiLipSyncTrack FromJson(string json)
+		{
+			var track = new ReSekaiLipSyncTrack();
+			if (string.IsNullOrWhiteSpace(json)) return track;
+			var data = JsonConvert.DeserializeObject<Dictionary<string, List<double[]>>>(json);
+			if (data == null) return track;
+			foreach (var kv in data)
+			{
+				if (kv.Value == null) continue;
+				for (int i = 0; i < kv.Value.Count; i++)
+				{
+					double[] pair = kv.Value[i];
+					if (pair != null && pair.Length >= 2)
+					{
+						track.Record(kv.Key, pair[0], (float)pair[1]);
+					}
+				}
+			}
+			return track;
+		}
+	}
+
+	/// <summary>
+	/// Bounded local cache of Pass 1 program WAV audio + <see cref="ReSekaiLipSyncTrack"/> curves under
+	/// <see cref="ReSekaiPaths.CameraCache"/>/audio, enabling repeat renders and pose exports to skip real-time audio capture.
+	/// </summary>
+	public static class ReSekaiAudioCache
+	{
+		public const int MaxEntries = 16;
+		public const int CurrentCacheVersion = 1;
+
+		[Serializable]
+		public sealed class AudioCacheMeta
+		{
+			public int cache_version;
+			public string audio_cache_id;
+			public string source_id;
+			public int content_id;
+			public long start_ms;
+			public long end_ms;
+			public long requested_start_ms;
+			public long requested_end_ms;
+			public int sample_rate_hz;
+			public int channels;
+			public long valid_samples_per_channel;
+			public long corrected_frames;
+			public string spatial_audio_mode;
+			public bool has_lip_sync;
+			public string created_utc;
+		}
+
+		public static string CacheDirectory
+		{
+			get
+			{
+				string dir = ReSekaiPaths.CameraCacheSubdir("audio");
+				Directory.CreateDirectory(dir);
+				return dir;
+			}
+		}
+
+		public static string CurrentSpatialAudioMode() =>
+			ReSekaiSpatialAudio.Supported ? ReSekaiSpatialAudio.Keys[(int)ReSekaiSpatialAudio.Current] : "off";
+
+		public static bool IsValidCacheId(string id) =>
+			!string.IsNullOrWhiteSpace(id) && id.Length <= 64
+			&& !id.Contains("/") && !id.Contains("\\") && !id.Contains("..");
+
+		public static AudioCacheMeta SaveCache(
+			string sourceId, int contentId, long startRelMs, long endRelMs,
+			string srcWavPath, int sampleRate, long correctedFrames,
+			string spatialAudioMode, ReSekaiLipSyncTrack lipSync, out string cachedWavPath,
+			long? requestedStartRelMs = null, long? requestedEndRelMs = null)
+		{
+			if (!File.Exists(srcWavPath)) throw new FileNotFoundException("缓存源音频文件不存在", srcWavPath);
+			string dir = CacheDirectory;
+			string id = $"aud-{DateTime.UtcNow:yyyyMMddHHmmss}-{Guid.NewGuid().ToString("N").Substring(0, 6)}";
+			cachedWavPath = Path.Combine(dir, id + ".wav");
+			string lipPath = Path.Combine(dir, id + ".lipsync.json");
+			string metaPath = Path.Combine(dir, id + ".meta.json");
+			try
+			{
+				File.Copy(srcWavPath, cachedWavPath, true);
+				bool hasLipSync = lipSync != null && lipSync.HasData;
+				if (hasLipSync) File.WriteAllText(lipPath, lipSync.ToJson(), new UTF8Encoding(false));
+
+				long frames = ReadWavFrameCount(cachedWavPath, out int wavRate, out int wavCh);
+				if (frames <= 0L || wavRate <= 0 || wavCh <= 0) throw new InvalidDataException("缓存 WAV 文件头或采样帧无效");
+
+				var meta = new AudioCacheMeta
+				{
+					cache_version = CurrentCacheVersion,
+					audio_cache_id = id,
+					source_id = sourceId ?? string.Empty,
+					content_id = contentId,
+					start_ms = startRelMs,
+					end_ms = endRelMs,
+					requested_start_ms = requestedStartRelMs ?? startRelMs,
+					requested_end_ms = requestedEndRelMs ?? endRelMs,
+					sample_rate_hz = wavRate,
+					channels = wavCh,
+					valid_samples_per_channel = frames,
+					corrected_frames = correctedFrames,
+					spatial_audio_mode = spatialAudioMode ?? "off",
+					has_lip_sync = hasLipSync,
+					created_utc = DateTime.UtcNow.ToString("O")
+				};
+				File.WriteAllText(metaPath, JsonConvert.SerializeObject(meta, Formatting.Indented), new UTF8Encoding(false));
+				EvictOldEntries(dir);
+				return meta;
+			}
+			catch
+			{
+				TryDelete(metaPath); TryDelete(lipPath); TryDelete(cachedWavPath);
+				throw;
+			}
+		}
+
+		public static bool TryLoadCache(string audioCacheId, out AudioCacheMeta meta, out string wavPath, out ReSekaiLipSyncTrack lipSync)
+		{
+			meta = null; wavPath = null; lipSync = null;
+			if (!IsValidCacheId(audioCacheId)) return false;
+			string dir = Path.Combine(ReSekaiPaths.CameraCache, "audio");
+			string metaPath = Path.Combine(dir, audioCacheId + ".meta.json");
+			string candidateWav = Path.Combine(dir, audioCacheId + ".wav");
+			if (!File.Exists(metaPath) || !File.Exists(candidateWav)) return false;
+			try
+			{
+				meta = JsonConvert.DeserializeObject<AudioCacheMeta>(File.ReadAllText(metaPath));
+				long actualFrames = ReadWavFrameCount(candidateWav, out int wavRate, out int wavCh);
+				if (meta == null || meta.cache_version != CurrentCacheVersion
+					|| !string.Equals(meta.audio_cache_id, audioCacheId, StringComparison.Ordinal)
+					|| actualFrames <= 0L || wavRate != meta.sample_rate_hz || wavCh != meta.channels
+					|| actualFrames < meta.valid_samples_per_channel)
+				{
+					meta = null; return false;
+				}
+				string lipPath = Path.Combine(dir, audioCacheId + ".lipsync.json");
+				if (meta.has_lip_sync && !File.Exists(lipPath)) { meta = null; return false; }
+				if (File.Exists(lipPath)) lipSync = ReSekaiLipSyncTrack.FromJson(File.ReadAllText(lipPath));
+				wavPath = candidateWav;
+				return true;
+			}
+			catch (Exception)
+			{
+				meta = null; wavPath = null; lipSync = null;
+				return false;
+			}
+		}
+
+		public static bool ValidateForReuse(
+			AudioCacheMeta meta, string currentSourceId, string currentSpatialMode,
+			long reqStartRelMs, long reqEndRelMs, out string reason)
+		{
+			if (meta == null) { reason = "音频缓存元数据缺失"; return false; }
+			if (!string.Equals(meta.source_id, currentSourceId ?? string.Empty, StringComparison.Ordinal))
+			{
+				reason = $"演出来源不匹配（缓存 {meta.source_id}，当前 {currentSourceId}）";
+				return false;
+			}
+			if (!string.Equals(meta.spatial_audio_mode ?? "off", currentSpatialMode ?? "off", StringComparison.Ordinal))
+			{
+				reason = $"空间音频模式已变化（缓存 {meta.spatial_audio_mode}，当前 {currentSpatialMode}）";
+				return false;
+			}
+			if (reqStartRelMs < meta.start_ms || reqEndRelMs > meta.end_ms)
+			{
+				reason = $"请求区间 [{reqStartRelMs}, {reqEndRelMs}) 超出音频缓存覆盖范围 [{meta.start_ms}, {meta.end_ms})";
+				return false;
+			}
+			reason = null;
+			return true;
+		}
+
+		/// <summary>Sample-accurate PCM sub-range slicer for 16-bit PCM WAV files (pads silence past EOF).</summary>
+		public static long SliceWavPcm(string srcWavPath, string dstWavPath, double offsetSec, double durationSec, out int sampleRate, out int channels)
+		{
+			if (!TryParseWavHeader(srcWavPath, out sampleRate, out channels, out int bitsPerSample, out long dataOffset, out long dataBytes))
+				throw new InvalidDataException("不支持的 WAV 格式：" + srcWavPath);
+			if (bitsPerSample != 16 || channels < 1 || channels > 8)
+				throw new InvalidDataException($"仅支持 16-bit PCM WAV（当前 {bitsPerSample}-bit, {channels}ch）");
+
+			int frameBytes = channels * 2;
+			long totalSrcFrames = dataBytes / frameBytes;
+			long startFrame = Math.Max(0L, (long)Math.Round(offsetSec * sampleRate));
+			long wantFrames = Math.Max(1L, (long)Math.Round(durationSec * sampleRate));
+			long copyFrames = startFrame < totalSrcFrames ? Math.Min(wantFrames, totalSrcFrames - startFrame) : 0L;
+			long padFrames = wantFrames - copyFrames;
+			long outDataBytes = wantFrames * frameBytes;
+			if (outDataBytes > int.MaxValue - 44L) throw new InvalidOperationException("切片音频超出 WAV 2GB 限制");
+
+			string dstDir = Path.GetDirectoryName(dstWavPath);
+			if (!string.IsNullOrEmpty(dstDir)) Directory.CreateDirectory(dstDir);
+
+			using (var src = new FileStream(srcWavPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16))
+			using (var dst = new FileStream(dstWavPath, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16))
+			{
+				WriteWavHeader(dst, sampleRate, channels, bitsPerSample, (int)outDataBytes);
+				byte[] buf = new byte[65536];
+				if (copyFrames > 0L)
+				{
+					src.Position = dataOffset + startFrame * frameBytes;
+					long remaining = copyFrames * frameBytes;
+					while (remaining > 0L)
+					{
+						int n = src.Read(buf, 0, (int)Math.Min(remaining, buf.Length));
+						if (n <= 0) break;
+						dst.Write(buf, 0, n);
+						remaining -= n;
+					}
+					if (remaining > 0L) padFrames += remaining / frameBytes;
+				}
+				if (padFrames > 0L)
+				{
+					Array.Clear(buf, 0, buf.Length);
+					long padBytes = padFrames * frameBytes;
+					while (padBytes > 0L)
+					{
+						int n = (int)Math.Min(padBytes, buf.Length);
+						dst.Write(buf, 0, n);
+						padBytes -= n;
+					}
+				}
+				dst.Flush(true);
+			}
+			return wantFrames;
+		}
+
+		public static long ReadWavFrameCount(string wavPath, out int sampleRate, out int channels)
+		{
+			if (!TryParseWavHeader(wavPath, out sampleRate, out channels, out int bits, out _, out long dataBytes) || bits <= 0 || channels <= 0)
+				return 0L;
+			int frameBytes = channels * (bits / 8);
+			return frameBytes > 0 ? dataBytes / frameBytes : 0L;
+		}
+
+		private static bool TryParseWavHeader(string path, out int sampleRate, out int channels, out int bitsPerSample, out long dataOffset, out long dataBytes)
+		{
+			sampleRate = channels = bitsPerSample = 0;
+			dataOffset = dataBytes = 0;
+			using (var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+			using (var br = new BinaryReader(fs))
+			{
+				if (fs.Length < 44) return false;
+				string riff = Encoding.ASCII.GetString(br.ReadBytes(4));
+				br.ReadInt32();
+				if (riff != "RIFF" || Encoding.ASCII.GetString(br.ReadBytes(4)) != "WAVE") return false;
+				bool foundFmt = false, foundData = false;
+				while (fs.Position + 8 <= fs.Length)
+				{
+					string chunkId = Encoding.ASCII.GetString(br.ReadBytes(4));
+					uint chunkSize = br.ReadUInt32();
+					long chunkStart = fs.Position;
+					if (chunkId == "fmt " && chunkSize >= 16)
+					{
+						ushort audioFormat = br.ReadUInt16();
+						channels = br.ReadUInt16();
+						sampleRate = br.ReadInt32();
+						br.ReadInt32(); br.ReadUInt16();
+						bitsPerSample = br.ReadUInt16();
+						foundFmt = audioFormat == 1;
+					}
+					else if (chunkId == "data")
+					{
+						dataOffset = chunkStart;
+						dataBytes = Math.Min((long)chunkSize, fs.Length - chunkStart);
+						foundData = true;
+						break;
+					}
+					long nextPos = chunkStart + chunkSize + (chunkSize & 1u);
+					if (nextPos > fs.Length) break;
+					fs.Position = nextPos;
+				}
+				return foundFmt && foundData;
+			}
+		}
+
+		public static void WriteWavHeader(Stream stream, int sampleRate, int channels, int bitsPerSample, int dataBytes)
+		{
+			int blockAlign = channels * (bitsPerSample / 8);
+			using (var ms = new MemoryStream(44))
+			using (var w = new BinaryWriter(ms))
+			{
+				w.Write(new[] { (byte)'R', (byte)'I', (byte)'F', (byte)'F' });
+				w.Write(dataBytes + 36);
+				w.Write(new[] { (byte)'W', (byte)'A', (byte)'V', (byte)'E', (byte)'f', (byte)'m', (byte)'t', (byte)' ' });
+				w.Write(16); w.Write((short)1); w.Write((short)channels);
+				w.Write(sampleRate); w.Write(sampleRate * blockAlign);
+				w.Write((short)blockAlign); w.Write((short)bitsPerSample);
+				w.Write(new[] { (byte)'d', (byte)'a', (byte)'t', (byte)'a' });
+				w.Write(dataBytes);
+				w.Flush();
+				stream.Write(ms.GetBuffer(), 0, 44);
+			}
+		}
+
+		private static void EvictOldEntries(string dir)
+		{
+			try
+			{
+				FileInfo[] metas = new DirectoryInfo(dir).GetFiles("aud-*.meta.json").OrderByDescending(f => f.LastWriteTimeUtc).ToArray();
+				for (int i = MaxEntries; i < metas.Length; i++)
+				{
+					string baseName = metas[i].Name.Substring(0, metas[i].Name.Length - ".meta.json".Length);
+					TryDelete(Path.Combine(dir, baseName + ".meta.json"));
+					TryDelete(Path.Combine(dir, baseName + ".wav"));
+					TryDelete(Path.Combine(dir, baseName + ".lipsync.json"));
+				}
+			}
+			catch (Exception) { }
+		}
+
+		private static void TryDelete(string path)
+		{
+			try { if (File.Exists(path)) File.Delete(path); } catch (Exception) { }
 		}
 	}
 }

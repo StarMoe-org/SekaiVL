@@ -224,7 +224,7 @@ namespace ReSekai
 				return;
 			}
 			string audioIn = wavPath != null ? $"-i \"{wavPath}\" " : string.Empty;
-			string audioOut = wavPath != null ? "-map 0:v -map 1:a -af apad -shortest -c:a aac -b:a 256k " : string.Empty;
+			string audioOut = wavPath != null ? "-map 0:v -map 1:a -shortest -c:a aac -b:a 256k " : string.Empty;
 			const string tags = "-color_range tv -colorspace bt709 -color_primaries bt709 -color_trc bt709 ";
 			string input = format == ReSekaiFrameFormat.Nv12
 				? $"-f rawvideo -pix_fmt nv12 -s {width}x{height} -r {fps} " + tags + "-i - "
@@ -303,7 +303,7 @@ namespace ReSekai
 				return ReSekaiChildProcess.Start("/bin/bash", "\"" + script + "\"", true, false, true);
 			}
 			string audioIn = wavPath != null ? $"-i \"{wavPath}\" " : string.Empty;
-			string audioOut = wavPath != null ? "-map 0:v -map 1:a -af apad -shortest -c:a aac -b:a 256k " : string.Empty;
+			string audioOut = wavPath != null ? "-map 0:v -map 1:a -shortest -c:a aac -b:a 256k " : string.Empty;
 			string transfer = pq ? "smpte2084" : "arib-std-b67";
 			string tags = $"-color_range tv -colorspace bt2020nc -color_primaries bt2020 -color_trc {transfer} ";
 			// Mastering display: P3 primaries with a D65 white (what such videos are graded on), its peak the chosen
