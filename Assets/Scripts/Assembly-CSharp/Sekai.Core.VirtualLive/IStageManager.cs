@@ -31,6 +31,10 @@ namespace Sekai.Core.VirtualLive
 
 		StageObject SpawnStage(StageModelData stageModelData, LivePerformanceManager livePerformanceManager, global::Sekai.LivePerformance.VirtualLiveAddonSettings addonSettings, bool useMcExtension);
 
+		void RenewStage(StageModelData stageModelData);
+
+		void SampleAnimations(global::System.Collections.Generic.IEnumerable<StageAnimationSample> samples);
+
 		global::Sekai.Core.CharacterModel SpawnCharacter(int i, int character3dId);
 
 		void UnspawnCharacter(int i);

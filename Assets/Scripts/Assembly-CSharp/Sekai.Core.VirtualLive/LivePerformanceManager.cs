@@ -93,9 +93,9 @@ namespace Sekai.Core.VirtualLive
 				global::UnityEngine.Debug.LogException(ex);
 			}
 			IState next = states[targetIdx];
-			if (next is MCState mc)
+			if (previous == null || previous.Index != targetIdx)
 			{
-				mc.startMCIndex = 0;
+				PrepareStage(next);
 			}
 			next.Init(stateTimeMs, this);
 			currentState = next;
@@ -108,6 +108,35 @@ namespace Sekai.Core.VirtualLive
 			else
 			{
 				next.Execute(stateTimeMs);
+			}
+		}
+
+		/// <summary>
+		/// The stage as playing up to that part leaves it: new, then changed by every earlier song on it in turn (a part one
+		/// song hides stays hidden through the next). What is on it now is from wherever the jump started.
+		/// </summary>
+		private void PrepareStage(IState next)
+		{
+			StageModelData stage = next.LiveDate?.StageModelData;
+			if (stage == null)
+			{
+				return;
+			}
+			try
+			{
+				Controller.Stage.RenewStage(stage);
+				for (int i = 0; i < next.Index; i++)
+				{
+					if (states[i] is LiveState song && song.StageId == next.StageId)
+					{
+						song.ShowStageEnd();
+					}
+				}
+			}
+			catch (global::System.Exception ex)
+			{
+				// The part itself can still be entered.
+				global::UnityEngine.Debug.LogException(ex);
 			}
 		}
 

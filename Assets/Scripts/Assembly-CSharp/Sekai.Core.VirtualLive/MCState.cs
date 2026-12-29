@@ -75,6 +75,8 @@ namespace Sekai.Core.VirtualLive
 
 		public void Init(long timeMs, LivePerformanceManager livePerformanceManager)
 		{
+			// The game enters an MC once; here it can be a second visit, whose events start over (or nobody would come on).
+			startMCIndex = 0;
 			controller.Stage.Reset();
 			controller.VlResource.LoadStateCharacter(mcData.Character3dIds, isMcState: true);
 			StageObject stageObject = controller.Stage.SpawnStage(mcData.StageModelData, livePerformanceManager, null, useMcExtension: true);
