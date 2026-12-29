@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Newtonsoft.Json;
 using UnityEngine;
 using Sekai;
@@ -90,17 +91,37 @@ namespace ReSekai
 			public bool isWaitOrFinal;
 		}
 
+		/// <summary>Disk load state of the working replay file (prevents silent overwrite of a corrupted or unsupported file).</summary>
+		public enum TimelineLoadState
+		{
+			Missing,
+			Loaded,
+			LoadFailed
+		}
+
+		private readonly string instanceId = Guid.NewGuid().ToString("N").Substring(0, 12);
 		private readonly List<List<CameraKeyframe>> undoStack = new List<List<CameraKeyframe>>();
 		private readonly List<List<CameraKeyframe>> redoStack = new List<List<CameraKeyframe>>();
 		private bool dragging;
 
 		public List<CameraKeyframe> Keyframes { get; } = new List<CameraKeyframe>();
+		/// <summary>Optional temporary read-only keyframe override (e.g. preview recording). Never persisted or pushed to undo.</summary>
+		public IReadOnlyList<CameraKeyframe> EvaluationOverride { get; set; }
+		public bool HasEvaluationOverride => EvaluationOverride != null;
+		public int EvaluationKeyCount => (EvaluationOverride ?? Keyframes).Count;
+		public bool HasEvaluationPath => EvaluationKeyCount >= 1;
 		public List<ChapterInfo> Chapters { get; } = new List<ChapterInfo>();
 		public bool PathPlaybackEnabled { get; set; }
 		/// <summary>Goes up on every change of the keyframes.</summary>
 		public int Revision { get; private set; }
+		/// <summary>Opaque per-instance version token preventing ABA writes across live re-entries without server-side session state.</summary>
+		public string VersionToken => $"{instanceId}:{Revision}";
+		/// <summary>Tracks whether the working file on disk was missing, loaded cleanly, or failed to parse.</summary>
+		public TimelineLoadState LoadState { get; private set; } = TimelineLoadState.Missing;
 		public bool CanUndo => undoStack.Count > 0;
 		public bool CanRedo => redoStack.Count > 0;
+		/// <summary>True while an interactive UI drag is in progress (remote mutating edits must wait).</summary>
+		public bool IsDragging => dragging;
 
 		/// <summary>The content's chapters, made by the app (SekaiVL: one per setlist state, SekaiMV: the whole song).</summary>
 		public void SetChapters(IEnumerable<ChapterInfo> chapters)
@@ -147,7 +168,9 @@ namespace ReSekai
 			Revision++;
 		}
 
-		private static List<CameraKeyframe> CloneKeys(List<CameraKeyframe> source) => source.Select(k => k.Clone()).ToList();
+		public static List<CameraKeyframe> CloneKeyframeList(IEnumerable<CameraKeyframe> source) => source.Select(k => k.Clone()).ToList();
+
+		private static List<CameraKeyframe> CloneKeys(List<CameraKeyframe> source) => CloneKeyframeList(source);
 
 		public bool Undo() => Swap(undoStack, redoStack);
 
@@ -209,14 +232,24 @@ namespace ReSekai
 			RecordUndo();
 			Keyframes.Clear();
 			Keyframes.AddRange(keys);
+			LoadState = TimelineLoadState.Loaded;
 			Changed();
 		}
 
 		public void ClearKeyframes()
 		{
-			if (Keyframes.Count == 0) return;
+			if (Keyframes.Count == 0)
+			{
+				if (LoadState != TimelineLoadState.Loaded)
+				{
+					LoadState = TimelineLoadState.Loaded;
+					Changed();
+				}
+				return;
+			}
 			RecordUndo();
 			Keyframes.Clear();
+			LoadState = TimelineLoadState.Loaded;
 			Changed();
 		}
 
@@ -236,6 +269,14 @@ namespace ReSekai
 			Changed();
 		}
 
+		/// <summary>True when <paramref name="kf"/> can sit at <paramref name="timeMs"/> without colliding with another keyframe.</summary>
+		public bool CanMoveKeyframe(CameraKeyframe kf, long timeMs)
+		{
+			if (kf == null || !Keyframes.Contains(kf)) return false;
+			if (kf.timeMs == timeMs) return true;
+			return !Keyframes.Any(k => k != kf && Math.Abs(k.timeMs - timeMs) <= SameKeyframeMs);
+		}
+
 		/// <summary>False when another keyframe already sits on that frame.</summary>
 		public bool MoveKeyframe(CameraKeyframe kf, long timeMs)
 		{
@@ -245,6 +286,25 @@ namespace ReSekai
 			kf.timeMs = timeMs;
 			Changed();
 			return true;
+		}
+
+		/// <summary>Validates collision upfront and updates pose, ease, and/or time in a single undo step.</summary>
+		public void UpdateKeyframeAtomic(CameraKeyframe kf, CameraKeyframe newPose, KeyEase? newEase, long? newTimeMs)
+		{
+			if (kf == null || !Keyframes.Contains(kf)) throw new ArgumentException("关键帧不存在");
+			if (newTimeMs.HasValue && newTimeMs.Value != kf.timeMs && !CanMoveKeyframe(kf, newTimeMs.Value))
+			{
+				throw new ArgumentException("那一帧已经有关键帧");
+			}
+			bool changed = newPose != null
+				|| (newEase.HasValue && kf.ease != newEase.Value)
+				|| (newTimeMs.HasValue && kf.timeMs != newTimeMs.Value);
+			if (!changed) return;
+			RecordUndo();
+			if (newPose != null) kf.CopyPoseFrom(newPose);
+			if (newEase.HasValue) kf.ease = newEase.Value;
+			if (newTimeMs.HasValue) kf.timeMs = newTimeMs.Value;
+			Changed();
 		}
 
 		/// <summary>A drag is one undo step however many moves it makes.</summary>
@@ -293,8 +353,12 @@ namespace ReSekai
 		}
 
 		public bool Evaluate(double timeMs, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx)
+			=> Evaluate(EvaluationOverride ?? Keyframes, timeMs, out pos, out rot, out fov, out roll, out lockOnIdx);
+
+		/// <summary>Pure read-only evaluation on any sorted keyframe list (shared by live playback, A3 neighbor diff, and Phase 4 evaluation).</summary>
+		public static bool Evaluate(IReadOnlyList<CameraKeyframe> keyframes, double timeMs, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx)
 		{
-			int n = Keyframes.Count;
+			int n = keyframes?.Count ?? 0;
 			if (n == 0)
 			{
 				pos = Vector3.zero;
@@ -307,13 +371,18 @@ namespace ReSekai
 			// Keyframe times are whole milliseconds and the clock is not: pick the segment on the millisecond grid,
 			// so a keyframe (a cut above all) placed on this frame shows on this frame.
 			double grid = Math.Round(timeMs);
-			if (n == 1 || grid <= Keyframes[0].timeMs) return Hold(Keyframes[0], out pos, out rot, out fov, out roll, out lockOnIdx);
-			if (grid >= Keyframes[n - 1].timeMs) return Hold(Keyframes[n - 1], out pos, out rot, out fov, out roll, out lockOnIdx);
+			if (n == 1 || grid <= keyframes[0].timeMs) return Hold(keyframes[0], out pos, out rot, out fov, out roll, out lockOnIdx);
+			if (grid >= keyframes[n - 1].timeMs) return Hold(keyframes[n - 1], out pos, out rot, out fov, out roll, out lockOnIdx);
 
-			int a = 0;
-			while (a < n - 2 && grid >= Keyframes[a + 1].timeMs) a++;
-			int b = a + 1;
-			CameraKeyframe ka = Keyframes[a], kb = Keyframes[b];
+			int lo = 1, hi = n - 1;
+			while (lo < hi)
+			{
+				int mid = lo + ((hi - lo) >> 1);
+				if (keyframes[mid].timeMs <= grid) lo = mid + 1;
+				else hi = mid;
+			}
+			int b = lo, a = b - 1;
+			CameraKeyframe ka = keyframes[a], kb = keyframes[b];
 			if (kb.ease == KeyEase.Cut) return Hold(ka, out pos, out rot, out fov, out roll, out lockOnIdx);
 
 			double span = Math.Max(1.0, kb.timeMs - ka.timeMs);
@@ -324,8 +393,8 @@ namespace ReSekai
 			if (kb.ease == KeyEase.Smooth)
 			{
 				// Cubic Hermite; tangents in "per segment" units.
-				Pose ma = StartVelocity(a, pa, pb, span) * (float)span;
-				Pose mb = EndVelocity(b, pa, pb, span) * (float)span;
+				Pose ma = StartVelocity(keyframes, a, pa, pb, span) * (float)span;
+				Pose mb = EndVelocity(keyframes, b, pa, pb, span) * (float)span;
 				float u2 = u * u, u3 = u2 * u;
 				float h00 = 2f * u3 - 3f * u2 + 1f, h10 = u3 - 2f * u2 + u, h01 = -2f * u3 + 3f * u2, h11 = u3 - u2;
 				result = pa * h00 + ma * h10 + pb * h01 + mb * h11;
@@ -350,16 +419,16 @@ namespace ReSekai
 		/// a linear one hands over its speed, an eased one arrives at rest; after a cut (or at the start) the shot
 		/// starts at the speed of the straight line to b.
 		/// </summary>
-		private Pose StartVelocity(int a, Pose pa, Pose pb, double span)
+		private static Pose StartVelocity(IReadOnlyList<CameraKeyframe> keyframes, int a, Pose pa, Pose pb, double span)
 		{
-			CameraKeyframe ka = Keyframes[a];
+			CameraKeyframe ka = keyframes[a];
 			if (a > 0)
 			{
-				CameraKeyframe kp = Keyframes[a - 1];
+				CameraKeyframe kp = keyframes[a - 1];
 				Pose pp = PoseOf(kp, pa.Q);
 				switch (ka.ease)
 				{
-					case KeyEase.Smooth: return (pb - pp) * (float)(1.0 / Math.Max(1.0, Keyframes[a + 1].timeMs - kp.timeMs));
+					case KeyEase.Smooth: return (pb - pp) * (float)(1.0 / Math.Max(1.0, keyframes[a + 1].timeMs - kp.timeMs));
 					case KeyEase.Linear: return (pa - pp) * (float)(1.0 / Math.Max(1.0, ka.timeMs - kp.timeMs));
 					case KeyEase.Ease: return default;
 				}
@@ -368,16 +437,16 @@ namespace ReSekai
 		}
 
 		/// <summary>Speed arriving at keyframe b from a, per millisecond (mirror of <see cref="StartVelocity"/>).</summary>
-		private Pose EndVelocity(int b, Pose pa, Pose pb, double span)
+		private static Pose EndVelocity(IReadOnlyList<CameraKeyframe> keyframes, int b, Pose pa, Pose pb, double span)
 		{
-			if (b < Keyframes.Count - 1)
+			if (b < keyframes.Count - 1)
 			{
-				CameraKeyframe kn = Keyframes[b + 1];
+				CameraKeyframe kn = keyframes[b + 1];
 				Pose pn = PoseOf(kn, pb.Q);
 				switch (kn.ease)
 				{
-					case KeyEase.Smooth: return (pn - pa) * (float)(1.0 / Math.Max(1.0, kn.timeMs - Keyframes[b - 1].timeMs));
-					case KeyEase.Linear: return (pn - pb) * (float)(1.0 / Math.Max(1.0, kn.timeMs - Keyframes[b].timeMs));
+					case KeyEase.Smooth: return (pn - pa) * (float)(1.0 / Math.Max(1.0, kn.timeMs - keyframes[b - 1].timeMs));
+					case KeyEase.Linear: return (pn - pb) * (float)(1.0 / Math.Max(1.0, kn.timeMs - keyframes[b].timeMs));
 					case KeyEase.Ease: return default;
 				}
 			}
@@ -400,7 +469,7 @@ namespace ReSekai
 		{
 			get
 			{
-				string dir = ReSekai.ReSekaiPaths.Replays;
+				string dir = ReSekaiPaths.Replays;
 				Directory.CreateDirectory(dir);
 				return dir;
 			}
@@ -413,49 +482,150 @@ namespace ReSekai
 
 		public static string GetSchemeDirectory(int virtualLiveId) => Path.Combine(ReplayDirectory, $"{FilePrefix}_{virtualLiveId}_schemes");
 
-		/// <summary>The working set, saved after every edit.</summary>
+		/// <summary>The working set, saved after every edit. Refuses to overwrite a corrupted or unsupported working file.</summary>
 		public string SaveToDisk(int virtualLiveId, string virtualLiveName)
 		{
+			if (LoadState == TimelineLoadState.LoadFailed)
+			{
+				throw new InvalidOperationException("磁盘上的工作关键帧文件已损坏或版本不受支持，拒绝自动覆写；请先修复文件或显式加载方案/清空后再保存");
+			}
 			string path = GetReplayFilePath(virtualLiveId);
 			WriteFile(path, virtualLiveId, virtualLiveName, Keyframes);
+			if (LoadState == TimelineLoadState.Missing) LoadState = TimelineLoadState.Loaded;
+			return path;
+		}
+
+		/// <summary>Atomically writes the supplied keyframes to the working file, throwing on any I/O failure.</summary>
+		public static string SaveToDiskStrict(int virtualLiveId, string virtualLiveName, IReadOnlyList<CameraKeyframe> keys)
+		{
+			string path = GetReplayFilePath(virtualLiveId);
+			WriteFile(path, virtualLiveId, virtualLiveName, keys);
 			return path;
 		}
 
 		public bool LoadFromDisk(int virtualLiveId)
 		{
-			List<CameraKeyframe> loaded = ReadFile(GetReplayFilePath(virtualLiveId));
-			if (loaded == null) return false;
-			Keyframes.Clear();
-			Keyframes.AddRange(loaded);
-			undoStack.Clear();
-			redoStack.Clear();
-			Changed();
-			return true;
+			try
+			{
+				List<CameraKeyframe> loaded = ReadFile(GetReplayFilePath(virtualLiveId));
+				if (loaded == null)
+				{
+					bool hadState = Keyframes.Count > 0 || undoStack.Count > 0 || redoStack.Count > 0 || LoadState != TimelineLoadState.Missing;
+					Keyframes.Clear();
+					undoStack.Clear();
+					redoStack.Clear();
+					LoadState = TimelineLoadState.Missing;
+					if (hadState) Changed();
+					return false;
+				}
+				Keyframes.Clear();
+				Keyframes.AddRange(loaded);
+				undoStack.Clear();
+				redoStack.Clear();
+				LoadState = TimelineLoadState.Loaded;
+				Changed();
+				return true;
+			}
+			catch
+			{
+				LoadState = TimelineLoadState.LoadFailed;
+				throw;
+			}
 		}
 
-		/// <summary>Written through a temp file so a crash never leaves a broken file behind.</summary>
-		private static void WriteFile(string path, int virtualLiveId, string virtualLiveName, List<CameraKeyframe> keys)
+		private static bool IsFinite(float v) => !float.IsNaN(v) && !float.IsInfinity(v);
+
+		private static CameraKeyframe ValidateKey(CameraKeyframe src, int index, bool normalizeOnWrite)
 		{
-			var preset = new ReplayPresetFile
+			if (src == null) throw new InvalidDataException($"关键帧 {index} 为空");
+			CameraKeyframe k = normalizeOnWrite ? src.Clone() : src;
+			if (!IsFinite(k.px) || !IsFinite(k.py) || !IsFinite(k.pz)
+				|| !IsFinite(k.rx) || !IsFinite(k.ry) || !IsFinite(k.rz) || !IsFinite(k.rw)
+				|| !IsFinite(k.fov) || !IsFinite(k.roll))
+			{
+				throw new InvalidDataException($"关键帧 {index} 包含非有限数值");
+			}
+			float qNorm = Mathf.Sqrt(k.rx * k.rx + k.ry * k.ry + k.rz * k.rz + k.rw * k.rw);
+			if (float.IsNaN(qNorm) || (normalizeOnWrite ? qNorm < 1e-5f : (qNorm < 0.99f || qNorm > 1.01f)))
+			{
+				throw new InvalidDataException($"关键帧 {index} 四元数模长无效 ({qNorm})");
+			}
+			if (normalizeOnWrite && Mathf.Abs(qNorm - 1f) > 1e-5f)
+			{
+				float inv = 1f / qNorm;
+				k.rx *= inv; k.ry *= inv; k.rz *= inv; k.rw *= inv;
+			}
+			if (normalizeOnWrite) k.fov = Mathf.Clamp(k.fov, 10f, 110f);
+			else if (k.fov < 10f || k.fov > 110f) throw new InvalidDataException($"关键帧 {index} fov 超出范围 ({k.fov})");
+			if (k.lockOnCharIndex < -1) throw new InvalidDataException($"关键帧 {index} lockOnCharIndex 无效");
+			if (!Enum.IsDefined(typeof(KeyEase), k.ease)) throw new NotSupportedException($"关键帧 {index} 包含不支持的 ease ({k.ease})");
+			return k;
+		}
+
+		private static string SerializePreset(int virtualLiveId, string virtualLiveName, IReadOnlyList<CameraKeyframe> keys)
+		{
+			var sanitized = new List<CameraKeyframe>(keys?.Count ?? 0);
+			if (keys != null)
+			{
+				for (int i = 0; i < keys.Count; i++) sanitized.Add(ValidateKey(keys[i], i, normalizeOnWrite: true));
+			}
+			return JsonConvert.SerializeObject(new ReplayPresetFile
 			{
 				virtualLiveId = virtualLiveId,
 				virtualLiveName = virtualLiveName ?? string.Empty,
-				keyframes = keys
-			};
-			string temp = path + ".tmp";
-			File.WriteAllText(temp, JsonConvert.SerializeObject(preset, Formatting.Indented));
-			if (File.Exists(path)) File.Delete(path);
-			File.Move(temp, path);
+				keyframes = sanitized
+			}, Formatting.Indented);
+		}
+
+		private static void WriteFile(string path, int virtualLiveId, string virtualLiveName, IReadOnlyList<CameraKeyframe> keys)
+		{
+			string dir = Path.GetDirectoryName(path);
+			if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
+			string temp = path + "." + Guid.NewGuid().ToString("N").Substring(0, 8) + ".tmp";
+			byte[] bytes = new UTF8Encoding(false).GetBytes(SerializePreset(virtualLiveId, virtualLiveName, keys));
+			try
+			{
+				using (var fs = new FileStream(temp, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+				{
+					fs.Write(bytes, 0, bytes.Length);
+					fs.Flush(true);
+				}
+				if (File.Exists(path))
+				{
+					try { File.Replace(temp, path, null, ignoreMetadataErrors: true); }
+					catch (PlatformNotSupportedException) { File.Delete(path); File.Move(temp, path); }
+				}
+				else
+				{
+					File.Move(temp, path);
+				}
+			}
+			catch
+			{
+				TryDeleteQuiet(temp);
+				throw;
+			}
 		}
 
 		private static List<CameraKeyframe> ReadFile(string path)
 		{
 			if (!File.Exists(path)) return null;
-			var preset = JsonConvert.DeserializeObject<ReplayPresetFile>(File.ReadAllText(path));
-			if (preset?.keyframes == null) return null;
-			var keys = preset.keyframes.Where(k => k != null).ToList();
-			keys.Sort((x, y) => x.timeMs.CompareTo(y.timeMs));
-			return keys;
+			var root = Newtonsoft.Json.Linq.JObject.Parse(File.ReadAllText(path));
+			var schemaTok = root["schema_version"];
+			if (schemaTok != null && schemaTok.Type != Newtonsoft.Json.Linq.JTokenType.Null
+				&& (schemaTok.Type != Newtonsoft.Json.Linq.JTokenType.Integer || (int)schemaTok != 1))
+			{
+				throw new NotSupportedException($"关键帧文件 schema_version ({schemaTok}) 不受当前版本支持");
+			}
+			if (!(root["keyframes"] is Newtonsoft.Json.Linq.JArray))
+			{
+				throw new InvalidDataException("关键帧文件缺少有效的 keyframes 数组");
+			}
+			ReplayPresetFile preset = root.ToObject<ReplayPresetFile>();
+			var list = preset?.keyframes ?? new List<CameraKeyframe>();
+			for (int i = 0; i < list.Count; i++) ValidateKey(list[i], i, normalizeOnWrite: false);
+			list.Sort((x, y) => x.timeMs.CompareTo(y.timeMs));
+			return list;
 		}
 
 		/// <summary>A name that is also a valid file name on Windows and Android; empty when nothing is left.</summary>
@@ -464,7 +634,22 @@ namespace ReSekai
 			if (string.IsNullOrWhiteSpace(name)) return string.Empty;
 			char[] invalid = Path.GetInvalidFileNameChars().Concat(new[] { '/', '\\', ':', '*', '?', '"', '<', '>', '|' }).ToArray();
 			string cleaned = new string(name.Trim().Select(ch => invalid.Contains(ch) || char.IsControl(ch) ? '_' : ch).ToArray()).Trim('.', ' ');
-			return cleaned.Length > 40 ? cleaned.Substring(0, 40) : cleaned;
+			if (cleaned.Length > 40) cleaned = cleaned.Substring(0, 40).TrimEnd('.', ' ');
+			return cleaned;
+		}
+
+		/// <summary>Case-insensitive check for an existing scheme name (protects macOS/Windows filesystems from silent overwrite).</summary>
+		public static bool SchemeExistsCaseInsensitive(int virtualLiveId, string cleanName)
+		{
+			if (string.IsNullOrEmpty(cleanName)) return false;
+			string dir = GetSchemeDirectory(virtualLiveId);
+			if (!Directory.Exists(dir)) return false;
+			if (File.Exists(Path.Combine(dir, cleanName + ".json"))) return true;
+			foreach (string file in Directory.GetFiles(dir, "*.json"))
+			{
+				if (string.Equals(Path.GetFileNameWithoutExtension(file), cleanName, StringComparison.OrdinalIgnoreCase)) return true;
+			}
+			return false;
 		}
 
 		/// <summary>Saved schemes of this live, newest first.</summary>
@@ -489,6 +674,38 @@ namespace ReSekai
 			return path;
 		}
 
+		/// <summary>Saves a named backup scheme without overwriting an existing file (case-insensitive check + FileMode.CreateNew).</summary>
+		public static bool TrySaveSchemeExclusive(int virtualLiveId, string virtualLiveName, string name, IReadOnlyList<CameraKeyframe> keys, out string cleanName, out string savedPath)
+		{
+			cleanName = CleanSchemeName(name);
+			savedPath = null;
+			if (cleanName.Length == 0) throw new ArgumentException("备份方案名不能为空");
+			if (SchemeExistsCaseInsensitive(virtualLiveId, cleanName)) return false;
+			string dir = GetSchemeDirectory(virtualLiveId);
+			Directory.CreateDirectory(dir);
+			string path = Path.Combine(dir, cleanName + ".json");
+			byte[] bytes = new UTF8Encoding(false).GetBytes(SerializePreset(virtualLiveId, virtualLiveName, keys));
+			bool created = false;
+			try
+			{
+				using (var fs = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+				{
+					created = true;
+					fs.Write(bytes, 0, bytes.Length);
+					fs.Flush(true);
+				}
+				savedPath = path;
+				return true;
+			}
+			catch (IOException) when (!created && File.Exists(path)) { return false; }
+			catch { if (created) TryDeleteQuiet(path); throw; }
+		}
+
+		private static void TryDeleteQuiet(string filePath)
+		{
+			try { if (File.Exists(filePath)) File.Delete(filePath); } catch (Exception) { }
+		}
+
 		/// <summary>Replaces the working keyframes (undoable).</summary>
 		public void LoadScheme(int virtualLiveId, string name)
 		{
@@ -497,6 +714,7 @@ namespace ReSekai
 			RecordUndo();
 			Keyframes.Clear();
 			Keyframes.AddRange(loaded);
+			LoadState = TimelineLoadState.Loaded;
 			Changed();
 		}
 

@@ -205,6 +205,62 @@ namespace ReSekai
 			ApplyToCamera();
 		}
 
+		/// <summary>Full free-camera state snapshot used to restore user view &amp; tracking after temporary preview renders.</summary>
+		public struct CameraSnapshot
+		{
+			public Vector3 Position;
+			public float Pitch;
+			public float Yaw;
+			public float Roll;
+			public float FieldOfView;
+			public int LockOnCharacterIndex;
+			public int TrackCharacterIndex;
+			public TrackView TrackViewMode;
+			public float TrackDistance;
+			public float TrackOrbitYaw;
+			public float TrackOrbitPitch;
+			public Vector3 TrackTarget;
+			public bool TrackSnap;
+		}
+
+		public CameraSnapshot CaptureState()
+		{
+			return new CameraSnapshot
+			{
+				Position = Position,
+				Pitch = Pitch,
+				Yaw = Yaw,
+				Roll = Roll,
+				FieldOfView = FieldOfView,
+				LockOnCharacterIndex = LockOnCharacterIndex,
+				TrackCharacterIndex = TrackCharacterIndex,
+				TrackViewMode = TrackViewMode,
+				TrackDistance = TrackDistance,
+				TrackOrbitYaw = trackOrbitYaw,
+				TrackOrbitPitch = trackOrbitPitch,
+				TrackTarget = trackTarget,
+				TrackSnap = trackSnap
+			};
+		}
+
+		public void RestoreState(CameraSnapshot state)
+		{
+			Position = state.Position;
+			Pitch = state.Pitch;
+			Yaw = state.Yaw;
+			Roll = state.Roll;
+			FieldOfView = state.FieldOfView;
+			LockOnCharacterIndex = state.LockOnCharacterIndex;
+			TrackCharacterIndex = state.TrackCharacterIndex;
+			TrackViewMode = state.TrackViewMode;
+			TrackDistance = state.TrackDistance;
+			trackOrbitYaw = state.TrackOrbitYaw;
+			trackOrbitPitch = state.TrackOrbitPitch;
+			trackTarget = state.TrackTarget;
+			trackSnap = state.TrackSnap;
+			ApplyToCamera();
+		}
+
 		/// <summary>Follows performer <paramref name="index"/> (-1 stops, leaving the camera where it is). A new view starts at its own angle.</summary>
 		public void StartTracking(int index, TrackView view)
 		{

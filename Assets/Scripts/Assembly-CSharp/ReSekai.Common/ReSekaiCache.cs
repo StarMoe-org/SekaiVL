@@ -368,6 +368,7 @@ namespace ReSekai
 			yield return ReSekaiPaths.Manifest;
 			yield return ReSekaiPaths.Master;
 			yield return Path.Combine(ReSekaiPaths.Cache, "servers");   // SekaiMV: another region's tables, lists and pictures
+			yield return Path.Combine(ReSekaiPaths.Cache, "remote");
 		}
 	}
 }
