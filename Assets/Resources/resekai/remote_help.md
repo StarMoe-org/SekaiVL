@@ -160,7 +160,7 @@ action 可选：
 
 ### export_poses `{action?="start"|"status"|"cancel", start_ms, end_ms, rate_hz?=15, slots?, include_stage_events?=true, audio_cache_id?, output_dir?}`
 - 无渲染固定步进导出角色 19 点最终世界坐标（`head`、`chest`、`hip`、水平虚拟估算眼 `eye_l`/`eye_r`、双肩/肘/腕/食指端/膝/踝/脚尖）、解剖朝向（`face_forward`、`chest_forward`、`body_up`）、眨眼/口型活动（`eye_l_open`、`eye_r_open`、`mouth_activity`），以及可选舞台/章节/BPM 事件（`events.jsonl`）。
-- 与 `record` 互斥，立刻返回 `{state, export_id, path, stage_events_path, manifest_path, total_frames, ...}`，用 `{"action":"status"}` 查询进度和耗时，用 `{"action":"cancel"}` 取消。结束或取消后自动恢复原播放头、暂停态、倍速、相机开关与手动构图。
+- 与 `record` 互斥，立刻返回 `{state, export_id, path, stage_events_path, manifest_path, total_frames, ...}`，用 `{"action":"status"}` 查询进度和耗时，用 `{"action":"cancel"}` 取消；用户也可以在窗口里停止，`state` 同样是 `cancelled`，已导出的部分保留。结束或取消后自动恢复原播放头、暂停态、倍速、相机开关与手动构图。
 - 固定采样率 `rate_hz` 支持 `4、12、15、30、60`，严格按左闭右开 `[start_ms, end_ms)` 网格采样（如 1000 ms @ 30 Hz 精确输出 30 帧），每帧同时记录整数 `requested_ms`（严格 `< end_ms`）、3 位小数 `exact_ms` 和 `actual_ms`。
 - `eye_l`/`eye_r` 由解剖朝向推算，缺失骨骼填 `null`（绝不补零）。普通 VL 静默步进期间如需 MC 口型，可传已保存的 `audio_cache_id`。`poses.jsonl` 末尾 `footer` 会如实标注 `beats_available`（`events.jsonl` 仅包含舞台事件记录）。
 
@@ -176,6 +176,7 @@ action 可选：
 - **音频/口型缓存复用**：
   - `format:"wav"`（或 `save_audio_cache:true`）会在第 1 步录音后保存可复用的 `audio_cache_id`（默认在缓存尾部自动补录 100 ms 余量，受演出终点夹紧；`save_audio_cache:true` 与 `audio_cache_id` 互斥；`format:"wav"` 交付到 `output_dir` 的 WAV 文件仍精确按请求区间切片）。响应与 `status.recorder` 返回 `requested_range_ms` 与 `effective_cache_range_ms`。
   - 后续渲染同一演出来源和空间声模式下的任意子区间时传 `audio_cache_id`，跳过实时录音并按样本精确切片（若范围超出 `effective_cache_range_ms` 或模式不匹配，在启动前直接返回 `409 AUDIO_CACHE_MISMATCH` 且不暂停播放）。
+  - 缓存最多保留最近 16 份，合计不超过 4 GB，超出时先删除较早的；被删除后再引用会返回 `404 AUDIO_CACHE_NOT_FOUND`。
 - **临时无损路径与帧对齐**：
   - 传 `keyframes`（无损关键帧数组）仅用于本次渲染，不修改用户的活动路径、撤销栈或磁盘文件，结束后恢复原自由相机与跟踪状态。
   - 传 `frame_origin_ms`（相对演出起点的整数毫秒原点）时，局部预览按全局帧网格对齐，切点与整曲录制落在同一帧号；响应返回 `frame_range`，`status.recorder` 中另返回 `first_live_us`/`last_live_us`。

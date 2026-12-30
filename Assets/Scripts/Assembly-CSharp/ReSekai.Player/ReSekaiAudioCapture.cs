@@ -353,6 +353,8 @@ namespace ReSekai
 	public static class ReSekaiAudioCache
 	{
 		public const int MaxEntries = 16;
+		/// <summary>About six hours of sound: a show of one hour is some 690 MB, so the count alone would let the cache grow to 11 GB.</summary>
+		public const long MaxTotalBytes = 4L << 30;
 		public const int CurrentCacheVersion = 1;
 
 		[Serializable]
@@ -625,9 +627,14 @@ namespace ReSekai
 			try
 			{
 				FileInfo[] metas = new DirectoryInfo(dir).GetFiles("aud-*.meta.json").OrderByDescending(f => f.LastWriteTimeUtc).ToArray();
-				for (int i = MaxEntries; i < metas.Length; i++)
+				long total = 0L;
+				for (int i = 0; i < metas.Length; i++)
 				{
 					string baseName = metas[i].Name.Substring(0, metas[i].Name.Length - ".meta.json".Length);
+					var wav = new FileInfo(Path.Combine(dir, baseName + ".wav"));
+					if (wav.Exists) total += wav.Length;
+					// The newest one is the one just made: it stays whatever its size.
+					if (i == 0 || (i < MaxEntries && total <= MaxTotalBytes)) continue;
 					TryDelete(Path.Combine(dir, baseName + ".meta.json"));
 					TryDelete(Path.Combine(dir, baseName + ".wav"));
 					TryDelete(Path.Combine(dir, baseName + ".lipsync.json"));
