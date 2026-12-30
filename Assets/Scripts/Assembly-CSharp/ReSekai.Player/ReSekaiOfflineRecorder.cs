@@ -714,7 +714,21 @@ namespace ReSekai
 			}
 		}
 
-		/// <summary>Builds a collision-free output WAV path (for AudioOnly) and separate temporary WAV paths (for muxing / raw capture).</summary>
+		/// <summary>
+		/// The name of this run's output: the plain one, or with a number when the folder already has it (two cached sound
+		/// slices can be done within the same second). The panorama tag stays last, players look for it there.
+		/// </summary>
+		private static string FreeOutputName(string folder, string stem, string tag)
+		{
+			for (int i = 1; ; i++)
+			{
+				string name = (i == 1 ? stem : $"{stem}_{i}") + tag;
+				string path = Path.Combine(folder, name);
+				if (!Directory.Exists(path) && !File.Exists(path + ".mp4") && !File.Exists(path + ".wav")) return name;
+			}
+		}
+
+		/// <summary>Builds the output WAV path (for AudioOnly) and separate temporary WAV paths (for muxing / raw capture).</summary>
 		public static void BuildAudioPaths(OutputMode mode, string directory, string baseName, string runTag,
 			out string wavPath, out string rawWavPath)
 		{
@@ -722,7 +736,7 @@ namespace ReSekai
 			rawWavPath = Path.Combine(directory, $".tmp_rec_{tag}.raw.wav");
 			if (mode == OutputMode.AudioOnly)
 			{
-				wavPath = Path.Combine(directory, $"{baseName}_{tag}.wav");
+				wavPath = Path.Combine(directory, baseName + ".wav");
 			}
 			else if (mode == OutputMode.Video)
 			{
@@ -785,11 +799,14 @@ namespace ReSekai
 				out long audioStartAbsMs, out long audioEndAbsMs, padTailMs);
 
 			string runTag = Guid.NewGuid().ToString("N").Substring(0, 8);
-			string name = $"{ReSekaiApp.Current.Code}{player.ContentId}_{ReSekaiClock.FormatClock(startMs - player.Clock.StartMs).Replace(':', '-')}_{Width}x{Height}_{Fps}fps_{DateTime.Now:yyyyMMdd_HHmmss}_{runTag}{ReSekaiPanorama.FileTag(Panorama)}";
+			string name = FreeOutputName(runOutputRoot,
+				$"{ReSekaiApp.Current.Code}{player.ContentId}_{ReSekaiClock.FormatClock(startMs - player.Clock.StartMs).Replace(':', '-')}_{Width}x{Height}_{Fps}fps_{DateTime.Now:yyyyMMdd_HHmmss}",
+				ReSekaiPanorama.FileTag(Panorama));
 			string directory = (Mode == OutputMode.Video || Mode == OutputMode.AudioOnly) ? runOutputRoot : Path.Combine(runOutputRoot, name);
 			Directory.CreateDirectory(directory);
 			BuildAudioPaths(Mode, directory, name, runTag, out string wavPath, out string rawWavPath);
-			tempWavPath = Mode == OutputMode.Video ? wavPath : null;
+			// Also for an image sequence: stopped during the sound pass, its sound and its empty folder go (see Finish).
+			tempWavPath = Mode == OutputMode.AudioOnly ? null : wavPath;
 
 			bool hasAudio = false;
 			if (!string.IsNullOrEmpty(reuseId))
@@ -812,7 +829,6 @@ namespace ReSekai
 				double sliceDurationSec = Mode == OutputMode.AudioOnly
 					? Math.Max(0.1, (endMs - startMs) / 1000.0)
 					: (double)total / Fps;
-				if (Mode == OutputMode.Video) tempWavPath = wavPath;
 				ReSekaiAudioCache.SliceWavPcm(cachedWav, wavPath, sliceOffsetSec, sliceDurationSec, out _, out _);
 				lipSync = cachedLip;
 				hasAudio = true;
@@ -837,7 +853,6 @@ namespace ReSekai
 				int capturedRate = 48000;
 				long capturedCorrected = 0L;
 				tempRawWavPath = rawWavPath;
-				tempWavPath = Mode == OutputMode.Video ? wavPath : null;
 				IEnumerator audioPass = RecordAudio(audioStartAbsMs, audioEndAbsMs, rawWavPath, (r, corr) => { capturedRate = r; capturedCorrected = corr; });
 				try
 				{
@@ -876,7 +891,6 @@ namespace ReSekai
 				}
 				DeliverAlignedWav(rawWavPath, wavPath, Math.Max(0.0, firstFrameAbsSec - audioStartAbsMs / 1000.0), (double)total / Fps, capturedRate);
 				tempRawWavPath = null;
-				tempWavPath = Mode == OutputMode.Video ? wavPath : null;
 			}
 
 			if (Mode == OutputMode.AudioOnly)
