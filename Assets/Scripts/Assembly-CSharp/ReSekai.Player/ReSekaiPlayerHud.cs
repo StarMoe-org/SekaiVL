@@ -910,7 +910,9 @@ namespace ReSekai
 			if (ReSekaiPlayerSettings.TakeBack()) return;
 			if (confirmText != null) { confirmText = null; return; }
 			if (player.IsRecorderBusy) { Ask(StopRecordingQuestion, player.Recorder.Cancel); return; }
-			if (ReSekaiCameraContext.IsCameraTaskBusy(player)) { Toast("正在执行远程相机任务，请稍候"); return; }
+			ReSekaiPoseExporter export = ReSekaiPoseExporter.ActiveFor(player);
+			if (export != null) { Ask(StopExportQuestion, export.Cancel); return; }
+			if (ReSekaiContactSheet.IsBusyFor(player)) { Toast("正在生成多机位拼图，请稍候"); return; }
 			if (!hudVisible) { SetHudVisible(true); return; }
 			if (speedMenuOpen) { speedMenuOpen = false; return; }
 			if (volumeMenuOpen) { volumeMenuOpen = false; return; }
@@ -1071,7 +1073,9 @@ namespace ReSekai
 			}
 			else if (ReSekaiCameraContext.IsCameraTaskBusy(player))
 			{
+				EndDrags();
 				holdUpRect = holdDownRect = Rect.zero;
+				DrawExportBanner(area);
 			}
 			else if (!hudVisible)
 			{
@@ -1152,25 +1156,40 @@ namespace ReSekai
 		/// </summary>
 		private const string StopRecordingQuestion = "停止录制？\n录音阶段停止不保留任何内容；渲染阶段停止会保留已渲染的部分（编码器 10 秒内未能完成收尾时不保留）。";
 
+		private const string StopExportQuestion = "停止导出姿态？\n已导出的部分会保留。";
+
 		private void DrawRecorderBanner(Rect area)
 		{
 			holdUpRect = holdDownRect = Rect.zero;
 			ReSekaiOfflineRecorder rec = player.Recorder;
+			// On a phone the app is paused in the background (the sound pass is given up then: OnAppSuspended). On a
+			// desktop only the real-time sound pass minds the window, which must stay uncovered and not minimized; the
+			// frame-by-frame pass does not, so nothing is said then.
+			string note = Application.isMobilePlatform ? "录制期间请勿切换到后台"
+				: rec.CurrentStage == ReSekaiOfflineRecorder.RecorderStage.RecordingAudio ? "第 1 步录音期间请勿遮挡或最小化窗口" : null;
+			DrawTaskBanner(area, rec.StatusText, rec.Progress, note, StopRecordingQuestion, rec.Cancel);
+		}
+
+		/// <summary>A pose export (the remote control) runs for minutes on a long show, on a still picture: how far it is, and the way out.</summary>
+		private void DrawExportBanner(Rect area)
+		{
+			ReSekaiPoseExporter export = ReSekaiPoseExporter.ActiveFor(player);
+			if (export == null) return;
+			DrawTaskBanner(area, $"正在导出角色姿态 {export.FramesWritten} / {export.TotalTargetFrames}", export.Progress, "由远程控制发起", StopExportQuestion, export.Cancel);
+		}
+
+		private void DrawTaskBanner(Rect area, string status, float progress, string note, string stopQuestion, Action stop)
+		{
 			float w = Mathf.Min(600f, area.width - Margin * 2f);
 			Rect box = Claim(new Rect(area.center.x - w / 2f, area.y + Margin, w, 108f));
 			using var onSlate = G.Slate();
 			G.Round(box, 20f, G.OverlayFill);
 			G.RoundOutline(box, 20f, 1.5f, G.OverlayEdge);
 			G.Dot(box.x + 27f, box.y + 29f, 5f, G.CutColor);
-			G.Line(new Rect(box.x + 42f, box.y + 15f, w - 62f, 28f), rec.StatusText, 14, G.TextColor, true);
-			G.ProgressBar(new Rect(box.x + 20f, box.y + 52f, w - 40f, 6f), rec.Progress);
-			// On a phone the app is paused in the background (the sound pass is given up then: OnAppSuspended). On a
-			// desktop only the real-time sound pass minds the window, which must stay uncovered and not minimized; the
-			// frame-by-frame pass does not, so nothing is said then.
-			string note = Application.isMobilePlatform ? "录制期间请勿切换到后台"
-				: rec.CurrentStage == ReSekaiOfflineRecorder.RecorderStage.RecordingAudio ? "第 1 步录音期间请勿遮挡或最小化窗口" : null;
+			G.Line(new Rect(box.x + 42f, box.y + 15f, w - 62f, 28f), status, 14, G.TextColor, true);
+			G.ProgressBar(new Rect(box.x + 20f, box.y + 52f, w - 40f, 6f), progress);
 			if (note != null) G.Line(new Rect(box.x + 20f, box.y + 64f, w - 150f, 36f), note, 12, G.TextDim);
-			if (G.Button(new Rect(box.xMax - 16f - 96f, box.y + 64f, 96f, 36f), "停止", ReSekaiIcon.Close, Look.Danger)) Ask(StopRecordingQuestion, rec.Cancel);
+			if (G.Button(new Rect(box.xMax - 16f - 96f, box.y + 64f, 96f, 36f), "停止", ReSekaiIcon.Close, Look.Danger)) Ask(stopQuestion, stop);
 		}
 
 		// ------------------------------------------------------------------ top bar

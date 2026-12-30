@@ -374,9 +374,13 @@ namespace ReSekai
 
 		public static bool IsBusyFor(IReSekaiPlayer p) => p != null && activeExporters.ContainsKey(p);
 
+		/// <summary>The export running on this player, or null.</summary>
+		public static ReSekaiPoseExporter ActiveFor(IReSekaiPlayer p) =>
+			p != null && activeExporters.TryGetValue(p, out ReSekaiPoseExporter exporter) && exporter != null ? exporter : null;
+
 		public static void AbortFor(IReSekaiPlayer p, string reason)
 		{
-			if (p != null && activeExporters.TryGetValue(p, out ReSekaiPoseExporter exporter) && exporter != null) exporter.Abort(reason);
+			ActiveFor(p)?.Abort(reason);
 		}
 
 		private IReSekaiPlayer player;
