@@ -17,9 +17,53 @@ namespace ReSekai
 	/// </summary>
 	public class ReSekaiOfflineRecorder : MonoBehaviour
 	{
-		public enum OutputMode { Video, JpgSequence, PngSequence }
+		public enum OutputMode { Video, JpgSequence, PngSequence, AudioOnly }
 
 		public enum RecorderStage { Idle, RecordingAudio, RenderingVideo, Finishing }
+
+		/// <summary>Supported output FPS whitelists (single source of truth for schema, validation, and future HFR expansion).</summary>
+		public static readonly int[] StandardFps = { 30, 60 };
+		public static readonly int[] ExtendedFps = { 12, 15, 30, 60 };
+		public static int[] AllowedFps(bool extended) => extended ? ExtendedFps : StandardFps;
+
+		/// <summary>Default tail padding (ms) appended when saving reusable audio caches so same-range 12/15/30/60 fps MP4s hit the cache on first try.</summary>
+		public const long DefaultAudioCachePadTailMs = 100L;
+
+		/// <summary>Snapshot of recorder format/size/fps/audio/panorama choices restored after an API preview run.</summary>
+		public struct RecorderSettingsSnapshot
+		{
+			public OutputMode Mode;
+			public int Width, Height, Fps;
+			public bool IncludeAudio;
+			public ReSekaiPanoramaKind Panorama;
+			public float Ipd;
+
+			public static RecorderSettingsSnapshot Capture(ReSekaiOfflineRecorder r) => new RecorderSettingsSnapshot
+			{
+				Mode = r.Mode, Width = r.Width, Height = r.Height, Fps = r.Fps,
+				IncludeAudio = r.IncludeAudio, Panorama = r.Panorama, Ipd = r.Ipd
+			};
+
+			public void Restore(ReSekaiOfflineRecorder r)
+			{
+				r.Mode = Mode; r.Width = Width; r.Height = Height; r.Fps = Fps;
+				r.IncludeAudio = IncludeAudio; r.Panorama = Panorama; r.Ipd = Ipd;
+			}
+		}
+
+		/// <summary>Optional Camera API extensions for a single <see cref="StartRender"/> run (never persisted to PlayerPrefs).</summary>
+		public sealed class CameraApiRenderOptions
+		{
+			public bool SaveAudioCache;
+			public string ReuseAudioCacheId;
+			public ReSekaiAudioCache.AudioCacheMeta PreloadedAudioMeta;
+			public string PreloadedAudioWavPath;
+			public ReSekaiLipSyncTrack PreloadedLipSync;
+			public IReadOnlyList<ReSekaiReplayTimeline.CameraKeyframe> TempKeyframes;
+			public long? FrameOriginAbsMs;
+			public bool RestoreRecorderSettings;
+			public RecorderSettingsSnapshot SavedSettings;
+		}
 
 		private const int MaxReadbacksInFlight = 3;
 		private const double PrerollSec = 1.0;
@@ -109,14 +153,23 @@ namespace ReSekai
 		private readonly Queue<PendingReadback> readbacks = new Queue<PendingReadback>();
 		private readonly Dictionary<MotionController, string> lipSyncKeys = new Dictionary<MotionController, string>();
 		private string tempWavPath;
+		private string tempRawWavPath;
 		private string runOutputRoot;
+		private CameraApiRenderOptions activeOptions;
 		private bool cancelRequested;
 		private bool useKeyframes = true;
 		private bool playbackStateSaved;
 		private long savedTimeMs;
-		private bool savedPath;
+		private bool savedPaused;
 		/// <summary>Both passes play at 1×; the speed chosen before is given back at the end.</summary>
 		private float savedSpeed = 1f;
+		private bool savedPath;
+		private bool savedUseOriginalCamera;
+		private bool ownedLipSyncFilter;
+		private bool cameraStateSaved;
+		private ReSekaiFreeCamera.CameraSnapshot savedCameraState;
+		private bool recorderPrefsSaved;
+		private RecorderSettingsSnapshot savedSettings;
 		private double simulationBaseSec;
 		private int simulationStep;
 		private double captureEndSec;
@@ -130,9 +183,12 @@ namespace ReSekai
 		/// <summary>The shortest range <see cref="StartRender"/> takes (the drawer's 开始录制 stays off below it and says so).</summary>
 		public const long MinRangeMs = 100L;
 
+		/// <summary>Optional fixed-step hook used by <see cref="ReSekaiPoseExporter"/> when the recorder itself is idle.</summary>
+		public Action ExternalSimulationStep { get; set; }
+
 		public RecorderStage CurrentStage { get; private set; } = RecorderStage.Idle;
 		public bool IsBusy => CurrentStage != RecorderStage.Idle;
-		public bool IsRenderingVideo => CurrentStage == RecorderStage.RenderingVideo;
+		public bool IsRenderingVideo => CurrentStage == RecorderStage.RenderingVideo || ExternalSimulationStep != null;
 		public float Progress { get; private set; }
 		public string StatusText { get; private set; } = string.Empty;
 		public string LastResult { get; private set; } = string.Empty;
@@ -148,6 +204,18 @@ namespace ReSekai
 		/// starts (a folder that cannot be made) is over within the call that started it, and was never seen busy.
 		/// </summary>
 		public int RunsEnded { get; private set; }
+		public string LastAudioCacheId { get; private set; } = string.Empty;
+		public bool LastAudioReused { get; private set; }
+		public bool LastHasRequestedRange { get; private set; }
+		public long LastRequestedStartRelMs { get; private set; }
+		public long LastRequestedEndRelMs { get; private set; }
+		public bool LastHasEffectiveCacheRange { get; private set; }
+		public long LastEffectiveCacheStartRelMs { get; private set; }
+		public long LastEffectiveCacheEndRelMs { get; private set; }
+		public long LastFirstFrameIndex { get; private set; }
+		public int LastFrameCount { get; private set; }
+		public long LastFirstLiveUs { get; private set; }
+		public long LastLastLiveUs { get; private set; }
 
 		public void Setup(IReSekaiPlayer owner)
 		{
@@ -348,6 +416,60 @@ namespace ReSekai
 			return Math.Max(1, (int)Math.Ceiling((endMs - startMs) / 1000.0 * fps));
 		}
 
+		/// <summary>
+		/// Computes exact output frame indices and phase-aligned timestamps for <paramref name="startAbsMs"/>..<paramref name="endAbsMs"/>
+		/// relative to optional <paramref name="frameOriginAbsMs"/>. Matches legacy behavior identically when <paramref name="frameOriginAbsMs"/> is null.
+		/// </summary>
+		private static long FloorDiv(long a, long b)
+		{
+			long q = a / b;
+			long r = a % b;
+			if (r != 0L && a < 0L) q--;
+			return q;
+		}
+
+		private static long CeilDiv(long a, long b)
+		{
+			long q = a / b;
+			long r = a % b;
+			if (r != 0L && a > 0L) q++;
+			return q;
+		}
+
+		public static void ComputeFrameGrid(
+			long startAbsMs,
+			long endAbsMs,
+			long? frameOriginAbsMs,
+			int fps,
+			out long firstFrameIndex,
+			out double firstFrameAbsSec,
+			out int totalFrames,
+			out double lastFrameAbsSec)
+		{
+			long safeFps = Math.Max(1, fps);
+			double stepSec = 1.0 / safeFps;
+			checked
+			{
+				if (frameOriginAbsMs.HasValue)
+				{
+					long originMs = frameOriginAbsMs.Value;
+					double originSec = originMs / 1000.0;
+					firstFrameIndex = CeilDiv((startAbsMs - originMs) * safeFps, 1000L);
+					firstFrameAbsSec = originSec + firstFrameIndex * stepSec;
+					long endIdx = CeilDiv((endAbsMs - originMs) * safeFps, 1000L);
+					totalFrames = (int)Math.Max(1L, endIdx - firstFrameIndex);
+					lastFrameAbsSec = originSec + (firstFrameIndex + totalFrames - 1) * stepSec;
+				}
+				else
+				{
+					firstFrameIndex = 0L;
+					firstFrameAbsSec = startAbsMs / 1000.0;
+					totalFrames = (int)Math.Max(1L, CeilDiv(Math.Max(0L, endAbsMs - startAbsMs) * safeFps, 1000L));
+					lastFrameAbsSec = firstFrameAbsSec + (totalFrames - 1) * stepSec;
+				}
+			}
+		}
+
 		/// <summary>Rough size of the result, for the confirmation dialog.</summary>
 		public long EstimateBytes(long startMs, long endMs) => EstimateBytes(startMs, endMs, Mode, Width, Height, Fps);
 
@@ -438,9 +560,9 @@ namespace ReSekai
 		/// <param name="quality">Options for this render; null takes the rendering profile.</param>
 		/// <param name="outputDirectory">Folder for this render only; null takes <see cref="OutputRoot"/>.</param>
 		/// <param name="forceGrid">For tests: this many renders per axis even when one render fits.</param>
-		public void StartRender(long startMs, long endMs, bool useKeyframes = true, ReSekaiQualityProfile quality = null, string outputDirectory = null, int forceGrid = 0)
+		public void StartRender(long startMs, long endMs, bool useKeyframes = true, ReSekaiQualityProfile quality = null, string outputDirectory = null, int forceGrid = 0, CameraApiRenderOptions options = null)
 		{
-			if (IsBusy) return;
+			if (IsBusy || ExternalSimulationStep != null || ReSekaiCameraContext.IsCameraTaskBusy(player)) return;
 			runOutputRoot = string.IsNullOrEmpty(outputDirectory) ? OutputRoot : outputDirectory;
 			ReSekaiQualityProfile wanted = quality ?? ReSekaiRenderQuality.Record;
 			if (Panorama != ReSekaiPanoramaKind.None)
@@ -483,10 +605,24 @@ namespace ReSekai
 				return;
 			}
 			cancelRequested = false;
-			this.useKeyframes = useKeyframes;
+			activeOptions = options;
+			this.useKeyframes = useKeyframes || (options?.TempKeyframes != null);
+			LastSucceeded = false;
 			LastResult = string.Empty;
 			LastOutputPath = string.Empty;
 			LastFailure = null;
+			LastAudioCacheId = string.Empty;
+			LastAudioReused = false;
+			LastHasRequestedRange = false;
+			LastRequestedStartRelMs = 0L;
+			LastRequestedEndRelMs = 0L;
+			LastHasEffectiveCacheRange = false;
+			LastEffectiveCacheStartRelMs = 0L;
+			LastEffectiveCacheEndRelMs = 0L;
+			LastFirstFrameIndex = 0L;
+			LastFrameCount = 0;
+			LastFirstLiveUs = 0L;
+			LastLastLiveUs = 0L;
 			StartCoroutine(Drive(Run(startMs, endMs)));
 		}
 
@@ -519,23 +655,113 @@ namespace ReSekai
 		/// <summary>Runs the job and guarantees the cleanup, whatever goes wrong inside.</summary>
 		private IEnumerator Drive(IEnumerator job)
 		{
-			while (true)
+			try
 			{
-				object current;
-				try
+				while (true)
 				{
-					if (!job.MoveNext()) break;
-					current = job.Current;
+					object current;
+					try
+					{
+						if (!job.MoveNext()) break;
+						current = job.Current;
+					}
+					catch (Exception ex)
+					{
+						// The English stays in the log; the result and the HUD's message say it in Chinese.
+						Debug.LogException(ex);
+						string why = Explain(ex);
+						Finish(false, "失败：" + why, why);
+						yield break;
+					}
+					yield return current;
 				}
-				catch (Exception ex)
+			}
+			finally
+			{
+				(job as IDisposable)?.Dispose();
+			}
+		}
+
+		/// <summary>
+		/// Computes the effective audio capture / cache validation window <c>[audioStartAbsMs, audioEndAbsMs]</c>
+		/// using exact integer rational arithmetic on frame indices and milliseconds so there is zero IEEE-754 drift,
+		/// covering both the requested time span (plus optional <paramref name="padTailMs"/> when saving a reusable cache)
+		/// and the actual frame-grid span, clamped to <c>[clockStartAbsMs, clockEndAbsMs]</c>.
+		/// </summary>
+		public static void ComputeEffectiveAudioWindowMs(
+			long startAbsMs, long endAbsMs, long clockStartAbsMs, long clockEndAbsMs,
+			bool isAudioOnly, long? frameOriginAbsMs, long firstFrameIndex, int totalFrames, int fps,
+			out long audioStartAbsMs, out long audioEndAbsMs,
+			long padTailMs = 0L)
+		{
+			checked
+			{
+				long clampedStart = Math.Max(clockStartAbsMs, startAbsMs);
+				long clampedEnd = Math.Min(clockEndAbsMs, endAbsMs);
+				long paddedEnd = Math.Min(clockEndAbsMs, clampedEnd + Math.Max(0L, padTailMs));
+				if (isAudioOnly)
 				{
-					// The English stays in the log; the result and the HUD's message say it in Chinese.
-					Debug.LogException(ex);
-					string why = Explain(ex);
-					Finish(false, "失败：" + why, why);
-					yield break;
+					audioStartAbsMs = clampedStart;
+					audioEndAbsMs = paddedEnd;
+					return;
 				}
-				yield return current;
+				long safeFps = Math.Max(1, fps);
+				long originMs = frameOriginAbsMs ?? clampedStart;
+				long gridStartMs = originMs + FloorDiv(firstFrameIndex * 1000L, safeFps);
+				long gridEndMs = originMs + CeilDiv((firstFrameIndex + totalFrames) * 1000L, safeFps);
+				audioStartAbsMs = Math.Max(clockStartAbsMs, Math.Min(clampedStart, gridStartMs));
+				audioEndAbsMs = Math.Min(clockEndAbsMs, Math.Max(paddedEnd, gridEndMs));
+			}
+		}
+
+		/// <summary>
+		/// The name of this run's output: the plain one, or with a number when the folder already has it (two cached sound
+		/// slices can be done within the same second). The panorama tag stays last, players look for it there.
+		/// </summary>
+		private static string FreeOutputName(string folder, string stem, string tag)
+		{
+			for (int i = 1; ; i++)
+			{
+				string name = (i == 1 ? stem : $"{stem}_{i}") + tag;
+				string path = Path.Combine(folder, name);
+				if (!Directory.Exists(path) && !File.Exists(path + ".mp4") && !File.Exists(path + ".wav")) return name;
+			}
+		}
+
+		/// <summary>Builds the output WAV path (for AudioOnly) and separate temporary WAV paths (for muxing / raw capture).</summary>
+		public static void BuildAudioPaths(OutputMode mode, string directory, string baseName, string runTag,
+			out string wavPath, out string rawWavPath)
+		{
+			string tag = string.IsNullOrEmpty(runTag) ? Guid.NewGuid().ToString("N").Substring(0, 8) : runTag;
+			rawWavPath = Path.Combine(directory, $".tmp_rec_{tag}.raw.wav");
+			if (mode == OutputMode.AudioOnly)
+			{
+				wavPath = Path.Combine(directory, baseName + ".wav");
+			}
+			else if (mode == OutputMode.Video)
+			{
+				wavPath = Path.Combine(directory, $".tmp_rec_{tag}.wav");
+			}
+			else
+			{
+				wavPath = Path.Combine(directory, "audio.wav");
+			}
+		}
+
+		private static void DeliverAlignedWav(string rawWavPath, string wavPath, double offsetSec, double durationSec, int sampleRate)
+		{
+			long offsetSamples = Math.Max(0L, (long)Math.Round(offsetSec * sampleRate));
+			long expectedFrames = Math.Max(1L, (long)Math.Round(durationSec * sampleRate));
+			long rawFrames = ReSekaiAudioCache.ReadWavFrameCount(rawWavPath, out _, out _);
+			if (offsetSamples != 0L || rawFrames != expectedFrames)
+			{
+				ReSekaiAudioCache.SliceWavPcm(rawWavPath, wavPath, offsetSec, durationSec, out _, out _);
+				TryDelete(rawWavPath);
+			}
+			else
+			{
+				if (File.Exists(wavPath)) File.Delete(wavPath);
+				File.Move(rawWavPath, wavPath);
 			}
 		}
 
@@ -543,27 +769,136 @@ namespace ReSekai
 		{
 			startMs = Math.Max(player.Clock.StartMs, startMs);
 			endMs = Math.Min(player.Clock.EndMs, endMs);
-			SavePlaybackState();
+			if (activeOptions != null && activeOptions.RestoreRecorderSettings)
+			{
+				savedSettings = activeOptions.SavedSettings;
+				recorderPrefsSaved = true;
+			}
 			CurrentStage = RecorderStage.RecordingAudio;
 
-			string name = $"{ReSekaiApp.Current.Code}{player.ContentId}_{ReSekaiClock.FormatClock(startMs - player.Clock.StartMs).Replace(':', '-')}_{Width}x{Height}_{Fps}fps_{DateTime.Now:yyyyMMdd_HHmmss}{ReSekaiPanorama.FileTag(Panorama)}";
-			string directory = Mode == OutputMode.Video ? runOutputRoot : Path.Combine(runOutputRoot, name);
+			ComputeFrameGrid(startMs, endMs, activeOptions?.FrameOriginAbsMs, Fps,
+				out long firstFrameIndex, out double firstFrameAbsSec, out int total, out double lastFrameAbsSec);
+			LastFirstFrameIndex = firstFrameIndex;
+			LastFrameCount = Mode == OutputMode.AudioOnly ? 0 : total;
+			LastFirstLiveUs = (long)Math.Round((firstFrameAbsSec - player.Clock.StartMs / 1000.0) * 1_000_000.0);
+			LastLastLiveUs = (long)Math.Round((lastFrameAbsSec - player.Clock.StartMs / 1000.0) * 1_000_000.0);
+
+			long requestedStartRelMs = startMs - player.Clock.StartMs;
+			long requestedEndRelMs = endMs - player.Clock.StartMs;
+			LastHasRequestedRange = true;
+			LastRequestedStartRelMs = requestedStartRelMs;
+			LastRequestedEndRelMs = requestedEndRelMs;
+
+			string reuseId = activeOptions?.ReuseAudioCacheId;
+			bool savingNewCache = string.IsNullOrEmpty(reuseId)
+				&& (activeOptions?.SaveAudioCache == true || Mode == OutputMode.AudioOnly);
+			long padTailMs = savingNewCache ? DefaultAudioCachePadTailMs : 0L;
+
+			ComputeEffectiveAudioWindowMs(startMs, endMs, player.Clock.StartMs, player.Clock.EndMs,
+				Mode == OutputMode.AudioOnly, activeOptions?.FrameOriginAbsMs, firstFrameIndex, total, Fps,
+				out long audioStartAbsMs, out long audioEndAbsMs, padTailMs);
+
+			string runTag = Guid.NewGuid().ToString("N").Substring(0, 8);
+			string name = FreeOutputName(runOutputRoot,
+				$"{ReSekaiApp.Current.Code}{player.ContentId}_{ReSekaiClock.FormatClock(startMs - player.Clock.StartMs).Replace(':', '-')}_{Width}x{Height}_{Fps}fps_{DateTime.Now:yyyyMMdd_HHmmss}",
+				ReSekaiPanorama.FileTag(Panorama));
+			string directory = (Mode == OutputMode.Video || Mode == OutputMode.AudioOnly) ? runOutputRoot : Path.Combine(runOutputRoot, name);
 			Directory.CreateDirectory(directory);
-			string wavPath = Path.Combine(directory, Mode == OutputMode.Video ? name + ".wav" : "audio.wav");
-			tempWavPath = wavPath;
+			BuildAudioPaths(Mode, directory, name, runTag, out string wavPath, out string rawWavPath);
+			// Also for an image sequence: stopped during the sound pass, its sound and its empty folder go (see Finish).
+			tempWavPath = Mode == OutputMode.AudioOnly ? null : wavPath;
 
 			bool hasAudio = false;
-			if (IncludeAudio)
+			if (!string.IsNullOrEmpty(reuseId))
 			{
-				IEnumerator audioPass = RecordAudio(startMs, endMs, wavPath);
-				while (audioPass.MoveNext()) yield return audioPass.Current;
+				ReSekaiAudioCache.AudioCacheMeta meta = activeOptions?.PreloadedAudioMeta;
+				string cachedWav = activeOptions?.PreloadedAudioWavPath;
+				ReSekaiLipSyncTrack cachedLip = activeOptions?.PreloadedLipSync;
+				if (meta == null || string.IsNullOrEmpty(cachedWav))
+				{
+					if (!ReSekaiAudioCache.TryLoadCache(reuseId, out meta, out cachedWav, out cachedLip))
+						throw new FileNotFoundException($"音频缓存不存在：{reuseId}");
+					if (!ReSekaiAudioCache.ValidateForReuse(meta, ReSekaiCameraContext.SourceIdOf(player), ReSekaiAudioCache.CurrentSpatialAudioMode(),
+						audioStartAbsMs - player.Clock.StartMs, audioEndAbsMs - player.Clock.StartMs, out string mismatch))
+						throw new InvalidOperationException(mismatch);
+				}
+				double cacheStartAbsSec = (player.Clock.StartMs + meta.start_ms) / 1000.0;
+				double sliceOffsetSec = Mode == OutputMode.AudioOnly
+					? Math.Max(0.0, startMs / 1000.0 - cacheStartAbsSec)
+					: Math.Max(0.0, firstFrameAbsSec - cacheStartAbsSec);
+				double sliceDurationSec = Mode == OutputMode.AudioOnly
+					? Math.Max(0.1, (endMs - startMs) / 1000.0)
+					: (double)total / Fps;
+				ReSekaiAudioCache.SliceWavPcm(cachedWav, wavPath, sliceOffsetSec, sliceDurationSec, out _, out _);
+				lipSync = cachedLip;
+				hasAudio = true;
+				LastAudioReused = true;
+				LastAudioCacheId = meta.audio_cache_id;
+				LastHasEffectiveCacheRange = true;
+				LastEffectiveCacheStartRelMs = meta.start_ms;
+				LastEffectiveCacheEndRelMs = meta.end_ms;
+				if (Mode == OutputMode.AudioOnly)
+				{
+					// Pure cached WAV slice: never take over live playback state or seek/re-apply quality on finish.
+					tempWavPath = null;
+					LastOutputPath = wavPath;
+					Finish(true, $"音频切片完成（复用 {meta.audio_cache_id}）");
+					yield break;
+				}
+				SavePlaybackState();
+			}
+			else if (IncludeAudio || Mode == OutputMode.AudioOnly)
+			{
+				SavePlaybackState();
+				int capturedRate = 48000;
+				long capturedCorrected = 0L;
+				tempRawWavPath = rawWavPath;
+				IEnumerator audioPass = RecordAudio(audioStartAbsMs, audioEndAbsMs, rawWavPath, (r, corr) => { capturedRate = r; capturedCorrected = corr; });
+				try
+				{
+					while (audioPass.MoveNext()) yield return audioPass.Current;
+				}
+				finally
+				{
+					(audioPass as IDisposable)?.Dispose();
+				}
 				hasAudio = !cancelRequested;
 				if (!hasAudio)
 				{
 					Finish(false, "已取消");
 					yield break;
 				}
+				if (activeOptions?.SaveAudioCache == true || Mode == OutputMode.AudioOnly)
+				{
+					var savedMeta = ReSekaiAudioCache.SaveCache(
+						ReSekaiCameraContext.SourceIdOf(player), player.ContentId,
+						audioStartAbsMs - player.Clock.StartMs, audioEndAbsMs - player.Clock.StartMs,
+						rawWavPath, capturedRate, capturedCorrected, ReSekaiAudioCache.CurrentSpatialAudioMode(),
+						lipSync, out _, requestedStartRelMs, requestedEndRelMs);
+					LastAudioCacheId = savedMeta.audio_cache_id;
+					LastHasEffectiveCacheRange = true;
+					LastEffectiveCacheStartRelMs = savedMeta.start_ms;
+					LastEffectiveCacheEndRelMs = savedMeta.end_ms;
+					if (Mode == OutputMode.AudioOnly)
+					{
+						DeliverAlignedWav(rawWavPath, wavPath, Math.Max(0.0, (startMs - audioStartAbsMs) / 1000.0), Math.Max(0.1, (endMs - startMs) / 1000.0), capturedRate);
+						tempRawWavPath = null;
+						tempWavPath = null;
+						LastOutputPath = wavPath;
+						Finish(true, $"音频缓存完成：{savedMeta.audio_cache_id}");
+						yield break;
+					}
+				}
+				DeliverAlignedWav(rawWavPath, wavPath, Math.Max(0.0, firstFrameAbsSec - audioStartAbsMs / 1000.0), (double)total / Fps, capturedRate);
+				tempRawWavPath = null;
 			}
+
+			if (Mode == OutputMode.AudioOnly)
+			{
+				Finish(false, "未启用音频录制");
+				yield break;
+			}
+			if (!playbackStateSaved) SavePlaybackState();
 
 			if (Panorama != ReSekaiPanoramaKind.None)
 			{
@@ -580,14 +915,25 @@ namespace ReSekai
 			else
 			{
 				sink = new ReSekaiImageSequenceSink(directory, Width, Height, Mode == OutputMode.PngSequence, Quality.png16);
-				WriteManifest(directory, startMs, endMs, hasAudio);
+				WriteManifest(directory, startMs, endMs, hasAudio, firstFrameIndex, firstFrameAbsSec, total);
 			}
 			LastOutputPath = sink.OutputPath;
 
-			int total = CountFrames(startMs, endMs);
+			if (activeOptions?.TempKeyframes != null)
+			{
+				player.ReplayTimeline.EvaluationOverride = activeOptions.TempKeyframes;
+			}
+
 			int captured = 0;
-			IEnumerator videoPass = RenderVideo(startMs, total, n => captured = n);
-			while (videoPass.MoveNext()) yield return videoPass.Current;
+			IEnumerator videoPass = RenderVideo(startMs, firstFrameAbsSec, total, n => captured = n);
+			try
+			{
+				while (videoPass.MoveNext()) yield return videoPass.Current;
+			}
+			finally
+			{
+				(videoPass as IDisposable)?.Dispose();
+			}
 
 			EndVideoMode();
 			CurrentStage = RecorderStage.Finishing;
@@ -640,7 +986,7 @@ namespace ReSekai
 
 		// ------------------------------------------------------------------ pass 1: sound
 
-		private IEnumerator RecordAudio(long startMs, long endMs, string wavPath)
+		private IEnumerator RecordAudio(long startMs, long endMs, string wavPath, Action<int, long> onStats = null)
 		{
 			StatusText = "准备录音…";
 			Progress = 0f;
@@ -667,6 +1013,7 @@ namespace ReSekai
 			lipSync = new ReSekaiLipSyncTrack();
 			lipSyncKeys.Clear();
 			MotionController.LipSyncRmsFilter = RecordLipSync;
+			ownedLipSyncFilter = true;
 
 			// A run-up lets the song and the clock find each other before the first recorded sample.
 			double startSec = startMs / 1000.0;
@@ -676,65 +1023,66 @@ namespace ReSekai
 			if (!player.SeekInternal(runUpMs, true)) throw new InvalidOperationException("无法跳到起点");
 			yield return null;
 			while (!cancelRequested && player.Clock.CurrentTimeSec < startSec) yield return null;
-			audioCapture.BeginFile(wavPath);
-			double strictUntil = startSec + AudioStrictPeriodSec;
-			int lastState = player.CurrentChapterIndex;
-			stageStartTime = Time.realtimeSinceStartup;
-			while (!cancelRequested && player.Clock.CurrentTimeSec < endSec - 0.0005)
+			if (!cancelRequested)
 			{
-				yield return null;
-				double now = player.Clock.CurrentTimeSec;
-				if (player.CurrentChapterIndex != lastState)
+				audioCapture.BeginFile(wavPath);
+				double strictUntil = startSec + AudioStrictPeriodSec;
+				int lastState = player.CurrentChapterIndex;
+				stageStartTime = Time.realtimeSinceStartup;
+				while (!cancelRequested && player.Clock.CurrentTimeSec < endSec - 0.0005)
 				{
-					lastState = player.CurrentChapterIndex;
-					strictUntil = now + AudioStrictPeriodSec;
+					yield return null;
+					double now = player.Clock.CurrentTimeSec;
+					if (player.CurrentChapterIndex != lastState)
+					{
+						lastState = player.CurrentChapterIndex;
+						strictUntil = now + AudioStrictPeriodSec;
+					}
+					audioCapture.Pump(now - startSec, now < strictUntil ? AudioStrictToleranceSec : AudioToleranceSec);
+					Progress = Mathf.Clamp01((float)((now - startSec) / (endSec - startSec)));
+					StatusText = $"第 1 步 录音（实时播放） {ReSekaiClock.FormatClock((long)((now - startSec) * 1000.0))} / {ReSekaiClock.FormatClock(endMs - startMs)}";
 				}
-				audioCapture.Pump(now - startSec, now < strictUntil ? AudioStrictToleranceSec : AudioToleranceSec);
-				Progress = Mathf.Clamp01((float)((now - startSec) / (endSec - startSec)));
-				StatusText = $"第 1 步 录音（实时播放） {ReSekaiClock.FormatClock((long)((now - startSec) * 1000.0))} / {ReSekaiClock.FormatClock(endMs - startMs)}";
+				if (!cancelRequested)
+				{
+					audioCapture.EndFile(endSec - startSec);
+					onStats?.Invoke(audioCapture.SampleRate, audioCapture.CorrectedFrames);
+					Debug.Log($"[ReSekaiOfflineRecorder] audio done, peak {audioCapture.Peak:F2}, {audioCapture.CorrectedFrames} samples corrected");
+				}
 			}
-			audioCapture.EndFile(endSec - startSec);
 			(player as IReSekaiVoiceSource)?.EndVoices();
-			Debug.Log($"[ReSekaiOfflineRecorder] audio done, peak {audioCapture.Peak:F2}, {audioCapture.CorrectedFrames} samples corrected");
 			audioCapture.Dispose();
 			audioCapture = null;
-			MotionController.LipSyncRmsFilter = null;
-		}
-
-		private string LipSyncKey(MotionController motion)
-		{
-			if (lipSyncKeys.TryGetValue(motion, out string key)) return key;
-			key = string.Empty;
-			int index = player.CharacterIndexOf(motion);
-			if (index >= 0)
+			if (ownedLipSyncFilter && MotionController.LipSyncRmsFilter == RecordLipSync)
 			{
-				key = index.ToString();
+				MotionController.LipSyncRmsFilter = null;
 			}
-			lipSyncKeys[motion] = key;
-			return key;
+			ownedLipSyncFilter = false;
 		}
 
 		private float? RecordLipSync(MotionController motion, float? rms)
 		{
-			if (rms.HasValue) lipSync.Record(LipSyncKey(motion), player.Clock.CurrentTimeSec, rms.Value);
+			if (rms.HasValue) lipSync.Record(ReSekaiCameraContext.ResolveLipSyncKey(player, lipSyncKeys, motion), player.Clock.CurrentTimeSec, rms.Value);
 			return rms;
 		}
 
-		private float? ReplayLipSync(MotionController motion, float? rms)
-		{
-			return lipSync != null ? lipSync.Sample(LipSyncKey(motion), player.Clock.CurrentTimeSec) : null;
-		}
+		private float? ReplayLipSync(MotionController motion, float? rms) =>
+			lipSync != null ? lipSync.Sample(ReSekaiCameraContext.ResolveLipSyncKey(player, lipSyncKeys, motion), player.Clock.CurrentTimeSec) : null;
 
 		// ------------------------------------------------------------------ pass 2: picture
 
 		/// <summary>Called by the player at the start of every engine frame while rendering.</summary>
 		public void PrepareSimulationStep()
 		{
+			if (ExternalSimulationStep != null)
+			{
+				ExternalSimulationStep();
+				return;
+			}
 			player.Clock.SetTimeSec(simulationBaseSec + simulationStep * ReSekaiClock.SimulationStepSec);
 			simulationStep++;
 		}
 
-		private IEnumerator RenderVideo(long startMs, int totalFrames, Action<int> onCaptured)
+		private IEnumerator RenderVideo(long startMs, double firstFrameAbsSec, int totalFrames, Action<int> onCaptured)
 		{
 			StatusText = "准备渲染…";
 			Progress = 0f;
@@ -749,17 +1097,22 @@ namespace ReSekai
 			if (panorama != null) player.SetOutputSize(1280, 720);
 			else player.SetOutputSize(Width, Height);
 			if (!useKeyframes) player.ReplayTimeline.PathPlaybackEnabled = false;
-			else if (player.ReplayTimeline.Keyframes.Count >= 2) player.ReplayTimeline.PathPlaybackEnabled = true;
+			else if (player.ReplayTimeline.EvaluationKeyCount >= 2 || (player.ReplayTimeline.HasEvaluationOverride && player.ReplayTimeline.HasEvaluationPath))
+			{
+				player.UseOriginalCamera = false;
+				player.ReplayTimeline.PathPlaybackEnabled = true;
+			}
 			lipSyncKeys.Clear();
 			MotionController.LipSyncRmsFilter = ReplayLipSync;
+			ownedLipSyncFilter = true;
 			UnityEngine.Random.InitState(RandomSeed);
 			PrepareCaptureTarget();
 			renderGuard = new ReSekaiRenderGuard(player.MainCamera);
 
 			// Let cloth and fades settle into the first frame, without crossing into the previous chapter.
-			double startSec = startMs / 1000.0;
-			int prerollSteps = (int)Math.Round((startSec - PrerollStart(startMs, PrerollSec)) * ReSekaiClock.SimulationFps);
-			simulationBaseSec = startSec - prerollSteps * ReSekaiClock.SimulationStepSec;
+			int prerollSteps = (int)Math.Round((firstFrameAbsSec - PrerollStart(startMs, PrerollSec)) * ReSekaiClock.SimulationFps);
+			if (prerollSteps < 0) prerollSteps = 0;
+			simulationBaseSec = firstFrameAbsSec - prerollSteps * ReSekaiClock.SimulationStepSec;
 			simulationStep = 0;
 			if (!player.SeekInternal((long)Math.Round(simulationBaseSec * 1000.0), false)) throw new InvalidOperationException("无法跳到起点");
 			player.Clock.BeginFixedStep();
@@ -812,13 +1165,7 @@ namespace ReSekai
 			return (captured - oldest.Value) / span;
 		}
 
-		/// <summary>Where to start so that everything has settled at startMs, without crossing into the previous chapter.</summary>
-		private double PrerollStart(long startMs, double lengthSec)
-		{
-			double from = Math.Max(player.Clock.StartMs / 1000.0, startMs / 1000.0 - lengthSec);
-			var chapter = player.ReplayTimeline.GetChapterAt(startMs);
-			return chapter != null ? Math.Max(from, chapter.startMs / 1000.0) : from;
-		}
+		private double PrerollStart(long startMs, double lengthSec) => ReSekaiCameraContext.ComputePrerollStart(player, startMs, lengthSec);
 
 		private void PrepareCaptureTarget()
 		{
@@ -950,96 +1297,110 @@ namespace ReSekai
 		{
 			savedTimeMs = player.Clock.CurrentTimeMs;
 			savedPath = player.ReplayTimeline.PathPlaybackEnabled;
+			savedUseOriginalCamera = player.UseOriginalCamera;
+			savedPaused = player.Clock.IsPaused;
 			savedSpeed = player.Clock.PlaybackSpeed;
 			playbackStateSaved = true;
+			if ((activeOptions?.TempKeyframes != null || activeOptions?.RestoreRecorderSettings == true) && player.FreeCamera != null)
+			{
+				savedCameraState = player.FreeCamera.CaptureState();
+				cameraStateSaved = true;
+			}
 		}
 
 		private void EndVideoMode()
 		{
-			MotionController.LipSyncRmsFilter = null;
-			if (player.Clock.IsFixedStep) player.Clock.EndFixedStep();
+			if (ownedLipSyncFilter && (MotionController.LipSyncRmsFilter == RecordLipSync || MotionController.LipSyncRmsFilter == ReplayLipSync))
+			{
+				MotionController.LipSyncRmsFilter = null;
+			}
+			ownedLipSyncFilter = false;
+			if (player?.Clock != null && player.Clock.IsFixedStep) player.Clock.EndFixedStep();
 		}
 
 		/// <param name="failure">Why it went wrong, for <see cref="LastFailure"/>; null when it finished or the user stopped it.</param>
 		private void Finish(bool succeeded, string message, string failure = null)
 		{
+			bool restoreExactPlayback = activeOptions?.RestoreRecorderSettings == true;
 			LastSucceeded = succeeded;
 			LastResult = message;
 			LastFailure = succeeded ? null : failure;
 			RunsEnded++;
 			StatusText = string.Empty;
-			EndVideoMode();
-
-			if (readbacks.Count > 0)
+			try
 			{
-				foreach (PendingReadback pending in readbacks) pending.Abandon();
-				readbacks.Clear();
-				// They still read from the capture texture that is about to be released.
-				AsyncGPUReadback.WaitAllRequests();
-			}
-			renderGuard?.Dispose();
-			renderGuard = null;
-			if (audioCapture != null)
-			{
-				audioCapture.Dispose();
-				audioCapture = null;
-				(player as IReSekaiVoiceSource)?.EndVoices();
-			}
-			if (sink != null)
-			{
-				bool broken = !sink.IsFinished || sink.Error != null;
-				sink.Dispose();
-				if (broken && Mode == OutputMode.Video) TryDelete(sink.OutputPath);
-				sink = null;
-			}
-			if (Mode == OutputMode.Video || CurrentStage == RecorderStage.RecordingAudio)
-			{
-				TryDelete(tempWavPath);
-			}
-			if (Mode != OutputMode.Video && tempWavPath != null)
-			{
-				TryDeleteEmptyDirectory(Path.GetDirectoryName(tempWavPath));
-			}
-			tempWavPath = null;
-			if (captureTarget != null)
-			{
-				captureTarget.Release();
-				Destroy(captureTarget);
-				captureTarget = null;
-			}
-			if (accumTarget != null)
-			{
-				accumTarget.Release();
-				Destroy(accumTarget);
-				accumTarget = null;
-			}
-			if (accumMaterial != null) Destroy(accumMaterial);
-			accumMaterial = null;
-			panorama?.Dispose();
-			panorama = null;
-			if (captureMaterial != null) Destroy(captureMaterial);
-			if (fallbackReadback != null) Destroy(fallbackReadback);
-			captureMaterial = null;
-			fallbackReadback = null;
-			lipSync = null;
-			lipSyncKeys.Clear();
-
-			CurrentStage = RecorderStage.Idle;
-			if (playbackStateSaved)
-			{
-				playbackStateSaved = false;
-				if (player.Phase == ReSekaiPlayerPhase.Ready)
+				try { EndVideoMode(); } catch (Exception ex) { Debug.LogException(ex); }
+				if (readbacks.Count > 0)
 				{
-					player.ReplayTimeline.PathPlaybackEnabled = savedPath;
-					player.RefreshAudioMute();
-					player.SetPaused(true);
-					// Paused, so the song is only marked to start again at this speed on the next play.
-					player.SetSpeed(savedSpeed);
-					player.SeekInternal(savedTimeMs, false);
+					foreach (PendingReadback pending in readbacks) pending.Abandon();
+					readbacks.Clear();
+					try { AsyncGPUReadback.WaitAllRequests(); } catch (Exception ex) { Debug.LogException(ex); }
 				}
+				renderGuard?.Dispose(); renderGuard = null;
+				if (audioCapture != null)
+				{
+					try { audioCapture.Dispose(); } catch (Exception ex) { Debug.LogException(ex); }
+					audioCapture = null;
+					(player as IReSekaiVoiceSource)?.EndVoices();
+				}
+				if (sink != null)
+				{
+					bool broken = !sink.IsFinished || sink.Error != null;
+					string outPath = sink.OutputPath;
+					try { sink.Dispose(); } catch (Exception ex) { Debug.LogException(ex); }
+					if (broken && Mode == OutputMode.Video) TryDelete(outPath);
+					sink = null;
+				}
+				TryDelete(tempRawWavPath);
+				tempRawWavPath = null;
+				if (Mode == OutputMode.Video || Mode == OutputMode.AudioOnly || CurrentStage == RecorderStage.RecordingAudio) TryDelete(tempWavPath);
+				if (Mode != OutputMode.Video && Mode != OutputMode.AudioOnly && tempWavPath != null) TryDeleteEmptyDirectory(Path.GetDirectoryName(tempWavPath));
+				tempWavPath = null;
+				activeOptions = null;
+				if (player?.ReplayTimeline != null) player.ReplayTimeline.EvaluationOverride = null;
+				if (captureTarget != null) { captureTarget.Release(); Destroy(captureTarget); captureTarget = null; }
+				if (accumTarget != null) { accumTarget.Release(); Destroy(accumTarget); accumTarget = null; }
+				if (accumMaterial != null) { Destroy(accumMaterial); accumMaterial = null; }
+				panorama?.Dispose(); panorama = null;
+				if (captureMaterial != null) { Destroy(captureMaterial); captureMaterial = null; }
+				if (fallbackReadback != null) { Destroy(fallbackReadback); fallbackReadback = null; }
+				lipSync = null;
+				lipSyncKeys.Clear();
+
+				if (recorderPrefsSaved)
+				{
+					recorderPrefsSaved = false;
+					savedSettings.Restore(this);
+				}
+				if (CurrentStage == RecorderStage.RenderingVideo) CurrentStage = RecorderStage.Finishing;
+				if (playbackStateSaved)
+				{
+					playbackStateSaved = false;
+					if (player != null && player.Phase == ReSekaiPlayerPhase.Ready)
+					{
+						player.UseOriginalCamera = savedUseOriginalCamera;
+						player.ReplayTimeline.PathPlaybackEnabled = savedPath;
+						player.RefreshAudioMute();
+						bool targetPaused = restoreExactPlayback ? savedPaused : true;
+						player.SetPaused(targetPaused);
+						player.SetSpeed(savedSpeed);
+						player.SeekInternal(savedTimeMs, !targetPaused);
+						if (cameraStateSaved && player.FreeCamera != null) player.FreeCamera.RestoreState(savedCameraState);
+						ReSekaiRenderQuality.RenderingHdrVideo = false;
+						player.ApplyQuality(ReSekaiRenderQuality.Preview);
+					}
+				}
+				cameraStateSaved = false;
+				ReSekaiRenderQuality.RenderingHdrVideo = false;
 			}
-			ReSekaiRenderQuality.RenderingHdrVideo = false;
-			if (player != null && player.Phase == ReSekaiPlayerPhase.Ready) player.ApplyQuality(ReSekaiRenderQuality.Preview);
+			catch (Exception ex)
+			{
+				Debug.LogException(ex);
+			}
+			finally
+			{
+				CurrentStage = RecorderStage.Idle;
+			}
 		}
 
 		private static void TryDeleteEmptyDirectory(string path)
@@ -1082,11 +1443,14 @@ namespace ReSekai
 			}
 		}
 
-		private void WriteManifest(string directory, long startMs, long endMs, bool hasAudio)
+		private void WriteManifest(string directory, long startMs, long endMs, bool hasAudio, long firstFrameIndex, double firstFrameAbsSec, int totalFrames)
 		{
 			bool png = Mode == OutputMode.PngSequence;
 			string frames = $"frame_%06d.{(png ? "png" : "jpg")}";
 			string audio = hasAudio ? " -i audio.wav -c:a aac -b:a 256k" : string.Empty;
+			long? originRelMs = activeOptions?.FrameOriginAbsMs.HasValue == true
+				? (long?)(activeOptions.FrameOriginAbsMs.Value - player.Clock.StartMs)
+				: null;
 			var meta = new
 			{
 				virtualLiveId = player.ContentId,
@@ -1096,7 +1460,11 @@ namespace ReSekai
 				fps = Fps,
 				startMs,
 				endMs,
-				totalFrames = CountFrames(startMs, endMs),
+				totalFrames,
+				firstFrameIndex,
+				frameRange = new[] { firstFrameIndex, firstFrameIndex + totalFrames },
+				firstFrameMs = Math.Round(firstFrameAbsSec * 1000.0 - player.Clock.StartMs, 3),
+				frameOriginMs = originRelMs,
 				bitsPerChannel = png && Quality.png16 ? 16 : 8,
 				quality = Quality.Summary(),
 				renderSize = panorama != null ? new[] { panorama.LargestView.x, panorama.LargestView.y }

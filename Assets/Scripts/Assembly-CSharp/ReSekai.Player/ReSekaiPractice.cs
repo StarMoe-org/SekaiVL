@@ -356,11 +356,18 @@ namespace ReSekai
 				if (Mirror) hud.Toast("画面是镜像的（M 切换）");
 			}
 			ReSekaiClock clock = player.Clock;
+			bool busy = ReSekaiCameraContext.IsCameraTaskBusy(player);
+			if (busy)
+			{
+				CancelCountdown();
+				lastTimeMs = long.MinValue;
+				return;
+			}
 			long now = clock.CurrentTimeMs;
 			if (CountingDown)
 			{
 				// Played by hand, recording, or the loop switched off: the count-down is over.
-				if (player.IsRecorderBusy || !clock.IsPaused || (!countdownResume && !LoopActive)) CancelCountdown();
+				if (!clock.IsPaused || (!countdownResume && !LoopActive)) CancelCountdown();
 				else if (Time.unscaledTime >= countdownUntil)
 				{
 					CancelCountdown();
@@ -369,7 +376,7 @@ namespace ReSekai
 				lastTimeMs = now;
 				return;
 			}
-			if (LoopActive && !clock.IsPaused && !clock.IsFixedStep && !player.IsRecorderBusy && lastTimeMs != long.MinValue
+			if (LoopActive && !clock.IsPaused && !clock.IsFixedStep && lastTimeMs != long.MinValue
 				&& lastTimeMs < LoopEndMs && now >= LoopEndMs && now - lastTimeMs <= MaxFrameAdvanceMs)
 			{
 				Repeat();

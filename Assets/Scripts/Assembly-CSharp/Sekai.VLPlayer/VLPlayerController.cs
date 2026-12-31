@@ -2,12 +2,16 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using CP;
+using Newtonsoft.Json.Linq;
 using ReSekai;
 using Sekai.Core;
 using Sekai.Core.Live;
 using Sekai.Core.VirtualLive;
+using Sekai.LivePerformance;
 using Sekai.Rendering.Utility.System;
 using UnityEngine;
+using UnityEngine.Playables;
+using UnityEngine.Timeline;
 
 namespace Sekai.VLPlayer
 {
@@ -15,7 +19,7 @@ namespace Sekai.VLPlayer
 	/// Standalone Virtual Live player spawned inside Core.unity: loading, playback, seeking and the camera path.
 	/// The on-screen controls live in <see cref="ReSekaiPlayerHud"/>, video output in <see cref="ReSekaiOfflineRecorder"/>.
 	/// </summary>
-	public class VLPlayerController : VirtualLiveController, IReSekaiPlayer, IReSekaiRetryable
+	public class VLPlayerController : VirtualLiveController, IReSekaiPlayer, IReSekaiRetryable, IReSekaiCameraContext, IReSekaiMaxCastProvider, IReSekaiStageEventProvider
 	{
 		private const double AudioRestartThresholdSec = 0.25;
 		private const double AudioIgnoreThresholdSec = 0.012;
@@ -95,6 +99,212 @@ namespace Sekai.VLPlayer
 
 		public int CurrentChapterIndex => PerformanceManager?.CurrentState?.Index ?? -1;
 
+		// ------------------------------------------------------------------ IReSekaiCameraContext
+
+		public string PlaybackMode => "virtual_live";
+		public string SourceId => $"vl-{VirtualLiveId}";
+		public bool IsSeekable => true;
+		public Vector3 StageCenter => Vector3.zero;
+		public float StageFrontYawDeg => ReSekaiPlayerApp.FrontYaw;
+
+		public int MaxCharacterCount
+		{
+			get
+			{
+				int max = CharacterCount;
+				var list = BootData?.VirtualLiveDataList;
+				if (list != null)
+				{
+					for (int i = 0; i < list.Count; i++)
+					{
+						int c = list[i]?.Character3dIds?.Length ?? 0;
+						if (c > max) max = c;
+					}
+				}
+				return max;
+			}
+		}
+
+		public ReSekaiTrackInfo GetTrackInfo(long timeMs)
+		{
+			var info = new ReSekaiTrackInfo();
+			LivePerformanceManager perf = PerformanceManager;
+			if (perf?.States == null || perf.States.Length == 0) return info;
+			int stateIdx = CurrentChapterIndex;
+			if (stateIdx < 0 || stateIdx >= perf.States.Length)
+			{
+				ReSekaiReplayTimeline.ChapterInfo ch = ReplayTimeline?.GetChapterAt(timeMs);
+				if (ch != null) stateIdx = ch.stateIndex;
+			}
+			if (stateIdx < 0 || stateIdx >= perf.States.Length) return info;
+			info.SetlistIndex = stateIdx;
+			if (perf.States[stateIdx] is LiveState ls && ls.LiveData?.Vocal != null)
+			{
+				info.MusicId = ls.LiveData.Vocal.musicId;
+			}
+			return info;
+		}
+
+		// ------------------------------------------------------------------ IReSekaiStageEventProvider
+
+		private int lastExportedChapterIdx = int.MinValue;
+		private bool lastExportedFadeHigh;
+		private readonly HashSet<int> collectedBpmStates = new HashSet<int>();
+		private bool collectedAnyBpm;
+		private long exportStartAbsMs;
+		private long exportEndAbsMs;
+
+		public void CollectStaticEvents(long startAbsMs, long endAbsMs, long clockStartMs, List<ReSekaiStageEvent> output, out bool beatsAvailable)
+		{
+			beatsAvailable = false;
+			lastExportedChapterIdx = int.MinValue;
+			lastExportedFadeHigh = false;
+			collectedBpmStates.Clear();
+			collectedAnyBpm = false;
+			exportStartAbsMs = startAbsMs;
+			exportEndAbsMs = endAbsMs;
+
+			LivePerformanceManager perf = PerformanceManager;
+			if (perf?.States == null) return;
+
+			var chapters = ReplayTimeline?.Chapters;
+			for (int i = 0; i < perf.States.Length; i++)
+			{
+				IState st = perf.States[i];
+				long stStart = perf.GetStateStartTimeMs(i);
+				long stEnd = stStart + st.Duration;
+				if (!ReSekaiPoseExporter.OverlapsHalfOpen(stStart, stEnd, startAbsMs, endAbsMs)) continue;
+
+				string label = chapters != null && i < chapters.Count ? chapters[i].label : $"第 {i + 1} 段";
+				var details = new JObject { ["setlist_index"] = i, ["label"] = label };
+				if (st is LiveState ls)
+				{
+					int? musicId = ls.LiveData?.Vocal != null ? ls.LiveData.Vocal.musicId : (int?)null;
+					if (musicId.HasValue) details["music_id"] = musicId.Value;
+					output.Add(new ReSekaiStageEvent
+					{
+						Type = "music_chapter",
+						StartRelMs = stStart - clockStartMs,
+						EndRelMs = stEnd - clockStartMs,
+						Source = "vl_setlist",
+						Details = details
+					});
+					TryCollectBpmForState(i, clockStartMs, output);
+				}
+				else
+				{
+					output.Add(new ReSekaiStageEvent
+					{
+						Type = "chapter",
+						StartRelMs = stStart - clockStartMs,
+						EndRelMs = stEnd - clockStartMs,
+						Source = "vl_setlist",
+						Details = details
+					});
+				}
+			}
+			beatsAvailable = collectedAnyBpm;
+		}
+
+		private void TryCollectBpmForState(int stateIdx, long clockStartMs, List<ReSekaiStageEvent> output)
+		{
+			LivePerformanceManager perf = PerformanceManager;
+			if (perf?.States == null || stateIdx < 0 || stateIdx >= perf.States.Length) return;
+			if (collectedBpmStates.Contains(stateIdx)) return;
+			if (!(perf.States[stateIdx] is LiveState ls)) return;
+			if (ls.PlayableDirectors == null || ls.PlayableDirectors.Count == 0) return;
+
+			collectedBpmStates.Add(stateIdx);
+			long stStart = perf.GetStateStartTimeMs(stateIdx);
+			long stEnd = stStart + ls.Duration;
+			float fillerSec = ls.LiveData != null ? ls.LiveData.MusicVideoStartTime : 0f;
+
+			foreach (PlayableDirector dir in ls.PlayableDirectors)
+			{
+				if (!(dir?.playableAsset is TimelineAsset timeline)) continue;
+				foreach (TrackAsset track in timeline.GetOutputTracks())
+				{
+					if (!(track is BPMTrack bpmTrack)) continue;
+					foreach (TimelineClip clip in bpmTrack.GetClips())
+					{
+						if (!(clip.asset is BPMClip bpmClip) || bpmClip.BPM <= 0f) continue;
+						long clipStartAbs = Math.Max(stStart, ReSekaiPoseExporter.ConvertTimelineClipTimeMs(stStart, clip.start, fillerSec));
+						long clipEndAbs = Math.Min(stEnd, ReSekaiPoseExporter.ConvertTimelineClipTimeMs(stStart, clip.end, fillerSec));
+						if (clipEndAbs <= clipStartAbs || !ReSekaiPoseExporter.OverlapsHalfOpen(clipStartAbs, clipEndAbs, exportStartAbsMs, exportEndAbsMs)) continue;
+						collectedAnyBpm = true;
+						output.Add(new ReSekaiStageEvent
+						{
+							Type = "bpm_segment",
+							StartRelMs = clipStartAbs - clockStartMs,
+							EndRelMs = clipEndAbs - clockStartMs,
+							Source = "vl_bpm_track",
+							Details = new JObject
+							{
+								["setlist_index"] = stateIdx,
+								["bpm"] = Math.Round(bpmClip.BPM, 3),
+								["beat_per_measure"] = bpmClip.BeatPerMeasure,
+								["filler_sec"] = Math.Round(fillerSec, 4)
+							}
+						});
+					}
+				}
+			}
+		}
+
+		public void SampleFrameEvents(long absTimeMs, long clockStartMs, List<ReSekaiStageEvent> output)
+		{
+			int chIdx = CurrentChapterIndex;
+			if (chIdx >= 0) TryCollectBpmForState(chIdx, clockStartMs, output);
+			if (chIdx != lastExportedChapterIdx)
+			{
+				lastExportedChapterIdx = chIdx;
+				output.Add(new ReSekaiStageEvent
+				{
+					Type = "chapter_enter",
+					StartRelMs = absTimeMs - clockStartMs,
+					Source = "vl_runtime",
+					Details = new JObject { ["setlist_index"] = chIdx }
+				});
+			}
+			if (vlFrontView != null)
+			{
+				Color fade = vlFrontView.VisibleFade;
+				bool fadeHigh = fade.a >= 0.5f;
+				if (fadeHigh != lastExportedFadeHigh)
+				{
+					lastExportedFadeHigh = fadeHigh;
+					output.Add(new ReSekaiStageEvent
+					{
+						Type = fadeHigh ? "screen_fade_in" : "screen_fade_out",
+						StartRelMs = absTimeMs - clockStartMs,
+						Source = "vl_front_view",
+						Details = new JObject
+						{
+							["alpha"] = Math.Round(fade.a, 3),
+							["color_rgb"] = new JArray(Math.Round(fade.r, 3), Math.Round(fade.g, 3), Math.Round(fade.b, 3))
+						}
+					});
+				}
+			}
+		}
+
+		public void FinalizeEvents(long startAbsMs, long endAbsMs, long clockStartMs, List<ReSekaiStageEvent> output, out bool beatsAvailable)
+		{
+			beatsAvailable = collectedAnyBpm;
+			if (!collectedAnyBpm)
+			{
+				output.Add(new ReSekaiStageEvent
+				{
+					Type = "beats",
+					StartRelMs = startAbsMs - clockStartMs,
+					EndRelMs = endAbsMs - clockStartMs,
+					Source = "vl_bpm_track",
+					Confidence = "unavailable",
+					Details = new JObject { ["beats_available"] = false, ["reason"] = "no_bpm_track_clips" }
+				});
+			}
+		}
+
 		/// <summary>A live has no camera of its own next to the free camera.</summary>
 		public bool UseOriginalCamera
 		{
@@ -130,7 +340,7 @@ namespace Sekai.VLPlayer
 			ReplayTimeline = new ReSekaiReplayTimeline();
 			hud = gameObject.AddComponent<ReSekaiPlayerHud>();
 			hud.Setup(this);
-			resumeAt = VLResume.TakeStart(VirtualLiveId);
+			resumeAt = ReSekaiPaths.IsIsolationRequested ? -1L : VLResume.TakeStart(VirtualLiveId);
 			if (BootData == null)
 			{
 				Fail("没有选择演出，请返回列表重新进入。", null);
@@ -363,7 +573,7 @@ namespace Sekai.VLPlayer
 		/// </summary>
 		private void StoreResume(bool flush)
 		{
-			if (!resumable || VirtualLiveId <= 0 || watchedMs < 0L) return;
+			if (ReSekaiPaths.IsIsolationRequested || !resumable || VirtualLiveId <= 0 || watchedMs < 0L || ReSekaiPoseExporter.IsBusyFor(this) || ReSekaiContactSheet.IsBusyFor(this)) return;
 			if (VLResume.IsInside(watchedMs, Clock.StartMs, Clock.EndMs))
 			{
 				VLResume.Save(VirtualLiveId, watchedMs, watchedMs - Clock.StartMs, ChapterLabelAt(watchedMs));
@@ -389,7 +599,7 @@ namespace Sekai.VLPlayer
 		/// <summary>Follows the watched position; written to disk now and then, in case the app does not leave cleanly.</summary>
 		private void TrackResume()
 		{
-			if (!resumable || Clock.IsFixedStep || IsRecorderBusy) return;
+			if (ReSekaiPaths.IsIsolationRequested || !resumable || Clock.IsFixedStep || ReSekaiCameraContext.IsCameraTaskBusy(this)) return;
 			watchedMs = Clock.CurrentTimeMs;
 			if (Time.unscaledTime < nextResumeSave) return;
 			nextResumeSave = Time.unscaledTime + VLResume.SaveEverySec;
@@ -463,6 +673,7 @@ namespace Sekai.VLPlayer
 				}
 				catch (Exception ex)
 				{
+					ReSekaiPoseExporter.AbortFor(this, "演出数据出错：" + ex.Message);
 					recorder.Abort("演出数据出错：" + ex.Message);
 					SetPaused(true);
 					ReportProblem("演出数据出错，已暂停。", ex);
@@ -506,8 +717,9 @@ namespace Sekai.VLPlayer
 		/// </summary>
 		private void ApplyReplayCamera()
 		{
-			bool usePath = ReplayTimeline.PathPlaybackEnabled && ReplayTimeline.Keyframes.Count >= 1;
-			bool adjustable = Clock.IsPaused && !IsRecorderBusy;
+			if (ReSekaiPoseExporter.IsBusyFor(this) || ReSekaiContactSheet.IsBusyFor(this)) return;
+			bool usePath = ReplayTimeline.PathPlaybackEnabled && ReplayTimeline.HasEvaluationPath;
+			bool adjustable = Clock.IsPaused && !ReSekaiCameraContext.IsCameraTaskBusy(this);
 			freeCamera.DrivenByReplayPath = usePath && !adjustable;
 			if (!usePath)
 			{
@@ -515,7 +727,7 @@ namespace Sekai.VLPlayer
 				return;
 			}
 			long now = Clock.CurrentTimeMs;
-			if (adjustable && now == pathAppliedMs && ReplayTimeline.Revision == pathAppliedRevision) return;
+			if (adjustable && !ReplayTimeline.HasEvaluationOverride && now == pathAppliedMs && ReplayTimeline.Revision == pathAppliedRevision) return;
 			pathAppliedMs = now;
 			pathAppliedRevision = ReplayTimeline.Revision;
 			if (ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx))
@@ -546,7 +758,7 @@ namespace Sekai.VLPlayer
 
 		public void TogglePause()
 		{
-			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || ReSekaiCameraContext.IsCameraTaskBusy(this)) return;
 			if (Clock.IsPaused && Clock.IsAtEnd)
 			{
 				Seek(Clock.StartMs);
@@ -559,7 +771,7 @@ namespace Sekai.VLPlayer
 			if (Clock.IsPaused == paused) return;
 			Clock.IsPaused = paused;
 			ReSekaiAudio.SetPaused(paused);
-			if (paused && resumable && !IsRecorderBusy && !Clock.IsFixedStep)
+			if (paused && resumable && !Clock.IsFixedStep && !ReSekaiCameraContext.IsCameraTaskBusy(this))
 			{
 				watchedMs = Clock.CurrentTimeMs;
 				StoreResume(true);
@@ -590,14 +802,14 @@ namespace Sekai.VLPlayer
 
 		public void Seek(long targetMs)
 		{
-			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || ReSekaiCameraContext.IsCameraTaskBusy(this)) return;
 			SeekInternal(targetMs, restartAudio: !Clock.IsPaused);
 		}
 
 		/// <summary>Preview while the slider is held. Only moves inside the running song; everything else waits for release.</summary>
 		public void ScrubPreview(long targetMs)
 		{
-			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || ReSekaiCameraContext.IsCameraTaskBusy(this)) return;
 			if (Time.unscaledTime - lastScrubTime < LiveScrubIntervalMs / 1000f) return;
 			if (!PerformanceManager.IsSameLiveState(targetMs)) return;
 			lastScrubTime = Time.unscaledTime;
@@ -627,7 +839,7 @@ namespace Sekai.VLPlayer
 
 		public void StepFrame(int direction)
 		{
-			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return;
+			if (Phase != ReSekaiPlayerPhase.Ready || ReSekaiCameraContext.IsCameraTaskBusy(this)) return;
 			SetPaused(true);
 			if (direction > 0)
 			{
@@ -660,10 +872,10 @@ namespace Sekai.VLPlayer
 
 		private void OnPlaybackFinished()
 		{
-			if (IsRecorderBusy) return;
+			if (ReSekaiCameraContext.IsCameraTaskBusy(this)) return;
 			SetPaused(true);
 			// Watched to the end: the start page offers no 继续观看 for it.
-			if (VirtualLiveId > 0 && resumable) VLResume.Forget(VirtualLiveId, true);
+			if (!ReSekaiPaths.IsIsolationRequested && VirtualLiveId > 0 && resumable) VLResume.Forget(VirtualLiveId, true);
 			hud.Toast("演出结束，按播放从头开始。");
 		}
 
@@ -674,25 +886,29 @@ namespace Sekai.VLPlayer
 		/// <summary>The current camera as the keyframe at this time (a new one, or the pose of the one already there).</summary>
 		public ReSekaiReplayTimeline.CameraKeyframe CaptureKeyframeAt(long timeMs)
 		{
-			if (Phase != ReSekaiPlayerPhase.Ready || IsRecorderBusy) return null;
+			if (Phase != ReSekaiPlayerPhase.Ready || ReSekaiCameraContext.IsCameraTaskBusy(this)) return null;
 			bool existed = ReplayTimeline.FindAt(timeMs) != null;
 			var kf = ReplayTimeline.AddOrUpdateKeyframe(timeMs, freeCamera.Position, freeCamera.CurrentRotation,
 				freeCamera.FieldOfView, freeCamera.Roll, freeCamera.LockOnCharacterIndex);
-			SaveKeyframes();
+			if (!TrySaveKeyframes()) return null;
 			hud.Toast($"{(existed ? "已更新" : "已添加")}关键帧 {ReSekaiClock.FormatTimeMs(timeMs - Clock.StartMs)}（共 {ReplayTimeline.Keyframes.Count} 个）");
 			return kf;
 		}
 
-		public void SaveKeyframes()
+		public void SaveKeyframes() => TrySaveKeyframes();
+
+		private bool TrySaveKeyframes()
 		{
-			if (VirtualLiveId <= 0) return;
+			if (VirtualLiveId <= 0) return true;
 			try
 			{
 				ReplayTimeline.SaveToDisk(VirtualLiveId, VirtualLiveName);
+				return true;
 			}
 			catch (Exception ex)
 			{
 				ReportProblem("关键帧保存失败：" + ex.Message, ex);
+				return false;
 			}
 		}
 
@@ -812,7 +1028,7 @@ namespace Sekai.VLPlayer
 		{
 			if (!pause || Phase != ReSekaiPlayerPhase.Ready) return;
 			recorder.OnAppSuspended();
-			if (!IsRecorderBusy) SetPaused(true);
+			if (!ReSekaiCameraContext.IsCameraTaskBusy(this)) SetPaused(true);
 			// A phone may end the app while it is in the background.
 			Guard(() => StoreResume(true));
 		}
@@ -844,6 +1060,7 @@ namespace Sekai.VLPlayer
 			// Before anything is unloaded: where the live was left, for 继续观看 on the start page.
 			Guard(() => StoreResume(true));
 			// Each part is independent: one failing must not leave the app muted, frozen or in fixed-step time.
+			Guard(() => ReSekaiPoseExporter.AbortFor(this, "已退出"));
 			Guard(() => recorder?.Abort("已退出"));
 			Guard(() => Clock.ReleaseEngineTime());
 			Guard(ReSekaiHdrDisplay.Stop);
@@ -916,7 +1133,7 @@ namespace Sekai.VLPlayer
 		internal static bool TryGet(int liveId, out Spot spot)
 		{
 			spot = default;
-			if (liveId <= 0) return false;
+			if (liveId <= 0 || ReSekaiPaths.IsIsolationRequested) return false;
 			string text = PlayerPrefs.GetString(PrefPrefix + liveId, string.Empty);
 			if (string.IsNullOrEmpty(text)) return false;
 			// "time|offset|chapter" (the chapter may contain the separator itself).
@@ -935,13 +1152,14 @@ namespace Sekai.VLPlayer
 
 		internal static void Save(int liveId, long timeMs, long offsetMs, string chapter)
 		{
-			if (liveId <= 0) return;
+			if (liveId <= 0 || ReSekaiPaths.IsIsolationRequested) return;
 			string Inv(long v) => v.ToString(System.Globalization.CultureInfo.InvariantCulture);
 			PlayerPrefs.SetString(PrefPrefix + liveId, Inv(timeMs) + "|" + Inv(offsetMs) + "|" + (chapter ?? string.Empty));
 		}
 
 		internal static void Forget(int liveId, bool flush)
 		{
+			if (ReSekaiPaths.IsIsolationRequested) return;
 			string key = PrefPrefix + liveId;
 			if (!PlayerPrefs.HasKey(key)) return;
 			PlayerPrefs.DeleteKey(key);

@@ -198,7 +198,7 @@ namespace ReSekai
 				player.Seek(scrubTargetMs);
 			}
 			// A recording takes the camera as it is: a click on a keyframe does not move it there then.
-			if (timelineDrag != TimelineDrag.None) FinishTimelineDrag(!player.IsRecorderBusy);
+			if (timelineDrag != TimelineDrag.None) FinishTimelineDrag(!ReSekaiCameraContext.IsCameraTaskBusy(player));
 			int hot = GUIUtility.hotControl;
 			if (hot == 0) return;
 			if (hot == scrubberControlId || hot == timelineControlId || hot == volumeControlId)
@@ -312,7 +312,7 @@ namespace ReSekai
 			float now = Time.unscaledTime;
 			// With the controls hidden a message shows only briefly from when it first appeared: a burst of presses starts a
 			// fresh one now and then, so the latest state is never cut short.
-			bool brief = !hudVisible && !player.IsRecorderBusy;
+			bool brief = !hudVisible && !ReSekaiCameraContext.IsCameraTaskBusy(player);
 			if (readouts.Showing && (!brief || now - readoutSince < 0.9f))
 			{
 				readouts.Hold(text);
@@ -363,7 +363,7 @@ namespace ReSekai
 			}
 			if (ReSekaiInput.PressedOnKeyboard(ReSekaiAction.Back)) Back();
 			else if (confirmText != null && confirmFrame != Time.frameCount && ReSekaiInput.PressedOnKeyboard(ReSekaiAction.Confirm)) Confirm();
-			if (confirmText != null || player.IsRecorderBusy) return;
+			if (confirmText != null || ReSekaiCameraContext.IsCameraTaskBusy(player)) return;
 			bool shift = ReSekaiInput.Shift;
 			bool ctrl = ReSekaiInput.Control;
 			bool command = ReSekaiInput.Key(KeyCode.LeftCommand) || ReSekaiInput.Key(KeyCode.RightCommand);
@@ -487,7 +487,7 @@ namespace ReSekai
 				}
 				return;
 			}
-			if (player.IsRecorderBusy)
+			if (ReSekaiCameraContext.IsCameraTaskBusy(player))
 			{
 				ReSekaiGamepad.InterfaceMode = false;
 				if (ReSekaiGamepad.RawPressed(PadControl.East)) Back();
@@ -844,7 +844,7 @@ namespace ReSekai
 			if (recordingEnded) TellRecordingResult();
 			// Measured while playing at the watching rate: the 设置 drawer warns when the chosen rate is not reached.
 			// Not for a film: it has 24 or 25 pictures a second of its own, and the quality settings do nothing for it.
-			rateWarning = !player.ShowsFilm() && !player.IsRecorderBusy && !player.Clock.IsPaused && measuredRate > 1f && measuredRate < ReSekaiClock.LiveRate * 0.93f;
+			rateWarning = !player.ShowsFilm() && !ReSekaiCameraContext.IsCameraTaskBusy(player) && !player.Clock.IsPaused && measuredRate > 1f && measuredRate < ReSekaiClock.LiveRate * 0.93f;
 			// Said once per show, without opening the drawer: frames that cannot keep the chosen rate come unevenly spaced,
 			// which reads as jitter (12-15: 120 asked at MSAA 4x on a 5K window, about 80 reached).
 			if (!rateWarning) rateLowSince = -1f;
@@ -856,7 +856,7 @@ namespace ReSekai
 			}
 			UpdateAutoFade();
 			CheckPreviewFit();
-			if (player.IsRecorderBusy)
+			if (ReSekaiCameraContext.IsCameraTaskBusy(player))
 			{
 				ShowCursor(true);
 			}
@@ -871,7 +871,7 @@ namespace ReSekai
 			}
 			// A text field keeps the keyboard until something else is clicked; a click on the stage counts too.
 			// (The output folder is on the 录制 drawer's 输出 tab, the encoder options on its 画质 tab, the bookmark name on 练习, the scheme name on 镜头.)
-			bool fieldShown = hudVisible && !player.IsRecorderBusy
+			bool fieldShown = hudVisible && !ReSekaiCameraContext.IsCameraTaskBusy(player)
 				&& (focusedField == OutputFieldName ? drawer == Drawer.Output && outputTab == 0
 					: focusedField == ReSekaiPlayerSettings.EncoderArgsField ? drawer == Drawer.Output && outputTab == 1
 					: drawer == (focusedField == BookmarkFieldName ? Drawer.Practice : Drawer.Camera));
@@ -880,7 +880,7 @@ namespace ReSekai
 				GUIUtility.keyboardControl = 0;
 				typingInField = false;
 			}
-			player.FreeCamera.InputLocked = player.IsVideoRendering || confirmText != null || typingInField;
+			player.FreeCamera.InputLocked = player.IsVideoRendering || ReSekaiCameraContext.IsCameraTaskBusy(player) || confirmText != null || typingInField;
 			// Raw touches, so holding a button works while another finger looks around.
 			float vertical = 0f;
 			if (hudVisible)
@@ -910,6 +910,9 @@ namespace ReSekai
 			if (ReSekaiPlayerSettings.TakeBack()) return;
 			if (confirmText != null) { confirmText = null; return; }
 			if (player.IsRecorderBusy) { Ask(StopRecordingQuestion, player.Recorder.Cancel); return; }
+			ReSekaiPoseExporter export = ReSekaiPoseExporter.ActiveFor(player);
+			if (export != null) { Ask(StopExportQuestion, export.Cancel); return; }
+			if (ReSekaiContactSheet.IsBusyFor(player)) { Toast("正在生成多机位拼图，请稍候"); return; }
 			if (!hudVisible) { SetHudVisible(true); return; }
 			if (speedMenuOpen) { speedMenuOpen = false; return; }
 			if (volumeMenuOpen) { volumeMenuOpen = false; return; }
@@ -1068,6 +1071,12 @@ namespace ReSekai
 				EndDrags();
 				DrawRecorderBanner(area);
 			}
+			else if (ReSekaiCameraContext.IsCameraTaskBusy(player))
+			{
+				EndDrags();
+				holdUpRect = holdDownRect = Rect.zero;
+				DrawExportBanner(area);
+			}
 			else if (!hudVisible)
 			{
 				EndDrags();
@@ -1078,7 +1087,7 @@ namespace ReSekai
 			{
 				DrawHud(area);
 			}
-			StageMapInput(area);
+			if (!ReSekaiCameraContext.IsCameraTaskBusy(player)) StageMapInput(area);
 			GUI.enabled = true;
 			DrawCountdown(area);
 			DrawToasts(area);
@@ -1147,25 +1156,40 @@ namespace ReSekai
 		/// </summary>
 		private const string StopRecordingQuestion = "停止录制？\n录音阶段停止不保留任何内容；渲染阶段停止会保留已渲染的部分（编码器 10 秒内未能完成收尾时不保留）。";
 
+		private const string StopExportQuestion = "停止导出姿态？\n已导出的部分会保留。";
+
 		private void DrawRecorderBanner(Rect area)
 		{
 			holdUpRect = holdDownRect = Rect.zero;
 			ReSekaiOfflineRecorder rec = player.Recorder;
+			// On a phone the app is paused in the background (the sound pass is given up then: OnAppSuspended). On a
+			// desktop only the real-time sound pass minds the window, which must stay uncovered and not minimized; the
+			// frame-by-frame pass does not, so nothing is said then.
+			string note = Application.isMobilePlatform ? "录制期间请勿切换到后台"
+				: rec.CurrentStage == ReSekaiOfflineRecorder.RecorderStage.RecordingAudio ? "第 1 步录音期间请勿遮挡或最小化窗口" : null;
+			DrawTaskBanner(area, rec.StatusText, rec.Progress, note, StopRecordingQuestion, rec.Cancel);
+		}
+
+		/// <summary>A pose export (the remote control) runs for minutes on a long show, on a still picture: how far it is, and the way out.</summary>
+		private void DrawExportBanner(Rect area)
+		{
+			ReSekaiPoseExporter export = ReSekaiPoseExporter.ActiveFor(player);
+			if (export == null) return;
+			DrawTaskBanner(area, $"正在导出角色姿态 {export.FramesWritten} / {export.TotalTargetFrames}", export.Progress, "由远程控制发起", StopExportQuestion, export.Cancel);
+		}
+
+		private void DrawTaskBanner(Rect area, string status, float progress, string note, string stopQuestion, Action stop)
+		{
 			float w = Mathf.Min(600f, area.width - Margin * 2f);
 			Rect box = Claim(new Rect(area.center.x - w / 2f, area.y + Margin, w, 108f));
 			using var onSlate = G.Slate();
 			G.Round(box, 20f, G.OverlayFill);
 			G.RoundOutline(box, 20f, 1.5f, G.OverlayEdge);
 			G.Dot(box.x + 27f, box.y + 29f, 5f, G.CutColor);
-			G.Line(new Rect(box.x + 42f, box.y + 15f, w - 62f, 28f), rec.StatusText, 14, G.TextColor, true);
-			G.ProgressBar(new Rect(box.x + 20f, box.y + 52f, w - 40f, 6f), rec.Progress);
-			// On a phone the app is paused in the background (the sound pass is given up then: OnAppSuspended). On a
-			// desktop only the real-time sound pass minds the window, which must stay uncovered and not minimized; the
-			// frame-by-frame pass does not, so nothing is said then.
-			string note = Application.isMobilePlatform ? "录制期间请勿切换到后台"
-				: rec.CurrentStage == ReSekaiOfflineRecorder.RecorderStage.RecordingAudio ? "第 1 步录音期间请勿遮挡或最小化窗口" : null;
+			G.Line(new Rect(box.x + 42f, box.y + 15f, w - 62f, 28f), status, 14, G.TextColor, true);
+			G.ProgressBar(new Rect(box.x + 20f, box.y + 52f, w - 40f, 6f), progress);
 			if (note != null) G.Line(new Rect(box.x + 20f, box.y + 64f, w - 150f, 36f), note, 12, G.TextDim);
-			if (G.Button(new Rect(box.xMax - 16f - 96f, box.y + 64f, 96f, 36f), "停止", ReSekaiIcon.Close, Look.Danger)) Ask(StopRecordingQuestion, rec.Cancel);
+			if (G.Button(new Rect(box.xMax - 16f - 96f, box.y + 64f, 96f, 36f), "停止", ReSekaiIcon.Close, Look.Danger)) Ask(stopQuestion, stop);
 		}
 
 		// ------------------------------------------------------------------ top bar
@@ -1420,7 +1444,7 @@ namespace ReSekai
 		{
 			Event e = Event.current;
 			bool enabled = GUI.enabled;
-			GUI.enabled = enabled && !player.IsRecorderBusy;
+			GUI.enabled = enabled && !ReSekaiCameraContext.IsCameraTaskBusy(player);
 			bool inside = rect.Contains(e.mousePosition);
 			bool down = e.type == EventType.MouseDown && e.button == 0 && inside && GUI.enabled && claimEnabled;
 			bool up = e.rawType == EventType.MouseUp && e.button == 0;
@@ -2173,7 +2197,7 @@ namespace ReSekai
 		/// <summary>A toast whenever watching cannot get the chosen supersampling or MSAA (the panel also says so in red).</summary>
 		private void CheckPreviewFit()
 		{
-			if (player.IsRecorderBusy) return;
+			if (ReSekaiCameraContext.IsCameraTaskBusy(player)) return;
 			ReSekaiQualityProfile q = ReSekaiRenderQuality.Preview;
 			Vector2Int size = player.CurrentOutputSize;
 			if (size.x < 16 || size.y < 16) return;
@@ -2408,7 +2432,7 @@ namespace ReSekai
 			if (warn != null) G.Paragraph(new Rect(foot.x, foot.y + 20f, w, warnHeight), warn, 12, G.WarnColor);
 
 			bool enabled = GUI.enabled;
-			GUI.enabled = enabled && blocked == null && !noSpace && !tooShort;
+			GUI.enabled = enabled && blocked == null && !noSpace && !tooShort && !ReSekaiCameraContext.IsCameraTaskBusy(player);
 			if (G.Button(new Rect(foot.x, foot.yMax - 48f, w, 48f), "开始录制", ReSekaiIcon.Record, Look.Accent, fontSize: 15))
 			{
 				string audioNote = rec.IncludeAudio ? $"先实时播放 {ReSekaiClock.FormatClock(rangeEndMs - rangeStartMs)} 录声音，再逐帧渲染。" : "不含声音，MC 嘴不会动。";

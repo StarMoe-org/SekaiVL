@@ -1608,7 +1608,8 @@ namespace ReSekai
 			HashSet<string> known = await StemsAsync();
 			var listed = new HashSet<string>(uses.Keys.Concat(coming).Concat(theirs).Select(Stem), StringComparer.OrdinalIgnoreCase);
 			string bundles = ReSekaiPaths.Bundles, patched = ReSekaiPaths.Patched, manifest = ReSekaiPaths.Manifest, master = ReSekaiPaths.Master,
-				servers = Path.Combine(ReSekaiPaths.Cache, "servers"), root = ReSekaiPaths.Cache;
+				servers = Path.Combine(ReSekaiPaths.Cache, "servers"), root = ReSekaiPaths.Cache,
+				remoteRoot = Path.Combine(root, "remote"), remoteProduct = ReSekaiApp.Product;
 			long free = FreeSpace(root);
 			return await UniTask.RunOnThreadPool(() =>
 			{
@@ -1642,6 +1643,23 @@ namespace ReSekai
 					}
 				}
 				u.Data += FilesOf(manifest).Concat(FilesOf(master)).Concat(FilesOf(servers)).Sum(f => f.size);
+				if (Directory.Exists(remoteRoot))
+				{
+					try
+					{
+						foreach (string sub in Directory.EnumerateDirectories(remoteRoot))
+						{
+							long bytes = FilesOf(sub).Sum(f => f.size);
+							if (string.Equals(Path.GetFileName(sub), remoteProduct, StringComparison.OrdinalIgnoreCase)) u.Loose += bytes;
+							else u.Other += bytes;
+						}
+						foreach (FileInfo file in new DirectoryInfo(remoteRoot).EnumerateFiles("*", SearchOption.TopDirectoryOnly))
+						{
+							try { u.Other += file.Length; } catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+						}
+					}
+					catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+				}
 				return u;
 			});
 
@@ -1819,7 +1837,8 @@ namespace ReSekai
 				if (path != null) listed.Add(Stem(path));
 			}
 			listed.UnionWith(Kept().Select(Stem));
-			string bundles = ReSekaiPaths.Bundles, patched = ReSekaiPaths.Patched;
+			string bundles = ReSekaiPaths.Bundles, patched = ReSekaiPaths.Patched,
+				remoteMine = Path.Combine(ReSekaiPaths.Cache, "remote", ReSekaiApp.Product);
 			return await Deleting(async () =>
 			{
 				var gone = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -1828,7 +1847,20 @@ namespace ReSekai
 					string[] loose = FilesOf(bundles).Select(f => f.path).Where(p => !p.EndsWith(".part", StringComparison.Ordinal) && known.Contains(Stem(p)) && !listed.Contains(Stem(p))).ToArray();
 					gone.UnionWith(loose);
 					var prefixes = new HashSet<string>(loose.Select(ReSekaiBundlePatcher.PatchedPrefix));
-					(long, int) removed = Remove(loose.Concat(FilesOf(patched).Select(f => f.path).Where(p => IsCopyOf(p, prefixes))));
+					(long, int) removed = Remove(loose.Concat(FilesOf(patched).Select(f => f.path).Where(p => IsCopyOf(p, prefixes))).Concat(FilesOf(remoteMine).Select(f => f.path)));
+					if (Directory.Exists(remoteMine))
+					{
+						try
+						{
+							foreach (DirectoryInfo sub in new DirectoryInfo(remoteMine).GetDirectories("*", SearchOption.AllDirectories).OrderByDescending(d => d.FullName.Length))
+							{
+								try { if (!sub.EnumerateFileSystemInfos().Any()) sub.Delete(); }
+								catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+							}
+							if (!Directory.EnumerateFileSystemEntries(remoteMine).Any()) Directory.Delete(remoteMine);
+						}
+						catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException) { }
+					}
 					gone.RemoveWhere(File.Exists);
 					return removed;
 				});
