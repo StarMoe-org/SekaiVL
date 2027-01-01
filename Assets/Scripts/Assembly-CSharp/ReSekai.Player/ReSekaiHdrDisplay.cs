@@ -192,6 +192,7 @@ namespace ReSekai
 				bool mirrored = player.FrontView != null && player.FrontView.Mirrored;
 				Graphics.DrawTexture(new Rect((width - w) * 0.5f, (height - h) * 0.5f, w, h), source,
 					mirrored ? new Rect(1f, 0f, -1f, 1f) : new Rect(0f, 0f, 1f, 1f), 0, 0, 0, 0, resolve, 4);
+				if (player.FrontView != null) player.FrontView.DrawCaption(width, height, new Rect((width - w) * 0.5f, (height - h) * 0.5f, w, h), 1f - player.FrontView.VisibleFade.a, true);
 			}
 			frameDrawn = true;
 		}

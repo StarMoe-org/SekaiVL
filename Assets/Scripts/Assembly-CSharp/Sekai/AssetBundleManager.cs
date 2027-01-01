@@ -768,7 +768,11 @@ namespace Sekai
 			global::CP.UnityWebRequestClient client = new global::CP.UnityWebRequestClient();
 			client.Get($"{EnvironmentConfig.AssetBundleInfoUrlBase}version/{version}/{EnvironmentConfig.AssetHash}/os/{(global::ReSekai.ReSekaiSourcePlatform.Os)}" + string.Format("?t={0}", global::System.DateTime.Now.ToString("yyyyMMddHHmmss")), downloadRequestHeaders);
 			client.SendRequest();
-			yield return StartCoroutine(client.WaitForResponse(OnDownloadProgress));
+			yield return StartCoroutine(client.WaitForResponse((global::CP.UnityWebRequestClient c) =>
+			{
+				global::ReSekai.ReSekaiServer.Japan.State.List.Progress((long)c.DownloadedBytes, c.Progress > 0f ? (long)((double)c.DownloadedBytes / c.Progress) : 0L);
+				OnDownloadProgress(c);
+			}));
 			if (saveAssetBundleInfo)
 			{
 				if (client.ResultInfo.HttpStatus == global::CP.HttpResult.Status.Success)
@@ -811,7 +815,7 @@ namespace Sekai
 				// ReSekai: shared by all apps, which may be on other versions: keep the newest few.
 				string path = GetResourceListCachePath(version);
 				global::ReSekai.ReSekaiCache.WriteAllBytes(path, encrypted, replace: true);
-				global::ReSekai.ReSekaiCache.KeepNewest(global::System.IO.Path.GetDirectoryName(path), 3, path, pattern: "*.bin");
+				global::ReSekai.ReSekaiCache.KeepNewest(global::System.IO.Path.GetDirectoryName(path), global::ReSekai.ReSekaiCache.KeepVersions, path, pattern: "*.bin");
 			}
 			catch (global::System.IO.IOException exception)
 			{
@@ -897,6 +901,8 @@ namespace Sekai
 				list.Add(value.bundleName);
 				categoryResourceMap.Add(value.category, list);
 			}
+			// SekaiVL without Japan: its files stay, they are the other apps' too and nothing here says which are current.
+			if (global::ReSekai.ReSekaiSync.WithoutJapan) return;
 			// ReSekai: once per run, remove old versions from the shared cache.
 			global::ReSekai.ReSekaiCache.SweepOldVersions(global::System.Linq.Enumerable.Select(serverAssetBundleInfo.bundles.Values,
 				e => global::ReSekai.ReSekaiPaths.BundleFile(e.cacheDirectoryName, e.cacheFileName, e.hash, e.crc)));
@@ -1227,11 +1233,20 @@ namespace Sekai
 			bool any = false;
 			foreach (global::System.Collections.Generic.KeyValuePair<string, AssetBundleElement> b in before.bundles)
 			{
-				if (b.Value.cacheDirectoryName == null || !b.Value.cacheDirectoryName.StartsWith(global::ReSekai.ReSekaiCache.ServerPrefix, global::System.StringComparison.Ordinal) || serverAssetBundleInfo.bundles.ContainsKey(b.Key)) continue;
+				if (!global::ReSekai.ReSekaiPaths.IsOther(b.Value.cacheDirectoryName) || serverAssetBundleInfo.bundles.ContainsKey(b.Key)) continue;
 				serverAssetBundleInfo.bundles.Add(b.Key, b.Value);
 				any = true;
 			}
 			if (any) ParseServerAssetBundleInfo();
+		}
+
+		/// <summary>SekaiVL: the bundles of the servers besides Japan (VLServers), in place of those that were in the list.</summary>
+		public void SetOtherRegions(global::System.Collections.Generic.IEnumerable<AssetBundleElement> elements)
+		{
+			if (serverAssetBundleInfo?.bundles == null) return;
+			foreach (string name in serverAssetBundleInfo.bundles.Where(b => global::ReSekai.ReSekaiPaths.IsOther(b.Value.cacheDirectoryName)).Select(b => b.Key).ToList()) serverAssetBundleInfo.bundles.Remove(name);
+			foreach (AssetBundleElement e in elements) serverAssetBundleInfo.bundles[e.bundleName] = e;
+			ParseServerAssetBundleInfo();
 		}
 
 		public bool HasServerBundles => serverAssetBundleInfo?.bundles != null && serverAssetBundleInfo.bundles.Count > 0;
@@ -1246,8 +1261,9 @@ namespace Sekai
 		{
 			CreateAssetBundleCacheDirectory(serverAssetBundleInfo.bundles[bundleName].cacheDirectoryName);
 			RefreshSignedCookie();
-			cookie = global::ReSekai.ReSekaiSource.Mirror ? null : downloadRequestHeaders["Cookie"];
-			return CreateDownloadUrl(bundleName, isRetry: false);
+			string url = CreateDownloadUrl(bundleName, isRetry: false);
+			cookie = global::ReSekai.ReSekaiSource.IsSigned(url) ? downloadRequestHeaders["Cookie"] : null;
+			return url;
 		}
 
 		public long GetClientBundleFileSize(string bundleName)
@@ -1693,6 +1709,12 @@ namespace Sekai
 
 		private string CreateDownloadUrl(string bundleName, bool isRetry)
 		{
+			// SekaiVL: another region's bundle comes from that region's own server.
+			string other = global::Sekai.VLPlayer.VLServers.UrlOf(bundleName);
+			if (other != null)
+			{
+				return other;
+			}
 			if (global::ReSekai.ReSekaiSource.Mirror)
 			{
 				return global::ReSekai.ReSekaiWeb.BundleUrl(bundleName, serverAssetBundleInfo.bundles[bundleName].hash);
@@ -1705,13 +1727,14 @@ namespace Sekai
 			if (serverAssetBundleInfo.bundles.ContainsKey(bundleName))
 			{
 				// ReSekai mirror: no time stamp, the URL carries the bundle's hash and caches may keep it.
-				string url = CreateDownloadUrl(bundleName, isRetry) + (global::ReSekai.ReSekaiSource.Mirror ? string.Empty : string.Format("?t={0}", global::System.DateTime.Now.ToString("yyyyMMddHHmmss")));
+				bool isOther = global::Sekai.VLPlayer.VLServers.UrlOf(bundleName) != null;   // no time stamp, and Japan's cookie stays with Japan
+				string url = CreateDownloadUrl(bundleName, isRetry) + (isOther || global::ReSekai.ReSekaiSource.Mirror ? string.Empty : string.Format("?t={0}", global::System.DateTime.Now.ToString("yyyyMMddHHmmss")));
 				string serverInfoAssetBundleName = GetServerInfoAssetBundleName(bundleName);
 				CreateAssetBundleCacheDirectory(serverAssetBundleInfo.bundles[bundleName].cacheDirectoryName);
 				// ReSekai: written under a temporary name, the shared folder may get the same file from another app meanwhile.
 				string downloadTemp = global::ReSekai.ReSekaiCache.TempFor(serverInfoAssetBundleName);
 				AssetBundleDownloadHandler donwloadHandler = new AssetBundleDownloadHandler(fileSize: (int)serverAssetBundleInfo.bundles[bundleName].fileSize, path: downloadTemp, buffer: downloadTempBuffer);
-				www.Get(url, donwloadHandler, downloadRequestHeaders);
+				www.Get(url, donwloadHandler, global::ReSekai.ReSekaiSource.IsSigned(url) ? downloadRequestHeaders : null);   // the signature stays with Japan's own servers
 				www.SendRequest();
 				yield return StartCoroutine(www.WaitForResponseForAssetBundle(OnDownloadProgress));
 				if (www.ResultInfo.HttpStatus == global::CP.HttpResult.Status.Success)
@@ -1954,7 +1977,7 @@ namespace Sekai
 			{
 				if (!string.IsNullOrEmpty(directoryName))
 				{
-					string path = $"{cacheStoragePath}/{directoryName}";
+					string path = global::ReSekai.ReSekaiPaths.BundleFolder(directoryName);
 					if (!global::System.IO.Directory.Exists(path))
 					{
 						global::CP.FileUtility.CreateDirectory(path);

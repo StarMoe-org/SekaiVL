@@ -37,6 +37,12 @@ namespace Sekai.VLPlayer
 		public static UniTask<bool> SyncAllAsync(bool forceRefreshCookie = false, Action<string> onStatus = null, CancellationToken ct = default)
 			=> ReSekaiSync.SyncAsync(App, forceRefreshCookie, onStatus, ct);
 
+		/// <summary>In place of the two above while the user has Japan switched off: nothing is asked of its servers.</summary>
+		public static void BeginWithoutJapan()
+		{
+			if (!ReSekaiSync.WithoutJapan) ReSekaiSync.BeginWithoutJapan(App, () => CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.InitializeWeb(new AssetBundleInfo()));
+		}
+
 		public static List<string> GetMissingBundles(List<string> bundleNames) => ReSekaiSync.GetMissingBundles(bundleNames);
 
 		public static UniTask DownloadBundlesAsync(List<string> needed, Action<string, float> onProgress, CancellationToken ct)
@@ -48,13 +54,16 @@ namespace Sekai.VLPlayer
 		{
 			try
 			{
-				await CP.SingletonMonoBehaviour<MasterDataManager>.Instance.LoadFromCacheDirectoryAsync(dir, dataVersion);
+				MasterDataManager master = CP.SingletonMonoBehaviour<MasterDataManager>.Instance;
+				master.Put(ReSekaiPaths.Japan, await MasterDataManager.ReadAsync(dir, dataVersion));
+				if (VLServers.Side == VLServers.Japan) master.Use(ReSekaiPaths.Japan);
 			}
-			catch (JsonException)
+			catch (Exception ex) when (ex is JsonException || ex is InvalidDataException)
 			{
 				// Cut off or an error page saved as data: start over next time instead of failing forever.
 				// Only the tables this app reads; the folder is shared with the other apps.
-				foreach (string file in MasterDataManager.RequiredMasterJsonFiles) ReSekaiCache.TryDelete(Path.Combine(dir, file));
+				foreach (string file in MasterDataManager.RequiredMasterJsonFiles) ReSekaiCache.TryDelete(ReSekaiTables.FileOf(dir, Path.GetFileNameWithoutExtension(file)));
+				ReSekaiCache.TryDelete(Path.Combine(dir, ReSekaiCache.DoneFile));   // no app takes the folder for complete now
 				throw new Exception("主数据文件损坏，已清除，请重试");
 			}
 		}

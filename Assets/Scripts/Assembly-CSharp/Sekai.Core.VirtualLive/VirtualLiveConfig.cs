@@ -14,7 +14,7 @@ namespace Sekai.Core.VirtualLive
 
 		public const string VIRTUAL_LIVE_SETTING = "VirtualLiveSetting";
 
-		public static readonly string UNIQUE_CONTROL_FACE_DATA_BUNDLE_NAME = "virtual_live/mc/unique_control_face_data";
+		public static string UNIQUE_CONTROL_FACE_DATA_BUNDLE_NAME => global::Sekai.AssetBundleNames.Side + "virtual_live/mc/unique_control_face_data";
 
 		public static readonly string UNIQUE_CONTROL_FACE_DATA_NAME = "UniqueControlFaceData";
 

@@ -19,9 +19,9 @@ namespace ReSekai
 		public enum ImageFormat { Png = 0, Jpg = 1 }
 		public enum ResolutionPreset { MatchRecord = 0, MatchPreview = 1, P1080 = 2, P1440 = 3, Uhd4K = 4, Uhd8K = 5 }
 
-		public static readonly string[] ResolutionLabels = { "同录制", "同观看", "1080p", "1440p", "4K", "8K" };
+		public static readonly string[] ResolutionLabels = { "与录制一致", "与观看一致", "1080p", "1440p", "4K", "8K" };
 		public static readonly string[] FormatLabels = { "PNG", "JPG" };
-		public static readonly string[] QualitySourceLabels = { "录制画质", "观看画质" };
+		public static readonly string[] QualitySourceLabels = { "与录制一致", "与观看一致" };
 		private const string PrefFormat = "SCREENSHOT_FORMAT";
 		private const string PrefPng16 = "SCREENSHOT_PNG16";
 		private const string PrefUseRecordQuality = "SCREENSHOT_USE_RECORD_QUALITY";
@@ -117,7 +117,7 @@ namespace ReSekai
 		{
 			if (player == null || player.Phase != ReSekaiPlayerPhase.Ready) throw new InvalidOperationException("播放器未就绪");
 			if (player.IsRecorderBusy) throw new InvalidOperationException("录制中不能截屏");
-			if (IsBusy) throw new InvalidOperationException("上一张截屏还在保存");
+			if (IsBusy) throw new InvalidOperationException("正在保存上一张截屏");
 			if (Math.Max(options.Width, options.Height) > SystemInfo.maxTextureSize) throw new InvalidOperationException("截屏分辨率超过设备上限");
 			waiting = current = new Still(options);
 			StartCoroutine(Run(current, done));
@@ -168,7 +168,7 @@ namespace ReSekai
 			format.msaaSamples = Mathf.Max(1, quality.msaa);
 
 			RenderTexture active = RenderTexture.active;
-			RenderTexture target = null, accumTarget = null, picture = null;
+			RenderTexture target = null, accumTarget = null, picture = null, captioned = null;
 			Material accumMaterial = null, captureMaterial = null;
 			try
 			{
@@ -191,6 +191,8 @@ namespace ReSekai
 					name = "ReSekaiStillPicture", filterMode = FilterMode.Point
 				});
 				captureMaterial = new Material(shader);
+				captioned = player.FrontView.WithCaption(source);
+				if (captioned != null) source = captioned;
 				ReSekaiRenderQuality.Configure(captureMaterial, source, width, height, player.FrontView.VisibleFade, quality.dither && !still.Deep ? 1f / 255f : 0f, false);
 				Graphics.Blit(source, picture, captureMaterial, still.Deep ? 2 : 0);
 
@@ -203,6 +205,7 @@ namespace ReSekai
 			finally
 			{
 				RenderTexture.active = active;
+				if (captioned != null) RenderTexture.ReleaseTemporary(captioned);
 				Free(target);
 				Free(accumTarget);
 				Free(picture);

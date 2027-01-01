@@ -52,14 +52,14 @@ namespace Sekai
 			string[] array;
 			if (IsExistsLivePerformanceTimeline = global::CP.SingletonMonoBehaviour<global::Sekai.AssetBundleManager>.Instance.ExistsBundleFile(AssetBundleNames.GetVirtualLiveTimelinelName(bundleName: Setlist.assetbundleName, musicId: musicVideoDataId)))
 			{
-				global::System.Collections.Generic.List<string> list2 = timelineBundleNames.Select((string x) => string.Format(x, mvTimelineIdStr)).ToList();
+				global::System.Collections.Generic.List<string> list2 = timelineBundleNames.Select((string x) => AssetBundleNames.Side + string.Format(x, mvTimelineIdStr)).ToList();
 				list2.Add(AssetBundleNames.GetVirtualLiveTimelinelName(bundleName: Setlist.assetbundleName, musicId: musicVideoDataId));
 				array = list2.ToArray();
 			}
 			else
 			{
 				LivePerformanceData = AssetBundleUtility.LoadAsset<global::Sekai.Core.VirtualLive.LivePerformanceData>(AssetBundleNames.GetVirtualLivePerformanceDataBundleName(Setlist.assetbundleName), Setlist.assetbundleName, disposeAssetBundle: true);
-				array = timelineBundleNames.Select((string x) => string.Format(x, mvTimelineIdStr)).ToArray();
+				array = timelineBundleNames.Select((string x) => AssetBundleNames.Side + string.Format(x, mvTimelineIdStr)).ToArray();
 			}
 			TimelineBundleNames = array;
 			MasterMusicAll masterMusicAll = global::CP.SingletonMonoBehaviour<global::Sekai.MasterDataManager>.Instance.GetMasterMusicAll(Vocal?.musicId ?? 0);

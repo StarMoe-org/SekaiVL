@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using CP;
 using Newtonsoft.Json.Linq;
 using ReSekai;
@@ -19,7 +20,7 @@ namespace Sekai.VLPlayer
 	/// Standalone Virtual Live player spawned inside Core.unity: loading, playback, seeking and the camera path.
 	/// The on-screen controls live in <see cref="ReSekaiPlayerHud"/>, video output in <see cref="ReSekaiOfflineRecorder"/>.
 	/// </summary>
-	public class VLPlayerController : VirtualLiveController, IReSekaiPlayer, IReSekaiRetryable, IReSekaiCameraContext, IReSekaiMaxCastProvider, IReSekaiStageEventProvider
+	public class VLPlayerController : VirtualLiveController, IReSekaiPlayer, IReSekaiRetryable, IReSekaiCameraContext, IReSekaiMaxCastProvider, IReSekaiStageEventProvider, IReSekaiSpokenLines
 	{
 		private const double AudioRestartThresholdSec = 0.25;
 		private const double AudioIgnoreThresholdSec = 0.012;
@@ -67,8 +68,9 @@ namespace Sekai.VLPlayer
 		public ReSekaiScreenshot Screenshot { get; private set; }
 		public ReSekaiFrontView VlFrontView => vlFrontView;
 		public StageManager StageManager => stage;
-		public int VirtualLiveId => BootData?.MasterVirtualLive?.id ?? 0;
-		public string VirtualLiveName => BootData?.MasterVirtualLive?.name ?? string.Empty;
+		/// <summary>Its key in the list, the same whichever server it is played from.</summary>
+		public int VirtualLiveId => BootData?.Listed?.Key ?? BootData?.MasterVirtualLive?.id ?? 0;
+		public string VirtualLiveName => BootData?.Listed?.Name ?? BootData?.MasterVirtualLive?.name ?? string.Empty;
 
 		// ------------------------------------------------------------------ IReSekaiPlayer (the shared player code)
 
@@ -98,6 +100,43 @@ namespace Sekai.VLPlayer
 		}
 
 		public int CurrentChapterIndex => PerformanceManager?.CurrentState?.Index ?? -1;
+
+		// ------------------------------------------------------------------ IReSekaiSpokenLines
+
+		private VLSubtitles Subtitles => BootData?.Subtitles;
+		private string[] captionLanguages;
+
+		public string[] CaptionLanguages => captionLanguages ?? (captionLanguages = Subtitles?.Languages.Select(s => VLSubtitles.LanguageNames[s.Key]).ToArray() ?? Array.Empty<string>());
+
+		public int CaptionLanguage
+		{
+			get => Subtitles == null ? -1 : Array.IndexOf(Subtitles.Languages, Subtitles.Language);
+			set => Subtitles.Language = Subtitles.Languages[value];
+		}
+
+		public bool CaptionsShown
+		{
+			get => VLSubtitles.On;
+			set => VLSubtitles.On = value;
+		}
+
+		private void ShowCaption()
+		{
+			IState state = PerformanceManager?.CurrentState;
+			if (Subtitles == null || !VLSubtitles.On || state?.LiveDate == null)
+			{
+				vlFrontView.SetCaption(null, null);
+				return;
+			}
+			long at = CurrentLiveElapsedTime - PerformanceManager.GetStateStartTimeMs(state.Index);
+			if (at < 0L || at > state.Duration || !Subtitles.TryGet(state.LiveDate, at / 1000f, out string words, out int character3dId))
+			{
+				vlFrontView.SetCaption(null, null);
+				return;
+			}
+			int who = CP.SingletonMonoBehaviour<MasterDataManager>.Instance.GetCharacter3D(character3dId)?.characterId ?? 0;
+			vlFrontView.SetCaption(who > 0 ? VLCatalog.CharacterName(who, Subtitles.Language) : null, words);
+		}
 
 		// ------------------------------------------------------------------ IReSekaiCameraContext
 
@@ -314,7 +353,8 @@ namespace Sekai.VLPlayer
 
 		public bool? AudienceVisible
 		{
-			get => Avatar != null ? Avatar.AudienceVisible : (bool?)null;
+			// Null also when the live was entered without an audience: there is nothing to show then.
+			get => Avatar != null && Avatar.FarAvatarGroup != null ? Avatar.AudienceVisible : (bool?)null;
 			set
 			{
 				if (Avatar != null && value.HasValue) Avatar.AudienceVisible = value.Value;
@@ -473,9 +513,7 @@ namespace Sekai.VLPlayer
 					string title = $"歌曲 {songNum}";
 					if (ls.LiveData?.Vocal != null)
 					{
-						var mAll = mdm?.GetMasterMusicAll(ls.LiveData.Vocal.musicId);
-						if (mAll?.music != null && !string.IsNullOrEmpty(mAll.music.title))
-							title = mAll.music.title;
+						title = VLCatalog.TitleOf(ls.LiveData.Vocal.musicId) ?? mdm?.GetMasterMusicAll(ls.LiveData.Vocal.musicId)?.music?.title ?? title;
 					}
 					label = title;
 				}
@@ -684,6 +722,7 @@ namespace Sekai.VLPlayer
 				OnPlaybackFinished();
 			}
 			ApplyReplayCamera();
+			ShowCaption();
 			Clock.ApplyEngineTime();
 			// A live has only the free camera, so "follow the camera" always places the speakers at the stage.
 			ReSekaiSpatialAudio.Follow(MainCamera, true, freeCamera != null && freeCamera.Mirrored);
@@ -730,9 +769,10 @@ namespace Sekai.VLPlayer
 			if (adjustable && !ReplayTimeline.HasEvaluationOverride && now == pathAppliedMs && ReplayTimeline.Revision == pathAppliedRevision) return;
 			pathAppliedMs = now;
 			pathAppliedRevision = ReplayTimeline.Revision;
-			if (ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx))
+			if (ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out ReSekaiLensPull lens))
 			{
 				freeCamera.SetPoseImmediate(pos, rot, fov, roll, lockOnIdx);
+				freeCamera.SetLens(lens);
 				if (lockOnIdx >= 0)
 				{
 					freeCamera.UpdateLockOnAim();
@@ -747,7 +787,8 @@ namespace Sekai.VLPlayer
 			get
 			{
 				if (!ReplayTimeline.PathPlaybackEnabled || !Clock.IsPaused || ReplayTimeline.Keyframes.Count == 0) return false;
-				if (!ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx)) return false;
+				if (!ReplayTimeline.Evaluate(Clock.CurrentTimeSec * 1000.0, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out _)) return false;
+				if (freeCamera.LensAdjusted) return true;
 				if (lockOnIdx != freeCamera.LockOnCharacterIndex) return true;
 				if ((pos - freeCamera.Position).sqrMagnitude > 1e-4f || Mathf.Abs(fov - freeCamera.FieldOfView) > 0.05f || Mathf.Abs(roll - freeCamera.Roll) > 0.05f) return true;
 				return lockOnIdx < 0 && Quaternion.Angle(Quaternion.Euler(rot.eulerAngles.x, rot.eulerAngles.y, roll), freeCamera.CurrentRotation) > 0.1f;
@@ -889,7 +930,7 @@ namespace Sekai.VLPlayer
 			if (Phase != ReSekaiPlayerPhase.Ready || ReSekaiCameraContext.IsCameraTaskBusy(this)) return null;
 			bool existed = ReplayTimeline.FindAt(timeMs) != null;
 			var kf = ReplayTimeline.AddOrUpdateKeyframe(timeMs, freeCamera.Position, freeCamera.CurrentRotation,
-				freeCamera.FieldOfView, freeCamera.Roll, freeCamera.LockOnCharacterIndex);
+				freeCamera.FieldOfView, freeCamera.Roll, freeCamera.LockOnCharacterIndex, freeCamera.Lens);
 			if (!TrySaveKeyframes()) return null;
 			hud.Toast($"{(existed ? "已更新" : "已添加")}关键帧 {ReSekaiClock.FormatTimeMs(timeMs - Clock.StartMs)}（共 {ReplayTimeline.Keyframes.Count} 个）");
 			return kf;

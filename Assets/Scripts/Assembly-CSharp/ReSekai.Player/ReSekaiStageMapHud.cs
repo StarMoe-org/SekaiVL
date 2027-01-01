@@ -7,8 +7,8 @@ using G = global::ReSekai.ReSekaiGui;
 namespace ReSekai
 {
 	/// <summary>
-	/// Draws the stage map (<see cref="ReSekaiStageMap"/>) over the picture and lets it be dragged. It stays while the
-	/// controls fade out or are hidden; like the rest of the HUD it is never part of a recording.
+	/// Draws the stage map (<see cref="ReSekaiStageMap"/>) over the picture. Where it lies and how it is dragged:
+	/// ReSekaiPanelsHud.cs, with the small window.
 	/// </summary>
 	public partial class ReSekaiPlayerHud
 	{
@@ -19,12 +19,8 @@ namespace ReSekai
 		private const float MapPad = 8f;
 		/// <summary>The strip that says where the audience is.</summary>
 		private const float MapStrip = 19f;
-		private const float MapGap = 8f;
 
-		private int mapControlId;
-		/// <summary>Where the map is, zero while it is not shown; the camera leaves touches there alone.</summary>
-		private Rect mapRect;
-		private Vector2 mapGrab;
+		private Rect mapRect => mapPanel.Rect;
 		/// <summary>Half the stage shown, in metres: grows at once when a member goes beyond it, and shrinks when none has needed it for a while.</summary>
 		private float mapHalfX = MapHalfX, mapHalfY = MapHalfY;
 		private const float MapHalfX = 3.75f, MapHalfY = 3f;
@@ -34,6 +30,8 @@ namespace ReSekai
 		private const float MapShrinkSeconds = 4f;
 		private float mapWideTime;
 		private float mapScale;
+		/// <summary>The member drawn over the others, or -1.</summary>
+		private int mapChosen = -1;
 		private readonly List<MapMember> mapMembers = new List<MapMember>();
 		private static Texture2D mapBeak;
 		/// <summary>With more on stage the names would cover the dots: then those in the picture are named, if they are no more than this.</summary>
@@ -55,31 +53,28 @@ namespace ReSekai
 			public bool Named;
 		}
 
-		private bool MapVisible => ReSekaiStageMap.Shown && !player.ShowsFilm() && !editMode && !player.IsRecorderBusy;
+		private bool MapVisible => ReSekaiStageMap.Shown && !player.ShowsFilm() && !editMode && !ReSekaiCameraContext.IsCameraTaskBusy(player);
 
 		private void ToggleMap()
 		{
 			ReSekaiStageMap.Shown = !ReSekaiStageMap.Shown;
-			Toast(!ReSekaiStageMap.Shown ? "走位图已关闭" : ReSekaiStageMap.CameraShown ? "走位图：圆点是站位，尖角是面向，黄色是相机和它拍到的范围（P 切换）" : "走位图：圆点是站位，尖角是面向（P 切换）", 2f);
+			Toast(!ReSekaiStageMap.Shown ? "走位图已关闭" : ReSekaiStageMap.CameraShown ? "走位图：圆点为站位，尖角为朝向，黄色为拍摄范围" : "走位图：圆点为站位，尖角为朝向", 2f);
 		}
 
-		/// <summary>In the 练习 drawer.</summary>
+		/// <summary>The 走位图 rows of the 练习 drawer's 辅助显示, joined to the row above.</summary>
 		private void DrawMapSection()
 		{
 			// The switch as this pass was laid out, so what hangs under it stays the same until the next one.
 			bool shown = ReSekaiStageMap.Shown;
-			bool on = G.LSwitchRow("走位图", shown, "俯视每人的站位与朝向（P）");
+			bool on = G.LSwitch("走位图", shown, "俯视站位与朝向", "P", true, shown);
 			if (on != shown) ReSekaiStageMap.Shown = on;
 			if (!shown) return;
-			GUILayout.Space(4f);
-			int pick = G.LSegmented(ReSekaiStageMap.SizeNames, ReSekaiStageMap.Size);
+			int pick = G.LJoinedChoice("大小", ReSekaiStageMap.SizeNames, ReSekaiStageMap.Size, true, true);
 			if (pick >= 0 && pick != ReSekaiStageMap.Size) ReSekaiStageMap.Size = pick;
-			GUILayout.Space(4f);
 			int side = (int)ReSekaiStageMap.AudienceSide;
-			pick = G.LSegmented(ReSekaiStageMap.SideNames, side);
+			pick = G.LJoinedChoice("观众席", ReSekaiStageMap.SideNames, side, true, true);
 			if (pick >= 0 && pick != side) ReSekaiStageMap.AudienceSide = (ReSekaiStageMap.Side)pick;
-			G.LCaption((side == 0 ? "自动：镜像时观众在上，否则在下" : side == 1 ? "从台上看台下：圆点向上即向前" : "从台下看台上：圆点向下即向前") + "；走位图可拖动");
-			bool camera = G.LSwitchRow("显示相机", ReSekaiStageMap.CameraShown, "黄色是相机和画面拍到的范围");
+			bool camera = G.LSwitch("显示拍摄范围", ReSekaiStageMap.CameraShown, null, null, true);
 			if (camera != ReSekaiStageMap.CameraShown) ReSekaiStageMap.CameraShown = camera;
 		}
 
@@ -90,7 +85,7 @@ namespace ReSekai
 		{
 			if (!MapVisible)
 			{
-				mapRect = Rect.zero;
+				mapPanel.Rect = Rect.zero;
 				return;
 			}
 			// The map lies on the stage picture: slate, with its words in the slate palette.
@@ -105,25 +100,26 @@ namespace ReSekai
 				mapHalfY = MapHalfY;
 			}
 			ReadMapMembers();
-			mapRect = LayOutMap(area);
+			mapPanel.Rect = LayOutMap(area);
 			bool top = ReSekaiStageMap.AudienceAtTop(practice.Mirror);
 			Rect view = new Rect(mapRect.x + MapPad, mapRect.y + (top ? MapStrip : MapPad), mapRect.width - MapPad * 2f, mapRect.height - MapPad - MapStrip);
 			bool seen = ReSekaiStageMap.TryReadCamera(player, out ReSekaiStageMap.View camera);
 			NameMapMembers(seen, camera);
 			seen &= ReSekaiStageMap.CameraShown;
-			G.Round(mapRect, 16f, G.Alpha(G.SlatePalette.Ground, 0.92f));
+			G.Round(mapRect, PanelRadius, G.Alpha(G.SlatePalette.Ground, 0.92f));
 			if (seen) DrawMapPicture(camera, view, top);
 			DrawMapFloor(view, top);
 			if (seen) DrawMapCamera(camera, view, top);
-			// The names under all the dots, and the practised member last, over the others.
-			bool chosen = practice.Member >= 0 && practice.Member < mapMembers.Count;
+			// The names under all the dots, and the one followed (or set as practised by the remote control) last, over the others.
+			mapChosen = Followed >= 0 ? Followed : practice.Member;
+			bool chosen = mapChosen >= 0 && mapChosen < mapMembers.Count;
 			for (int pass = 0; pass < 2; pass++)
 			{
 				for (int i = 0; i < mapMembers.Count; i++)
 				{
-					if (i != practice.Member) DrawMapMember(i, view.center, top, pass == 0);
+					if (i != mapChosen) DrawMapMember(i, view.center, top, pass == 0);
 				}
-				if (chosen) DrawMapMember(practice.Member, view.center, top, pass == 0);
+				if (chosen) DrawMapMember(mapChosen, view.center, top, pass == 0);
 			}
 		}
 
@@ -179,25 +175,16 @@ namespace ReSekai
 			mapScale = Mathf.Min((h - MapPad - MapStrip) / (2f * mapHalfY), (area.width * 0.6f - MapPad * 2f) / (2f * mapHalfX));
 			h = mapScale * 2f * mapHalfY + MapPad + MapStrip;
 			float w = mapScale * 2f * mapHalfX + MapPad * 2f;
-			Vector2 place = ReSekaiStageMap.Place;
-			Rect room = MapRoom(area, w, h);
-			if (place.x >= 0f) return new Rect(room.x + room.width * place.x, room.y + room.height * place.y, w, h);
 			// Under the title; on a low screen beside the up and down buttons.
 			float y = area.y + BelowTopBar;
 			float pad = area.yMax - bottomReserved - 124f;
-			return new Rect(Mathf.Min(area.x + Margin + (y + h > pad ? 56f : 0f), room.xMax), Mathf.Min(y, room.yMax), w, h);
-		}
-
-		/// <summary>Where the map's top left corner may go.</summary>
-		private static Rect MapRoom(Rect area, float w, float h)
-		{
-			return new Rect(area.x + MapGap, area.y + MapGap, Mathf.Max(0f, area.width - MapGap * 2f - w), Mathf.Max(0f, area.height - MapGap * 2f - h));
+			return LayOutPanel(area, mapPanel, new Vector2(area.x + Margin + (y + h > pad ? 56f : 0f), y), w, h);
 		}
 
 		/// <summary>One-metre squares, the centre lines, and the edge the audience is at.</summary>
 		private void DrawMapFloor(Rect view, bool top)
 		{
-			G.RoundOutline(mapRect, 16f, 1.5f, G.OverlayEdge);
+			G.RoundOutline(mapRect, PanelRadius, 1.5f, G.OverlayEdge);
 			for (int x = -Mathf.FloorToInt(mapHalfX); x <= mapHalfX; x++)
 			{
 				G.Fill(new Rect(view.center.x + x * mapScale - 0.5f, view.y, 1f, view.height), new Color(1f, 1f, 1f, x == 0 ? 0.32f : 0.09f));
@@ -298,9 +285,9 @@ namespace ReSekai
 			float flip = top ? -1f : 1f;
 			Vector2 at = center + new Vector2(m.At.x, -m.At.y) * (flip * mapScale);
 			float dot = Mathf.Clamp(mapScale * 0.3f, 7f, 14f);
-			bool chosen = index == practice.Member;
+			bool chosen = index == mapChosen;
 			Color color = ReSekaiStageMap.MemberColor(ch, index);
-			bool dimmed = practice.Member >= 0 && !chosen;
+			bool dimmed = mapChosen >= 0 && !chosen;
 			if (dimmed) color = Color.Lerp(color, G.SlatePalette.Ground, 0.4f);
 			// The name on the side away from the audience, where the beak points least, unless it does now; and inside the map.
 			string name = !nameOnly || mapScale < 30f || !(m.Named || chosen) ? null : ReSekaiStageMap.MemberName(ch);
@@ -321,8 +308,13 @@ namespace ReSekai
 			G.Dot(at.x, at.y, dot + (chosen ? 2.5f : 1.2f), G.SlatePalette.Ground);
 			G.Dot(at.x, at.y, dot + (chosen ? 2.5f : 1.2f), rim);
 			G.Dot(at.x, at.y, dot, color);
-			bool light = color.r * 0.299f + color.g * 0.587f + color.b * 0.114f > 0.58f;
-			G.Text(new Rect(at.x - dot, at.y - dot, dot * 2f, dot * 2f), (index + 1).ToString(), Mathf.RoundToInt(dot * 1.1f), light ? G.LightPalette.Text : Color.white, true, TextAnchor.MiddleCenter);
+			G.Text(new Rect(at.x - dot, at.y - dot, dot * 2f, dot * 2f), (index + 1).ToString(), Mathf.RoundToInt(dot * 1.1f), InkOn(color), true, TextAnchor.MiddleCenter);
+		}
+
+		/// <summary>A number on a character's colour.</summary>
+		private static Color InkOn(Color color)
+		{
+			return color.r * 0.299f + color.g * 0.587f + color.b * 0.114f > 0.58f ? G.LightPalette.Text : Color.white;
 		}
 
 		/// <summary>The corner that sticks out of a dot where the body faces; <paramref name="angle"/> clockwise from up.</summary>
@@ -350,40 +342,6 @@ namespace ReSekai
 			}
 			tex.Apply();
 			return tex;
-		}
-
-		/// <summary>Dragging the map, after the controls have had the event.</summary>
-		private void StageMapInput(Rect area)
-		{
-			Event e = Event.current;
-			bool held = GUIUtility.hotControl == mapControlId;
-			if (mapRect.width <= 0f)
-			{
-				if (held) GUIUtility.hotControl = 0;
-				return;
-			}
-			switch (e.type)
-			{
-				case EventType.MouseDown:
-					if (!GUI.enabled || e.button != 0 || !mapRect.Contains(e.mousePosition) || OverControls(e.mousePosition)) return;
-					GUIUtility.hotControl = mapControlId;
-					mapGrab = e.mousePosition - mapRect.position;
-					e.Use();
-					break;
-				case EventType.MouseDrag:
-					if (!held) return;
-					Rect room = MapRoom(area, mapRect.width, mapRect.height);
-					Vector2 to = e.mousePosition - mapGrab;
-					ReSekaiStageMap.Place = new Vector2(Mathf.InverseLerp(room.x, room.xMax, to.x), Mathf.InverseLerp(room.y, room.yMax, to.y));
-					e.Use();
-					break;
-				case EventType.MouseUp:
-					if (!held) return;
-					GUIUtility.hotControl = 0;
-					ReSekaiStageMap.SavePlace();
-					e.Use();
-					break;
-			}
 		}
 	}
 }

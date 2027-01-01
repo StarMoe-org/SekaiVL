@@ -32,8 +32,7 @@ namespace ReSekai
 	{
 		public const string Pref = "VR_HIDDEN_LAYERS";
 		public static readonly ReSekaiVRLayer[] Order = { ReSekaiVRLayer.Characters, ReSekaiVRLayer.Effects, ReSekaiVRLayer.Audience, ReSekaiVRLayer.Stage, ReSekaiVRLayer.Screens };
-		public static readonly string[] Labels = { "角色", "特效", "观众", "舞台", "舞台屏幕" };
-		public static readonly string[] Notes = { "角色和手里的道具", "粒子、光斑和演出特效", "远处的观众和应援棒", "舞台模型、灯光和背景", "舞台上播放画面的屏幕" };
+		public static readonly string[] Labels = { "角色", "特效", "观众席", "舞台", "舞台大屏" };
 		/// <summary>The remote control's names, in <see cref="Order"/>.</summary>
 		public static readonly string[] Keys = { "characters", "effects", "audience", "stage", "screens" };
 

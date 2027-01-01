@@ -9,8 +9,8 @@ using G = ReSekai.ReSekaiGui;
 
 namespace Sekai.VLPlayer
 {
-	/// <summary>Start screen (VLBoot.unity): sync, pick a virtual live, download it and enter Core.unity.</summary>
-	public class VLBootDashboard : MonoBehaviour
+	/// <summary>Start screen (VLBoot.unity): sync, pick a virtual live, download it and enter Core.unity. The list is in VLBootDashboard.List.</summary>
+	public partial class VLBootDashboard : MonoBehaviour
 	{
 		private const float RowHeight = 58f;
 		private const string PrefAudience = "INCLUDE_AUDIENCE";
@@ -36,64 +36,34 @@ namespace Sekai.VLPlayer
 			public string Text;
 		}
 
-		// Survive the trip into a live and back; the order, the kind and the search are kept between runs too.
-		private const string PrefOldestFirst = "LIST_OLDEST_FIRST";
-		private const string PrefType = "LIST_TYPE";
-		private const string PrefSearch = "LIST_SEARCH";
-		private static string searchFilter = PlayerPrefs.GetString(PrefSearch, string.Empty);
-		/// <summary>By start time; earliest first unless switched (the list's order before there was a switch).</summary>
-		private static bool oldestFirst = PlayerPrefs.GetInt(PrefOldestFirst, 1) == 1;
-		/// <summary>Not a kind of the master: the lives marked 收藏.</summary>
-		private const string TypeFavorites = "favorites";
-		/// <summary>The kind shown (null: all).</summary>
-		private static string typeFilter = NullIfEmpty(PlayerPrefs.GetString(PrefType, string.Empty));
-		private static Vector2 listScroll;
-
-		/// <summary>Bring the selected live's row into view at the next drawing (on opening, after the list changed).</summary>
-		private bool locateSelected = true;
-
 		// 继续观看: where the selected live was left, read when the selection changes.
 		private int resumeOf = int.MinValue;
 		private bool hasResume;
 		private VLResume.Spot resume;
 
-		private readonly List<MasterVirtualLive> lives = new List<MasterVirtualLive>();
-		private readonly List<KeyValuePair<string, int>> typeCounts = new List<KeyValuePair<string, int>>();
 		private readonly List<Part> parts = new List<Part>();
-		private int partsOf;
+		/// <summary>The live and the state of the servers the parts are of.</summary>
+		private (int live, int version) partsOf;
 
 		// The size of the faint number behind the header, worked out once per live and width.
 		private int numberOf = int.MinValue, numberSize;
 		private float numberAt;
-		private int foundCount, favoriteCount;
 		private ReSekaiLauncher launcher;
-		private MasterVirtualLive selected;
+		private VLLive selected;
 		private Vector2 detailScroll;
 		private bool includeAudience;
-
-		private static MasterDataManager Master => CP.SingletonMonoBehaviour<MasterDataManager>.Instance;
 
 		internal bool IsBusy => launcher.Busy;
 		internal string StatusLine => launcher.Status;
 		internal float Progress => launcher.Progress;
-		internal static bool IsMasterLoaded => Master != null && Master.IsLoaded;
-
-		/// <summary>Lives that can be played, filtered by part of the name or number.</summary>
-		internal static IEnumerable<MasterVirtualLive> FindLives(string query)
-		{
-			if (!IsMasterLoaded) return Enumerable.Empty<MasterVirtualLive>();
-			string q = (query ?? string.Empty).Trim();
-			return Master.GetAllMasterVirtualLives().Where(vl => vl != null
-				&& !string.Equals(vl.virtualLiveType, "streaming", StringComparison.OrdinalIgnoreCase)
-				&& vl.virtualLiveSetlists != null && vl.virtualLiveSetlists.Length > 0
-				&& (q.Length == 0 || (vl.name != null && vl.name.IndexOf(q, StringComparison.OrdinalIgnoreCase) >= 0) || vl.id.ToString().Contains(q)));
-		}
+		/// <summary>The lives of at least one server are here.</summary>
+		internal static bool IsLoaded => VLServers.Open.Length > 0;
 
 		/// <summary>Remote control: download and enter like the button does. Returns why it cannot, or null.</summary>
 		internal string RemoteEnter(int id, bool audience)
 		{
 			if (launcher.Busy) return "正在处理其他任务，请稍后再试";
-			MasterVirtualLive vl = FindLives(id.ToString()).FirstOrDefault(x => x.id == id);
+			VLLive vl = VLCatalog.Of(id);
 			if (vl == null) return $"没有可播放的演出 {id}";
 			selected = vl;
 			includeAudience = audience;
@@ -106,16 +76,15 @@ namespace Sekai.VLPlayer
 			launcher = new ReSekaiLauncher(new ReSekaiLauncher.Host
 			{
 				Page = "演出",
-				MasterUrl = () => EnvironmentConfig.MasterDataBaseUrl,
-				SetMasterUrl = url => EnvironmentConfig.MasterDataBaseUrl = url,
-				SourceNames = EnvironmentConfig.MasterDataSourceNames,
-				SourceUrls = EnvironmentConfig.MasterDataSourceUrls,
 				Sync = force => SyncAsync(force).Forget(),
 				CacheCleaned = () =>
 				{
 					CP.SingletonMonoBehaviour<AssetBundleManager>.Instance.ClearCache();
-					VLCdnClient.LoadCachedAsync().Forget();
+					ReSekaiServers.LookAgain();
+					if (ReSekaiServers.IsOn(VLServers.Japan)) VLCdnClient.LoadCachedAsync().Forget();
 				},
+				DataCard = s => servers.Draw(s), FailedCard = ReSekaiServersCard.Key,
+				OtherSync = () => VLServers.Progress,
 				RemoteCan = "进入演出、截图、设置机位、编辑关键帧、录制",
 				// The player's settings (画质, 帧率, HDR, 声音, 手柄按键 …) under 显示: the same drawing code as the player's
 				// 设置 drawer, so a setting has one place and one look whether a live runs or not.
@@ -124,11 +93,12 @@ namespace Sekai.VLPlayer
 				{
 					Unit = "场", Noun = "演出", Playing = "观看演出时", Verb = "进入演出",
 					Shares = "和其他演出共用的服装、舞台会保留。", Keeps = "收藏和观看进度不变，进入时会重新下载。", LooseNote = "播放和取消的下载留下的",
-					Queue = new ReSekaiDownloads.Host { List = VLDownloads.List },
+					Queue = new ReSekaiDownloads.Host { List = VLDownloads.List, ListKey = VLDownloads.ListKey, Version = VLDownloads.Version, Elsewhere = VLDownloads.IsElsewhere },
 					Make = (kind, key) => VLDownloads.Make(kind, key, includeAudience), Covers = VLDownloads.Covers,
+					CanPlay = item => VLCatalog.Of(item.key) != null,
 					Play = item =>
 					{
-						MasterVirtualLive vl = FindLives(item.key).FirstOrDefault(x => x.id.ToString() == item.key);
+						VLLive vl = VLCatalog.Of(item.key);
 						if (vl == null || launcher.Busy) return;
 						launcher.Page = 0;
 						Select(vl);
@@ -139,9 +109,61 @@ namespace Sekai.VLPlayer
 				}
 			});
 			download = new ReSekaiDownloadButton(launcher);
+			servers = new ReSekaiServersCard(launcher, ServersApp());
 		}
 
 		private ReSekaiDownloadButton download;
+
+		/// <summary>The settings page's card 区服.</summary>
+		private ReSekaiServersCard servers;
+
+		private ReSekaiServersCard.App ServersApp() => new ReSekaiServersCard.App
+		{
+			Note = "已开启区服的演出合并显示，未开启的区服不会连接。开启时下载主数据（演出、歌曲等数据表）和资源清单（文件列表）；模型、歌曲和语音在进入演出时下载。",
+			MainNote = "演出名称、开演时间、歌名和默认字幕语言以主区服为准。", TablesNote = "演出、歌曲等数据表", FilesNote = "资源清单、模型、歌曲和语音",
+			Idle = () => !launcher.Busy, Online = () => net == ReSekaiLauncher.NetState.Online, Open = () => VLServers.Open, Main = () => VLServers.Main,
+			SetMain = server =>
+			{
+				ReSekaiServers.MainKey = server.Key;
+				ApplyServersAsync().Forget();
+			},
+			Switch = SwitchServer,
+			Sync = server =>
+			{
+				if (server is ReSekaiOtherServer other) ReSekaiServers.Update(other);
+				else SyncAsync(true).Forget();
+			}
+		};
+
+		/// <summary>
+		/// On: what is on the disk shows at once and is updated; off: what only that server has goes, nothing more is asked of
+		/// it, its files stay. Japan is no different, but its sync is the page's own.
+		/// </summary>
+		private void SwitchServer(ReSekaiServer server, bool on)
+		{
+			if (!ReSekaiServers.Set(server, on)) return;
+			if (server is ReSekaiOtherServer other)
+			{
+				ApplyServersAsync().Forget();
+				if (on) ReSekaiServers.Update(other);
+				return;
+			}
+			if (on)
+			{
+				SyncAsync(false).Forget();
+				return;
+			}
+			VLCdnClient.BeginWithoutJapan();
+			ApplyServersAsync().Forget();
+		}
+
+		private async UniTask ApplyServersAsync()
+		{
+			await VLServers.ApplyAsync();
+			if (this == null) return;
+			RebuildList();
+			await ReSekaiDownloads.CheckAsync();
+		}
 
 		private void Start()
 		{
@@ -164,6 +186,7 @@ namespace Sekai.VLPlayer
 
 		private void Update()
 		{
+			TickServers();
 			// The settings page's 手柄按键 waits for a pad control only while its rows are drawn: ticked here too, so leaving
 			// the page by mouse or touch cancels the wait instead of leaving the pad silenced (ReSekaiGamepad.Capturing).
 			ReSekaiPlayerSettings.Tick();
@@ -186,40 +209,94 @@ namespace Sekai.VLPlayer
 			}
 			// The settings page's 手柄按键 waiting for a control: Esc cancels that, and goes no further back.
 			if (ReSekaiPlayerSettings.TakeBack()) return;
-			launcher.Back();
+			if (servers.IsOpen && !launcher.Asking) servers.Close();
+			else if (filterOpen && !launcher.Asking && launcher.Page == 0) filterOpen = false;
+			else launcher.Back();
 		}
+
+		/// <summary>How the servers answered in this run; kept over a live.</summary>
+		private static ReSekaiLauncher.NetState net;
+		private static bool started;
+
+		private void SetNet(ReSekaiLauncher.NetState state) => launcher.Net = net = state;
 
 		private async UniTaskVoid StartupAsync()
 		{
-			if (Master.IsLoaded && VLCdnClient.IsOfflineReady)
+			VLServers.Leave();
+			if (started && IsLoaded && VLCdnClient.IsOfflineReady)
 			{
 				// Back from a live: everything is still loaded.
 				RebuildList();
-				launcher.Net = VLCdnClient.IsCdnReady ? ReSekaiLauncher.NetState.Online : ReSekaiLauncher.NetState.Offline;
+				launcher.Net = net;
 				ReSekaiDownloads.CheckAsync().Forget();
+				ReSekaiSongNames.RefreshAsync(net == ReSekaiLauncher.NetState.Online).Forget();
 				EnterAgainAfterFailure();
 				return;
 			}
+			started = true;
 			// As SekaiMV and SekaiCP: sync at every start; offline, the data of the last sync.
-			await launcher.Run("正在同步", true, async ct =>
-			{
-				bool online = await VLCdnClient.SyncAllAsync(false, SetStatus, ct);
-				if (online)
-				{
-					launcher.Net = ReSekaiLauncher.NetState.Online;
-				}
-				else
-				{
-					ct.ThrowIfCancellationRequested();
-					string why = launcher.Status;
-					bool cached = await VLCdnClient.LoadCachedAsync(SetStatus);
-					launcher.Net = cached ? ReSekaiLauncher.NetState.Offline : ReSekaiLauncher.NetState.Failed;
-					launcher.Status = cached ? "离线：仅可播放已下载的演出。" + why : why + "（首次使用需要联网）";
-				}
-				RebuildList();
-				await ReSekaiDownloads.CheckAsync();
-			});
+			await launcher.Run("正在同步", true, ct => SyncCore(false, ct));
+			ReSekaiSongNames.RefreshAsync(net == ReSekaiLauncher.NetState.Online).Forget();
 			EnterAgainAfterFailure();
+		}
+
+		/// <summary>
+		/// Japan first, when it is on; then the lives of the other servers as their last sync left them, and what is new there
+		/// is downloaded behind the page. Only when there is nothing at all to show does the page wait for them.
+		/// </summary>
+		private async UniTask SyncCore(bool force, CancellationToken ct)
+		{
+			string why = null;
+			bool online = true;
+			if (ReSekaiServers.IsOn(VLServers.Japan))
+			{
+				online = await VLCdnClient.SyncAllAsync(force, SetStatus, ct);
+				ct.ThrowIfCancellationRequested();
+				if (!online)
+				{
+					why = launcher.Status;
+					// Another server's lives need nothing of Japan's.
+					if (!await VLCdnClient.LoadCachedAsync(SetStatus)) VLCdnClient.BeginWithoutJapan();
+				}
+			}
+			else VLCdnClient.BeginWithoutJapan();
+			await VLServers.ApplyAsync(ct);
+			ReSekaiServers.Update();
+			if (!IsLoaded && ReSekaiServers.Progress.running)
+			{
+				while (!IsLoaded && ReSekaiServers.Progress.running)
+				{
+					ReSekaiOtherServer now = ReSekaiServers.Others.FirstOrDefault(s => s.State.Running);
+					if (now != null) SetStatus($"正在下载{now.Name}的{now.State.Current.Name}，{now.State.Current.Amount}");
+					await UniTask.Yield(ct);
+					if (!ReSekaiServers.Others.Any(s => ReSekaiServers.IsOn(s) && ReSekaiServers.IsHere(s))) continue;
+					await VLServers.ApplyAsync(ct);
+				}
+				online = IsLoaded;
+				if (!online) why = ReSekaiServers.Others.FirstOrDefault(s => s.State.Failed)?.State.Current.Error ?? "数据下载失败";
+			}
+			SetNet(online ? ReSekaiLauncher.NetState.Online : IsLoaded ? ReSekaiLauncher.NetState.Offline : ReSekaiLauncher.NetState.Failed);
+			if (!online) launcher.Status = IsLoaded ? "离线：仅可播放已下载的演出。" + why : why + "（首次使用需要联网）";
+			RebuildList();
+			await ReSekaiDownloads.CheckAsync();
+		}
+
+		/// <summary>Every frame: what the syncs behind the page brought, and without Japan how they went.</summary>
+		private void TickServers()
+		{
+			if (launcher.Busy) return;
+			VLServers.Tick(names =>
+			{
+				if (this == null) return;
+				RebuildList();
+				ReSekaiDownloads.CheckAsync().Forget();
+				if (names.Length > 0) launcher.Say(names + "的演出已更新", ReSekaiToastKind.Success);
+			});
+			if (searchFilter.Trim().Length > 0 && listedNames != ReSekaiSongNames.Version) RebuildList();
+			if (!started || ReSekaiServers.IsOn(VLServers.Japan) || ReSekaiServers.Progress.running) return;
+			bool failed = ReSekaiServers.Progress.failed && !ReSekaiServers.Others.Any(s => ReSekaiServers.IsOn(s) && s.State.Current != null && !s.State.Failed);
+			ReSekaiLauncher.NetState state = !failed ? ReSekaiLauncher.NetState.Online : IsLoaded ? ReSekaiLauncher.NetState.Offline : ReSekaiLauncher.NetState.Failed;
+			if (state != net) SetNet(state);
 		}
 
 		/// <summary>重试 on the player's failure panel came back here: download, prepare and enter the same live again.</summary>
@@ -227,7 +304,7 @@ namespace Sekai.VLPlayer
 		{
 			if (!VLResume.TakeRetry(out int id, out bool audience, out long at)) return;
 			if (launcher.Busy) return;
-			MasterVirtualLive vl = FindLives(id.ToString()).FirstOrDefault(x => x.id == id);
+			VLLive vl = VLCatalog.Of(id);
 			if (vl == null)
 			{
 				launcher.Say($"无法重试：没有可播放的演出 {id}", ReSekaiToastKind.Error);
@@ -244,39 +321,6 @@ namespace Sekai.VLPlayer
 			launcher.Status = text;
 		}
 
-		private void RebuildList()
-		{
-			List<MasterVirtualLive> found = FindLives(searchFilter).ToList();
-			found.Sort((a, b) => a.startAt != b.startAt ? a.startAt.CompareTo(b.startAt) : a.id.CompareTo(b.id));
-			if (!oldestFirst) found.Reverse();
-			foundCount = found.Count;
-			favoriteCount = found.Count(vl => VLFavorites.Has(vl.id));
-			typeCounts.Clear();
-			foreach (IGrouping<string, MasterVirtualLive> group in found.GroupBy(vl => vl.virtualLiveType ?? string.Empty))
-			{
-				typeCounts.Add(new KeyValuePair<string, int>(group.Key, group.Count()));
-			}
-			typeCounts.Sort((a, b) => TypeRank(a.Key).CompareTo(TypeRank(b.Key)));
-			if (typeFilter != null && typeFilter != TypeFavorites && typeCounts.All(t => t.Key != typeFilter)) typeFilter = null;
-
-			lives.Clear();
-			lives.AddRange(typeFilter == null ? found
-				: typeFilter == TypeFavorites ? found.Where(vl => VLFavorites.Has(vl.id))
-				: found.Where(vl => (vl.virtualLiveType ?? string.Empty) == typeFilter));
-			int wanted = selected != null ? selected.id : PlayerPrefs.GetInt(PrefSelected, 0);
-			selected = lives.FirstOrDefault(vl => vl.id == wanted) ?? selected ?? lives.FirstOrDefault();
-			locateSelected = true;
-		}
-
-		private static string NullIfEmpty(string text) => string.IsNullOrEmpty(text) ? null : text;
-
-		/// <summary>The kind chips and the search, as the user left them (not the kind RebuildList drops while a search hides it).</summary>
-		private static void SaveListPicks(bool type, bool search)
-		{
-			if (type) PlayerPrefs.SetString(PrefType, typeFilter ?? string.Empty);
-			if (search) PlayerPrefs.SetString(PrefSearch, searchFilter ?? string.Empty);
-		}
-
 		private static int TypeRank(string type)
 		{
 			int i = Array.IndexOf(TypeOrder, type);
@@ -289,34 +333,37 @@ namespace Sekai.VLPlayer
 			return i >= 0 ? TypeNames[i] : string.IsNullOrEmpty(type) ? "其他" : type;
 		}
 
-		private async UniTaskVoid SyncAsync(bool forceCookie)
+		private async UniTaskVoid SyncAsync(bool force)
 		{
-			await launcher.Run("正在同步", true, async ct =>
+			if (!ReSekaiServers.IsOn(VLServers.Japan) && IsLoaded)
 			{
-				bool online = await VLCdnClient.SyncAllAsync(forceCookie, SetStatus, ct);
-				launcher.Net = online ? ReSekaiLauncher.NetState.Online : ReSekaiLauncher.NetState.Failed;
-				if (!online) return;
-				RebuildList();
-				await ReSekaiDownloads.CheckAsync();
-			});
+				ReSekaiServers.Update();   // each server says on the settings page how far it is
+				return;
+			}
+			await launcher.Run("正在同步", true, ct => SyncCore(force, ct));
 		}
 
 		/// <summary><paramref name="resumeAt"/>: the position to continue from (继续观看), -1 from the top.</summary>
-		private async UniTaskVoid PrepareAndEnterAsync(MasterVirtualLive vl, bool enterAfterDownload, long resumeAt = -1L)
+		private async UniTaskVoid PrepareAndEnterAsync(VLLive vl, bool enterAfterDownload, long resumeAt = -1L)
 		{
 			if (vl == null) return;
-			string title = (enterAfterDownload ? "正在准备" : "正在下载") + $"「{vl.name}」";
+			string title = (enterAfterDownload ? "正在准备" : "正在下载") + $"「{vl.Name}」";
+			bool entering = false;
 			await launcher.Run(title, false, async ct =>
 			{
-				if (!VLCdnClient.IsCdnReady && !VLCdnClient.IsOfflineReady) await SyncOrThrow(ct);
+				ReSekaiServer side = vl.Side;
+				if (side == VLServers.Japan && !VLCdnClient.IsCdnReady && !VLCdnClient.IsOfflineReady) await SyncOrThrow(ct);
+				await VLServers.ReadyAsync(side, ct);
+				VLServers.Enter(side);
 
-				var bootData = new VirtualLiveBootData { IncludeAudienceAvatars = includeAudience };
-				if (!bootData.PrepareSetlists(vl.id)) throw new Exception($"演出 {vl.id} 的节目单读取失败");
+				var bootData = new VirtualLiveBootData { IncludeAudienceAvatars = includeAudience, Listed = vl };
+				if (!bootData.PrepareSetlists(vl.IdIn(side))) throw new Exception($"演出 {vl.Key} 的节目单读取失败");
 
 				// The first bundles say which characters, stages and songs the rest consists of.
 				await EnsureDownloaded(bootData.GetPreDownloadAssetBundleNameList(), "1/2 ", 0f, 0.2f, ct);
 				launcher.Status = "正在解析演出内容…";
 				await UniTask.Yield();
+				bootData.Subtitles = await VLSubtitles.LoadAsync(vl, side, bootData, net == ReSekaiLauncher.NetState.Online, ct);
 				bootData.FinalizeAfterPreDownload();
 				List<string> bundles = bootData.GetDownloadAssetBundleNameList();
 				await EnsureDownloaded(bundles, "2/2 ", 0.2f, 0.9f, ct);
@@ -329,17 +376,19 @@ namespace Sekai.VLPlayer
 				}, ct);
 
 				ReSekaiDownloads.Record(VLDownloads.LiveItem(vl, bootData.IncludeAudienceAvatars), bundles.Concat(bootData.GetPreDownloadAssetBundleNameList()));
-				launcher.Status = $"「{vl.name}」已就绪";
+				launcher.Status = $"「{vl.Name}」已就绪";
 				if (!enterAfterDownload) return;
 				launcher.Step = 2;
 				launcher.Progress = 1f;
 				VirtualLiveBootData.ActiveBootData = bootData;
 				// Set just before the scene changes, so a cancelled download leaves nothing behind.
-				VLResume.SetStart(vl.id, resumeAt);
+				VLResume.SetStart(vl.Key, resumeAt);
 				PlayerPrefs.Save();
 				Sekai.Core.EntryPoint.PlayMode = Sekai.Core.PlayMode.SuperVirtualLive;
 				CP.SingletonMonoBehaviour<SceneManager>.Instance.RequestScene(SceneManager.Scene.Core);
+				entering = true;
 			}, enterAfterDownload ? EnterSteps : DownloadSteps);
+			if (!entering) VLServers.Leave();
 		}
 
 		private async UniTask SyncOrThrow(CancellationToken ct)
@@ -347,13 +396,13 @@ namespace Sekai.VLPlayer
 			bool ok = await VLCdnClient.SyncAllAsync(false, SetStatus, ct);
 			ct.ThrowIfCancellationRequested();
 			if (!ok) throw new Exception(launcher.Status);
-			launcher.Net = ReSekaiLauncher.NetState.Online;
+			SetNet(ReSekaiLauncher.NetState.Online);
 		}
 
 		private async UniTask EnsureDownloaded(List<string> bundles, string prefix, float from, float to, CancellationToken ct)
 		{
 			List<string> missing = VLCdnClient.GetMissingBundles(bundles);
-			if (missing.Count > 0 && !VLCdnClient.IsCdnReady)
+			if (missing.Count > 0 && VLServers.Side == VLServers.Japan && !VLCdnClient.IsCdnReady)
 			{
 				// Everything cached plays offline; only a download needs the network.
 				await SyncOrThrow(ct);
@@ -369,34 +418,19 @@ namespace Sekai.VLPlayer
 
 		// ------------------------------------------------------------------ setlist
 
-		private static IEnumerable<Part> Setlist(MasterVirtualLive vl)
+		private static IEnumerable<Part> Setlist(VLLive vl)
 		{
-			foreach (MasterVirtualLiveSetlist part in vl.virtualLiveSetlists.OrderBy(x => x.seq))
+			foreach (VLServerLives.Part part in vl.Parts)
 			{
-				string type = part.virtualLiveSetlistType;
-				// MC entries can name a song too.
-				if (type != null && type.StartsWith("mc", StringComparison.OrdinalIgnoreCase))
-				{
-					yield return new Part { Kind = PartKind.Talk, Text = "MC" };
-				}
-				else if (part.musicId.HasValue)
-				{
-					var music = Master.GetMasterMusicAll(part.musicId.Value);
-					yield return new Part { Kind = PartKind.Song, Text = music?.music != null ? music.music.title : $"歌曲 {part.musicId.Value}" };
-				}
-				else if (type == "virtual_message")
-				{
-					yield return new Part { Kind = PartKind.Message, Text = "语音留言" };
-				}
-				else
-				{
-					yield return new Part { Kind = PartKind.Other, Text = type };
-				}
+				if (part.IsTalk) yield return new Part { Kind = PartKind.Talk, Text = "MC" };
+				else if (part.IsSong) yield return new Part { Kind = PartKind.Song, Text = VLCatalog.TitleOf(part.Music) ?? $"歌曲 {part.Music}" };
+				else if (part.Type == "virtual_message") yield return new Part { Kind = PartKind.Message, Text = "语音留言" };
+				else yield return new Part { Kind = PartKind.Other, Text = part.Type };
 			}
 		}
 
 		/// <summary>The setlist as numbered lines (the remote control's list of lives).</summary>
-		internal static IEnumerable<string> DescribeSetlist(MasterVirtualLive vl)
+		internal static IEnumerable<string> DescribeSetlist(VLLive vl)
 		{
 			int index = 1;
 			foreach (Part part in Setlist(vl))
@@ -405,11 +439,11 @@ namespace Sekai.VLPlayer
 			}
 		}
 
-		private void Select(MasterVirtualLive vl)
+		private void Select(VLLive vl)
 		{
 			selected = vl;
 			detailScroll = Vector2.zero;
-			PlayerPrefs.SetInt(PrefSelected, vl.id);
+			PlayerPrefs.SetInt(PrefSelected, vl.Key);
 			PlayerPrefs.Save();
 		}
 
@@ -421,10 +455,10 @@ namespace Sekai.VLPlayer
 				spot = default;
 				return false;
 			}
-			if (resumeOf != selected.id)
+			if (resumeOf != selected.Key)
 			{
-				resumeOf = selected.id;
-				hasResume = VLResume.TryGet(selected.id, out resume);
+				resumeOf = selected.Key;
+				hasResume = VLResume.TryGet(selected.Key, out resume);
 			}
 			spot = resume;
 			return hasResume;
@@ -432,9 +466,17 @@ namespace Sekai.VLPlayer
 
 		// ------------------------------------------------------------------ drawing
 
+		/// <summary>A dialog was up at the last OnGUI.</summary>
+		private bool dialogShown;
+
 		private void OnGUI()
 		{
-			Rect body = launcher.Begin();
+			bool filtering = filterOpen && launcher.Page == 0, editing = servers.IsOpen;
+			// The search field keeps the keyboard when a button is clicked: a dialog opening over it takes it away.
+			bool dialog = filtering || editing;
+			if (dialog && !dialogShown) GUIUtility.keyboardControl = 0;
+			dialogShown = dialog;
+			Rect body = launcher.Begin(dialog);
 			if (launcher.Page != 0)
 			{
 				launcher.DrawPage(body);
@@ -453,151 +495,17 @@ namespace Sekai.VLPlayer
 				DrawList(new Rect(body.x, body.y, w, body.height));
 				DrawDetail(new Rect(body.x + w + gap, body.y, body.width - w - gap, body.height));
 			}
+			if (filtering)
+			{
+				launcher.BeginModal();
+				DrawFilterDialog();
+			}
+			else if (editing)
+			{
+				launcher.BeginModal();
+				servers.DrawDialog();
+			}
 			launcher.End();
-		}
-
-		private void DrawList(Rect rect)
-		{
-			G.Panel(rect);
-			bool compact = launcher.Compact;
-			float pad = compact ? 12f : 20f;
-			var col = new G.Column(rect.x + pad, rect.y + pad, rect.width - pad * 2f);
-
-			if (!compact)
-			{
-				Rect head = col.Take(28f, 12f);
-				G.Text(head, "演出", 18, G.TextColor, true);
-				const string unit = " 场可播放";
-				float unitWidth = G.Measure(unit, 12);
-				G.Text(new Rect(head.xMax - unitWidth, head.y + 2f, unitWidth, head.height), unit, 12, G.TextDim);
-				G.Text(new Rect(head.x, head.y + 2f, head.width - unitWidth, head.height), lives.Count.ToString(), 12, G.TextDim, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
-			}
-
-			Rect searchRow = col.Take(compact ? 38f : 44f, 12f);
-			string order = oldestFirst ? "最早在前" : "最新在前";
-			float orderWidth = G.Measure(order, 13) + 46f;
-			string filter = G.TextField(new Rect(searchRow.x, searchRow.y, searchRow.width - orderWidth - 8f, searchRow.height), "vl-search", searchFilter, 60, "搜索名称或编号", ReSekaiIcon.Search);
-			if (G.Button(new Rect(searchRow.xMax - orderWidth, searchRow.y, orderWidth, searchRow.height), order, oldestFirst ? ReSekaiIcon.ChevronUp : ReSekaiIcon.ChevronDown,
-				G.Look.Line, tip: "按开始时间切换顺序", fontSize: 13))
-			{
-				oldestFirst = !oldestFirst;
-				PlayerPrefs.SetInt(PrefOldestFirst, oldestFirst ? 1 : 0);
-				PlayerPrefs.Save();
-				RebuildList();
-			}
-			if (filter != searchFilter)
-			{
-				searchFilter = filter;
-				// Written to disk with the next selection or on leaving the page, not at every key.
-				SaveListPicks(false, true);
-				RebuildList();
-			}
-			// On a phone the chips are the top of the list and scroll away with it, or they would leave it a few rows.
-			if (!compact) col.Y += TypeChips(col.X, col.Y, col.W, false, true);
-
-			Rect view = new Rect(col.X, col.Y, rect.xMax - col.X - 6f, rect.yMax - col.Y - (compact ? 8f : 14f));
-			if (lives.Count == 0)
-			{
-				// The search and the kind are kept between runs, so say which one hides everything.
-				string wanted = typeFilter == TypeFavorites ? "收藏" : "演出";
-				string none = searchFilter.Trim().Length > 0 ? $"没有符合「{searchFilter.Trim()}」的{wanted}，请修改或清空搜索"
-					: typeFilter == TypeFavorites ? "暂无收藏：选择一场演出后点击「收藏」" : "没有符合条件的演出";
-				// On a phone the chips are part of the list: without them there would be no way out of an empty 收藏.
-				if (compact && IsMasterLoaded) view.yMin += TypeChips(col.X, col.Y, col.W, true, true);
-				G.Paragraph(view, IsMasterLoaded ? none : launcher.Busy ? "正在同步…" : "暂无演出数据", 13, G.TextFaint, false, TextAnchor.MiddleCenter);
-				return;
-			}
-			// Measured and drawn at one width (the narrowest the rows get, beside a scroll bar) so they wrap the same.
-			float chipWidth = Mathf.Min(view.width - 12f, col.W);
-			float top = compact ? TypeChips(0f, 0f, chipWidth, true, false) : 0f;
-			if (locateSelected) LocateSelected(top, view.height);
-			float width = Mathf.Min(G.BeginScroll(10, view, ref listScroll, top + lives.Count * RowHeight), col.W);
-			if (compact) TypeChips(0f, 0f, chipWidth, true, true);
-			// Only what is visible: the list has several hundred rows.
-			int first = Mathf.Max(0, Mathf.FloorToInt((listScroll.y - top) / RowHeight));
-			int last = Mathf.Min(lives.Count - 1, Mathf.CeilToInt((listScroll.y - top + view.height) / RowHeight));
-			for (int i = first; i <= last; i++)
-			{
-				MasterVirtualLive vl = lives[i];
-				bool on = selected != null && selected.id == vl.id;
-				Rect row = new Rect(0f, top + i * RowHeight, width, RowHeight - 4f);
-				bool picked = G.ListRow(row, on, vl.id);
-				if (on) G.NavPrefer();   // a gamepad's ring first shows on the selected live
-				if (picked) Select(vl);
-				if (Event.current.type != EventType.Repaint) continue;
-				G.Text(new Rect(row.x + 6f, row.y, 46f, row.height), vl.id.ToString(), 13, on ? G.AccentInk : G.TextFaint, false, TextAnchor.MiddleRight, false, ReSekaiFont.Mono);
-				float textWidth = row.width - 80f;
-				if (VLFavorites.Has(vl.id))
-				{
-					ReSekaiIcons.Draw(new Rect(row.xMax - 28f, row.center.y - 9f, 18f, 18f), ReSekaiIcon.StarFilled, G.KeyColor, 16f);
-					textWidth -= 24f;
-				}
-				// The download's mark left of the star.
-				if (launcher.Downloads != null && ReSekaiDownloadsPage.Mark(new Rect(row.x + 68f + textWidth - 16f, row.center.y - 9f, 18f, 18f), ReSekaiDownloads.Find(VLDownloads.Live, vl.id.ToString()))) textWidth -= 24f;
-				G.Line(new Rect(row.x + 68f, row.y + 7f, textWidth, 22f), vl.name, 14, G.TextColor, on);
-				string date = DateTimeOffset.FromUnixTimeMilliseconds(vl.startAt).LocalDateTime.ToString("yyyy-MM-dd");
-				G.Text(new Rect(row.x + 68f, row.y + 29f, textWidth, 18f), $"{date} · {vl.virtualLiveSetlists.Length} 段", 12, G.TextFaint, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
-			}
-			G.EndScroll();
-		}
-
-		/// <summary>
-		/// On opening and after the order, the kind or the search changed: the selected live's row is brought to the middle
-		/// of the list when it is not fully in view (a row already in view stays where it is); a live no longer listed
-		/// shows the top of the list. <paramref name="top"/> is the height of the chips above the rows (on a phone).
-		/// </summary>
-		private void LocateSelected(float top, float viewHeight)
-		{
-			locateSelected = false;
-			int at = selected != null ? lives.FindIndex(vl => vl.id == selected.id) : -1;
-			if (at < 0)
-			{
-				listScroll = Vector2.zero;
-				return;
-			}
-			float rowTop = top + at * RowHeight;
-			if (rowTop >= listScroll.y && rowTop + RowHeight <= listScroll.y + viewHeight) return;
-			float content = top + lives.Count * RowHeight;
-			listScroll.y = Mathf.Clamp(rowTop + RowHeight / 2f - viewHeight / 2f, 0f, Mathf.Max(0f, content - viewHeight));
-		}
-
-		/// <summary>
-		/// 全部, 收藏 and one chip per kind found, with counts; they wrap onto more lines when the panel is narrow. Returns the
-		/// height they take with the gap under them; <paramref name="draw"/> false only measures.
-		/// </summary>
-		private float TypeChips(float left, float top, float w, bool compact, bool draw)
-		{
-			// One kind or none needs no chips, unless 收藏 has something to pick or is picked (it must be possible to leave it).
-			if (typeCounts.Count < 2 && favoriteCount == 0 && typeFilter != TypeFavorites) return 0f;
-			float height = compact ? 30f : 34f;
-			float x = left, y = top, right = left + w;
-			string picked = typeFilter;
-			bool changed = false;
-			for (int i = -2; i < typeCounts.Count; i++)
-			{
-				string key = i == -2 ? null : i == -1 ? TypeFavorites : typeCounts[i].Key;
-				string name = i == -2 ? "全部" : i == -1 ? "收藏" : TypeName(key);
-				string count = (i == -2 ? foundCount : i == -1 ? favoriteCount : typeCounts[i].Value).ToString();
-				float cw = G.ChipWidth(name, count);
-				if (x + cw > right + 0.5f && x > left)
-				{
-					x = left;
-					y += height + 8f;
-				}
-				if (draw && G.Chip(new Rect(x, y, cw, height), name, count, typeFilter == key) && typeFilter != key)
-				{
-					picked = key;
-					changed = true;
-				}
-				x += cw + 6f;
-			}
-			float used = y + height + (compact ? 8f : 14f) - top;
-			if (!changed) return used;
-			typeFilter = picked;
-			SaveListPicks(true, false);
-			PlayerPrefs.Save();
-			RebuildList();
-			return used;
 		}
 
 		private void DrawDetail(Rect rect)
@@ -605,13 +513,13 @@ namespace Sekai.VLPlayer
 			G.Panel(rect);
 			if (selected == null)
 			{
-				G.Text(rect, IsMasterLoaded ? "请在左侧选择演出" : "同步完成后将在此显示演出内容", 14, G.TextFaint, false, TextAnchor.MiddleCenter);
+				G.Text(rect, IsLoaded ? "请在左侧选择演出" : "同步完成后将在此显示演出内容", 14, G.TextFaint, false, TextAnchor.MiddleCenter);
 				if (launcher.Busy) launcher.DrawBusy(new Rect(rect.x + 24f, rect.yMax - 108f, rect.width - 48f, 84f));
 				return;
 			}
-			if (partsOf != selected.id)
+			if (partsOf != (selected.Key, VLServers.Version))
 			{
-				partsOf = selected.id;
+				partsOf = (selected.Key, VLServers.Version);
 				parts.Clear();
 				parts.AddRange(Setlist(selected));
 			}
@@ -623,8 +531,8 @@ namespace Sekai.VLPlayer
 			float heroHeight = compact ? 84f : 198f;
 			Rect hero = new Rect(rect.x, rect.y, rect.width, heroHeight);
 			G.HeaderBand(hero, 20f);
-			string number = selected.id.ToString();
-			string date = DateTimeOffset.FromUnixTimeMilliseconds(selected.startAt).LocalDateTime.ToString("yyyy-MM-dd");
+			string number = selected.Key.ToString();
+			string date = DateTimeOffset.FromUnixTimeMilliseconds(selected.StartAt).LocalDateTime.ToString("yyyy-MM-dd");
 			int songs = parts.Count(p => p.Kind == PartKind.Song), talks = parts.Count(p => p.Kind == PartKind.Talk);
 			string summary = $"{parts.Count} 段节目 · {songs} 首歌 · {talks} 段 MC";
 			using (G.Slate())
@@ -634,25 +542,25 @@ namespace Sekai.VLPlayer
 					float tagWidth = G.TagWidth("No. " + number, 12, ReSekaiFont.Mono);
 					G.Tag(new Rect(hero.x + pad, hero.y + 14f, tagWidth, 22f), "No. " + number, Color.white, G.Colors.Button, 12, ReSekaiFont.Mono);
 					float about = hero.x + pad + tagWidth + 10f;
-					string aboutText = date + "  " + summary;
+					string aboutText = date + (VLServers.BadgeOf(selected.Owners) != null ? "  " + OwnersText(selected) : string.Empty) + "  " + summary;
 					float button = DrawFavoriteButton(hero.xMax - pad, hero.y + 4f, 36f, about + G.Measure(aboutText, 12));
 					G.Line(new Rect(about, hero.y + 14f, Mathf.Max(0f, button - 10f - about), 22f), aboutText, 12, G.TextDim);
 					Rect title = new Rect(hero.x + pad, hero.y + 42f, hero.width - pad * 2f, 30f);
-					G.CopyOnClick(new Rect(title.x, title.y, Mathf.Min(title.width, G.Measure(selected.name, 19, true)), title.height), selected.name);
-					G.Line(title, selected.name, 19, G.TextColor, true);
+					G.CopyOnClick(new Rect(title.x, title.y, Mathf.Min(title.width, G.Measure(selected.Name, 19, true)), title.height), selected.Name);
+					G.Line(title, selected.Name, 19, G.TextColor, true);
 				}
 				else
 				{
 					float titleWidth = Mathf.Max(260f, hero.width * 0.64f - pad);
 					if (repaint)
 					{
-						if (numberOf != selected.id || numberAt != hero.width)
+						if (numberOf != selected.Key || numberAt != hero.width)
 						{
-							numberOf = selected.id;
+							numberOf = selected.Key;
 							numberAt = hero.width;
 							// Beside the title when there is room, behind its end when there is not: 30 % to 50 % of the width,
 							// however many digits the number has.
-							float free = hero.width - 42f - pad - G.ParagraphWidth(selected.name, 28, titleWidth, true);
+							float free = hero.width - 42f - pad - G.ParagraphWidth(selected.Name, 28, titleWidth, true);
 							float share = Mathf.Clamp(free, hero.width * 0.3f, hero.width * 0.5f);
 							numberSize = Mathf.Clamp(Mathf.RoundToInt(share / (number.Length * 0.6f)), 72, 168);
 						}
@@ -662,14 +570,14 @@ namespace Sekai.VLPlayer
 					G.Tag(new Rect(hero.x + pad, hero.y + 30f, tagWidth, 24f), "No. " + number, Color.white, G.Colors.Button, 12, ReSekaiFont.Mono);
 					G.Text(new Rect(hero.x + pad + tagWidth + 12f, hero.y + 30f, 240f, 24f), date + " 开演", 12, G.TextDim, false, TextAnchor.MiddleLeft, false, ReSekaiFont.Mono);
 					DrawFavoriteButton(hero.xMax - pad, hero.y + 22f, G.ControlHeight, hero.x + pad + tagWidth + 12f + 120f);
-					float titleHeight = Mathf.Min(G.ParagraphHeight(selected.name, 28, titleWidth, true), 80f);
+					float titleHeight = Mathf.Min(G.ParagraphHeight(selected.Name, 28, titleWidth, true), 80f);
 					// On one line the name is in the game's face like the other apps' titles; a name that wraps stays Source Han Sans.
 					Rect title = new Rect(hero.x + pad, hero.y + 66f, titleWidth, titleHeight);
-					float nameWidth = G.Measure(selected.name, 28, true, ReSekaiFont.Game);
+					float nameWidth = G.Measure(selected.Name, 28, true, ReSekaiFont.Game);
 					bool oneLine = nameWidth <= titleWidth;
-					G.CopyOnClick(new Rect(title.x, title.y, oneLine ? nameWidth : G.ParagraphWidth(selected.name, 28, titleWidth, true), titleHeight), selected.name);
-					if (oneLine) G.Text(title, selected.name, 28, G.TextColor, true, TextAnchor.MiddleLeft, false, ReSekaiFont.Game);
-					else G.Paragraph(title, selected.name, 28, G.TextColor, true);
+					G.CopyOnClick(new Rect(title.x, title.y, oneLine ? nameWidth : G.ParagraphWidth(selected.Name, 28, titleWidth, true), titleHeight), selected.Name);
+					if (oneLine) G.Text(title, selected.Name, 28, G.TextColor, true, TextAnchor.MiddleLeft, false, ReSekaiFont.Game);
+					else G.Paragraph(title, selected.Name, 28, G.TextColor, true);
 					G.Text(new Rect(hero.x + pad, hero.y + 72f + titleHeight, hero.width - pad * 2f, 22f), summary, 13, G.TextDim);
 				}
 			}
@@ -688,8 +596,11 @@ namespace Sekai.VLPlayer
 			if (!compact)
 			{
 				float headingWidth = G.Measure("节目单", 15, true);
+				string owners = OwnersText(selected);
+				float ownersWidth = Mathf.Min(G.Measure(owners, 12) + 2f, rect.width * 0.5f);
+				G.Line(new Rect(rect.xMax - pad - ownersWidth, top + 1f, ownersWidth, 24f), owners, 12, G.TextDim, false, TextAnchor.MiddleRight);
 				G.Text(new Rect(rect.x + pad, top, headingWidth + 4f, 24f), "节目单", 15, G.TextColor, true);
-				G.Line(new Rect(rect.x + pad + headingWidth + 12f, top + 1f, rect.width - pad * 2f - headingWidth - 12f, 24f), "按演出顺序排列，进入后可按章节跳转", 12, G.TextDim);
+				G.Line(new Rect(rect.x + pad + headingWidth + 12f, top + 1f, rect.width - pad * 2f - headingWidth - 24f - ownersWidth, 24f), "按演出顺序排列，进入后可按章节跳转", 12, G.TextDim);
 				top += 36f;
 			}
 			const float pitch = 52f;
@@ -720,7 +631,7 @@ namespace Sekai.VLPlayer
 		/// </summary>
 		private float DrawFavoriteButton(float right, float y, float height, float leftLimit)
 		{
-			bool fav = VLFavorites.Has(selected.id);
+			bool fav = VLFavorites.Has(selected.Key);
 			// One width for both labels, so the button stays put when it is pressed.
 			float width = G.ButtonWidth("已收藏", ReSekaiIcon.StarFilled, 13, height, null, ReSekaiIcon.None, null, true, 14f);
 			bool iconOnly = right - width < leftLimit + 10f;
@@ -728,7 +639,7 @@ namespace Sekai.VLPlayer
 			if (G.Button(new Rect(right - width, y, width, height), iconOnly ? null : fav ? "已收藏" : "收藏", fav ? ReSekaiIcon.StarFilled : ReSekaiIcon.Star, fav ? G.Look.Tinted : G.Look.Accent, false,
 				iconOnly ? (fav ? "已收藏（点击取消收藏）" : "收藏") : fav ? "点击取消收藏" : "加入「收藏」分类", null, 13))
 			{
-				VLFavorites.Toggle(selected.id);
+				VLFavorites.Toggle(selected.Key);
 				RebuildList();
 				// The list stays where it is, also when the live has just left 收藏.
 				locateSelected = false;
@@ -777,7 +688,7 @@ namespace Sekai.VLPlayer
 		{
 			if (download.On)
 			{
-				MasterVirtualLive vl = selected;
+				VLLive vl = selected;
 				download.Draw(r, launcher.Net == ReSekaiLauncher.NetState.Online, () => VLDownloads.LiveItem(vl, includeAudience), icon);
 				return;
 			}
@@ -789,12 +700,12 @@ namespace Sekai.VLPlayer
 
 		private void DrawActions(Rect r, bool compact)
 		{
-			if (Event.current.type == EventType.Layout) download.Refresh(selected.id + "|" + includeAudience, () => IsMasterLoaded ? VLDownloads.LiveItem(selected, includeAudience) : null, launcher.Net == ReSekaiLauncher.NetState.Online && !launcher.Busy);
+			if (Event.current.type == EventType.Layout) download.Refresh(selected.Key + "|" + includeAudience, () => IsLoaded ? VLDownloads.LiveItem(selected, includeAudience) : null, launcher.Net == ReSekaiLauncher.NetState.Online && !launcher.Busy);
 			float h = 48f;
 			float y = r.center.y - h / 2f;
 			var row = new G.Row(r.x, r.xMax, y, h, 12f);
 			bool was = GUI.enabled;
-			GUI.enabled = was && IsMasterLoaded;
+			GUI.enabled = was && IsLoaded;
 			if (ResumeOfSelected(out VLResume.Spot spot))
 			{
 				DrawResumeActions(ref row, spot, h, compact);

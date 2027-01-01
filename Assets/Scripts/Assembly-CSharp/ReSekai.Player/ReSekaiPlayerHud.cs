@@ -16,7 +16,7 @@ namespace ReSekai
 	/// On-screen controls of the player. Never part of the rendered picture. Camera editing is in ReSekaiCameraEditor.cs,
 	/// the drawn controls in ReSekaiGuiKit.cs. What only one app has (chapters, the content's own camera, the stage fade)
 	/// is switched by ReSekaiPlayerApp.
-	/// Watching: a bar of buttons at the top (镜头, 章节, 练习, 录制, 设置 open a drawer at the right), the transport in a
+	/// Watching: a bar of buttons at the top (镜头, 章节, 画面, 练习, 录制, 设置 open a drawer at the right), the transport in a
 	/// panel at the bottom (playback, time, speed, volume, the camera switch); all of it fades out while playing untouched.
 	/// The settings drawer and the settings page share their drawing code (ReSekaiPlayerSettings).
 	/// </summary>
@@ -26,7 +26,7 @@ namespace ReSekai
 		/// The drawer that is open. Output is the 录制 drawer (the name is kept for the test scripts that open it by name);
 		/// VR is SekaiVL's (Windows and Quest, ReSekaiVRHud.cs).
 		/// </summary>
-		private enum Drawer { None, Camera, Chapters, Practice, VR, Output, Settings }
+		private enum Drawer { None, Camera, Chapters, Picture, Practice, VR, Output, Settings }
 
 		public static readonly float[] Speeds = { 0.25f, 0.5f, 0.75f, 1f, 2f };
 		private static readonly string[] ModeLabels = { "MP4", "JPG 序列", "PNG 序列" };
@@ -40,7 +40,7 @@ namespace ReSekai
 		private static readonly string[] FpsLabels = { "30 帧", "60 帧" };
 		/// <summary>The last one is always the whole show.</summary>
 		private static readonly string[] RangeLabels = ReSekaiPlayerApp.HasChapters
-			? new[] { "起点=现在", "终点=现在", "本章节", "全场" } : new[] { "起点=现在", "终点=现在", "整首" };
+			? new[] { "设为起点", "设为终点", "本章节", "全场" } : new[] { "设为起点", "设为终点", "全曲" };
 
 		// Layout, in GUI units.
 		private const float Margin = 16f;
@@ -53,6 +53,8 @@ namespace ReSekai
 		private const float CompactWidth = 900f;
 		/// <summary>From this width an open drawer takes the full height and the bars make room for it.</summary>
 		private const float DockWidth = 1240f;
+		/// <summary>A drawer lower than this has its tabs in the title's band.</summary>
+		private const float LowDrawer = 460f;
 
 		private IReSekaiPlayer player;
 		private bool hudVisible = true;
@@ -94,14 +96,17 @@ namespace ReSekai
 		private Rect volumeButtonRect;
 		/// <summary>Tab of the 录制 drawer: 输出, 画质, 截屏.</summary>
 		private int outputTab;
+		/// <summary>Tab of the 镜头 drawer: 机位, 关键帧.</summary>
+		private int cameraTab;
+		/// <summary>Tab of the 设置 drawer: 画质, 声音, 操作.</summary>
+		private int settingsTab;
 		private ReSekaiScreenshot.ImageFormat shownScreenshotFormat;
 		// A choice that swaps the drawer's content is taken up at the next layout pass, so that every event is drawn
 		// with the controls it was laid out with.
-		private int pendingOutputTab = -1;
+		private int pendingTab = -1;
 		/// <summary>When the 视野 slider's remembered value goes to disk (once the drag is over).</summary>
 		private float fovSaveAt = -1f;
 		private string[] followLabels;
-		private readonly bool[] buttonEnabled = new bool[4];
 
 		// Rectangles the HUD owns, in GUI units. Built while drawing, read by the camera on the next touch.
 		private readonly List<Rect> hitRects = new List<Rect>();
@@ -139,6 +144,9 @@ namespace ReSekai
 			player = owner;
 			practice = gameObject.AddComponent<ReSekaiPractice>();
 			practice.Setup(owner, this);
+			window = gameObject.AddComponent<ReSekaiSmallWindow>();
+			window.Setup(owner, practice, this);
+			SetUpPanels();
 		}
 
 		private void OnDisable()
@@ -179,7 +187,7 @@ namespace ReSekai
 			toasts.Clear();
 			readouts.Clear();
 			// Once per run: after that the screen goes clean right away.
-			if (!hideHintShown) Toast(Application.isMobilePlatform ? "轻点右上角恢复界面" : "鼠标移到右上角或按 H 恢复界面");
+			if (!hideHintShown) Toast(Application.isMobilePlatform ? "轻点右上角恢复界面" : "鼠标移至右上角或按 H 恢复界面");
 			hideHintShown = true;
 		}
 
@@ -333,10 +341,10 @@ namespace ReSekai
 		{
 			if (confirmText != null || IsScrubbing || timelineDrag != TimelineDrag.None) return true;
 			Vector2 p = ReSekaiGui.ScreenToGui(screenPoint);
-			return mapRect.Contains(p) || OverControls(p);
+			return mapPanel.Rect.Contains(p) || windowPanel.Rect.Contains(p) || OverControls(p);
 		}
 
-		/// <summary>On a button or panel of the HUD (the stage map lies under these).</summary>
+		/// <summary>On a button or panel of the HUD (the stage map and the small window lie under these).</summary>
 		private bool OverControls(Vector2 p)
 		{
 			for (int i = 0; i < hitRects.Count; i++)
@@ -462,7 +470,7 @@ namespace ReSekai
 			if (!padHintShown)
 			{
 				padHintShown = true;
-				Toast($"已识别手柄：按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.Start)} 用手柄操作界面；按键可在「设置」里更改", 4f);
+				Toast($"手柄已连接，按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.Start)} 操作界面", 4f);
 			}
 			if (ReSekaiPlayerSettings.Capturing)
 			{
@@ -510,13 +518,13 @@ namespace ReSekai
 					if (Time.unscaledTime - padPathToastAt > 4f)
 					{
 						padPathToastAt = Time.unscaledTime;
-						Readout($"镜头路径正在控制镜头：按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.Select)} 关闭后可手动操作");
+						Readout($"镜头路径已开启，按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.Select)} 关闭后可手动操作");
 					}
 				}
 				else if (ReSekaiPlayerApp.HasOriginalCamera && player.UseOriginalCamera && !player.ShowsFilm())
 				{
 					player.UseOriginalCamera = false;
-					Readout($"已切到自由镜头（按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.North)} 切回原镜头）");
+					Readout($"已切换至自由镜头，按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.North)} 恢复原镜头");
 				}
 			}
 			for (int b = 0; b <= (int)ReSekaiGamepad.Button.RightStick; b++)
@@ -629,13 +637,13 @@ namespace ReSekai
 			{
 				var tl = player.ReplayTimeline;
 				tl.PathPlaybackEnabled = !tl.PathPlaybackEnabled;
-				Readout(tl.PathPlaybackEnabled ? $"镜头路径：开（{tl.Keyframes.Count} 个关键帧）" : "镜头路径：关");
+				Readout(tl.PathPlaybackEnabled ? $"镜头路径：开启（{tl.Keyframes.Count} 个关键帧）" : "镜头路径：关闭");
 			}
 			if (cam == null) return;
 			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.Left)) CyclePreset(cam, -1);
 			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.Right)) CyclePreset(cam, 1);
-			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.Up)) CycleLookAt(cam, 1);
-			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.Down)) CycleLookAt(cam, -1);
+			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.Up)) CycleFollow(1);
+			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.Down)) CycleFollow(-1);
 			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.LeftStick))
 			{
 				cam.GamepadFast = !cam.GamepadFast;
@@ -644,7 +652,7 @@ namespace ReSekai
 			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.RightStick))
 			{
 				cam.Roll = 0f;
-				Readout("已摆正（倾斜归零）");
+				Readout("倾斜已归零");
 			}
 		}
 
@@ -657,7 +665,7 @@ namespace ReSekai
 			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.South))
 			{
 				if (selectedKey != null) { OverwriteKey(); ReSekaiGamepad.Pulse(); }
-				else Toast("未选中关键帧（请先用十字键左右跳到一个关键帧）", 2f);
+				else Toast("未选中关键帧，可用十字键左右选择", 2f);
 			}
 			if (ReSekaiGamepad.Pressed(ReSekaiGamepad.Button.West))
 			{
@@ -687,7 +695,7 @@ namespace ReSekai
 		{
 			if (player.ReplayTimeline.PathPlaybackEnabled && !player.Clock.IsPaused)
 			{
-				Readout($"镜头路径正在控制镜头：按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.Select)} 关闭后再切换机位");
+				Readout($"镜头路径已开启，按 {ReSekaiGamepad.Name(ReSekaiGamepad.Button.Select)} 关闭后可切换机位");
 				return;
 			}
 			var presets = ReSekaiFreeCamera.Presets;
@@ -719,18 +727,18 @@ namespace ReSekai
 			JumpChapter(1);
 		}
 
-		private void CycleLookAt(ReSekaiFreeCamera cam, int direction)
+		private void CycleFollow(int direction)
 		{
 			int count = player.CharacterCount;
 			if (count <= 0) return;
-			// -1 (free), 0 .. count-1, round and round; of a crowd only who is on stage now.
-			int next = cam.LockOnCharacterIndex;
+			// -1 (nobody), 0 .. count-1, round and round; of a crowd only who is on stage now. In the way it follows now.
+			int next = Followed;
+			bool track = next >= 0 ? player.FreeCamera.TrackCharacterIndex >= 0 : followTracks;
 			do next = ((next + 1 + direction) % (count + 1) + count + 1) % (count + 1) - 1;
 			while (Crowd && next >= 0 && !OnStageNow(next));
 			if (player.UseOriginalCamera) player.UseOriginalCamera = false;
-			cam.LockOnCharacterIndex = next;
-			if (next >= 0) cam.StopTracking();
-			Readout(next < 0 ? "看向：自由" : $"看向：{MemberTitle(next)}");
+			SetFollow(next, track);
+			Readout(next < 0 ? "跟随角色：关闭" : $"{FollowModeLabels[track ? 1 : 0]}：{MemberTitle(next)}");
 		}
 
 		private void CycleKeyEase()
@@ -744,7 +752,7 @@ namespace ReSekai
 			int i = Array.IndexOf(order, selectedKey.ease);
 			KeyEase next = order[(i + 1) % order.Length];
 			SetKeyEase(next);
-			Readout($"关键帧进入方式：{EaseLabel(next)}");
+			Readout($"过渡方式：{EaseLabel(next)}");
 		}
 
 		/// <summary>Frames per second really drawn, smoothed over about two seconds (for the frame-rate choice's warning).</summary>
@@ -764,7 +772,7 @@ namespace ReSekai
 		private int recorderRunsSeen;
 
 		/// <summary>
-		/// A message when a recording ends: its result was only a line at the foot of 录制 › 输出. A run the user stopped
+		/// A message when a recording ends: its result was only a line at the foot of 录制 › 视频. A run the user stopped
 		/// says nothing more (the banner said 正在停止 already); one that went wrong says why.
 		/// </summary>
 		private void TellRecordingResult()
@@ -852,7 +860,7 @@ namespace ReSekai
 			else if (!rateLowTold && Time.unscaledTime - rateLowSince > 4f)
 			{
 				rateLowTold = true;
-				Toast($"当前画质下只有约 {measuredRate:0} 帧，达不到所选的 {ReSekaiClock.LiveRate:0.#} 帧，画面间隔会不均匀。可在「设置」里降低画质，或改选较低的帧率。", ReSekaiToastKind.Warn);
+				Toast($"当前约 {measuredRate:0} 帧/秒，低于所选的 {ReSekaiClock.LiveRate:0.#} 帧/秒，建议在「设置」中降低画质或帧率", ReSekaiToastKind.Warn);
 			}
 			UpdateAutoFade();
 			CheckPreviewFit();
@@ -870,11 +878,11 @@ namespace ReSekai
 				UpdateHiddenHud();
 			}
 			// A text field keeps the keyboard until something else is clicked; a click on the stage counts too.
-			// (The output folder is on the 录制 drawer's 输出 tab, the encoder options on its 画质 tab, the bookmark name on 练习, the scheme name on 镜头.)
+			// (The output folder is on the 录制 drawer's 输出 tab, the encoder options on its 画质 tab, the bookmark name on 练习, the scheme name on 镜头's 关键帧 tab.)
 			bool fieldShown = hudVisible && !ReSekaiCameraContext.IsCameraTaskBusy(player)
 				&& (focusedField == OutputFieldName ? drawer == Drawer.Output && outputTab == 0
 					: focusedField == ReSekaiPlayerSettings.EncoderArgsField ? drawer == Drawer.Output && outputTab == 1
-					: drawer == (focusedField == BookmarkFieldName ? Drawer.Practice : Drawer.Camera));
+					: focusedField == BookmarkFieldName ? drawer == Drawer.Practice : drawer == Drawer.Camera && cameraTab == 1);
 			if (typingInField && (!fieldShown || ((Input.GetMouseButtonDown(0) || Input.GetMouseButtonDown(1)) && !IsOverUi(Input.mousePosition))))
 			{
 				GUIUtility.keyboardControl = 0;
@@ -1060,11 +1068,12 @@ namespace ReSekai
 			volumeControlId = GUIUtility.GetControlID(VolumeHint, FocusType.Passive);
 			loopStartControlId = GUIUtility.GetControlID(LoopStartHint, FocusType.Passive);
 			loopEndControlId = GUIUtility.GetControlID(LoopEndHint, FocusType.Passive);
-			mapControlId = GUIUtility.GetControlID(MapHint, FocusType.Passive);
+			mapPanel.ControlId = GUIUtility.GetControlID(MapHint, FocusType.Passive);
+			windowPanel.ControlId = GUIUtility.GetControlID(WindowHint, FocusType.Passive);
 			bool modal = confirmText != null;
 			GUI.enabled = !modal;
 			Rect area = G.Area;
-			DrawStageMap(area);
+			DrawPanels(area);
 			if (player.IsRecorderBusy)
 			{
 				// A recording started meanwhile (the remote control) puts its banner where the time bar was.
@@ -1087,8 +1096,9 @@ namespace ReSekai
 			{
 				DrawHud(area);
 			}
-			if (!ReSekaiCameraContext.IsCameraTaskBusy(player)) StageMapInput(area);
+			PanelsInput(area);
 			GUI.enabled = true;
+			TellCovered(area);
 			DrawCountdown(area);
 			DrawToasts(area);
 			if (modal) DrawConfirm(area);
@@ -1097,6 +1107,20 @@ namespace ReSekai
 
 		/// <summary>Wide and tall enough for an open drawer to take the full height, with the bars making room for it.</summary>
 		private static bool Docks(Rect area) => area.width >= DockWidth && area.height >= 520f;
+
+		/// <summary>Subtitles stay clear of the panel at the bottom and of an open drawer; they come down again as the controls fade.</summary>
+		private void TellCovered(Rect area)
+		{
+			if (Event.current.type != EventType.Repaint) return;
+			Vector2 covered = Vector2.zero;
+			if (hudVisible && hudAlpha > 0.005f && !player.Recorder.IsBusy)
+			{
+				Rect full = G.Full;
+				covered.y = (full.yMax - area.yMax + bottomReserved) * hudAlpha;
+				if (drawer != Drawer.None) covered.x = full.xMax - DrawerRect(area).x;
+			}
+			player.FrontView.Covered = covered * ReSekaiGui.Scale;
+		}
 
 		/// <summary>Where the top bar and the bottom panel go: the screen less the margin, and less a docked drawer.</summary>
 		private Rect StageRect(Rect area)
@@ -1154,7 +1178,7 @@ namespace ReSekai
 		/// nothing; the picture pass keeps the frames rendered so far, unless the encoder cannot finish its file within the
 		/// recorder's grace time (10 s).
 		/// </summary>
-		private const string StopRecordingQuestion = "停止录制？\n录音阶段停止不保留任何内容；渲染阶段停止会保留已渲染的部分（编码器 10 秒内未能完成收尾时不保留）。";
+		private const string StopRecordingQuestion = "停止录制？\n渲染阶段一般会保留已完成的部分，录音阶段不保留。";
 
 		private const string StopExportQuestion = "停止导出姿态？\n已导出的部分会保留。";
 
@@ -1194,20 +1218,22 @@ namespace ReSekai
 
 		// ------------------------------------------------------------------ top bar
 
-		// The top bar's group: the drawers (镜头编辑 opens from the 镜头 drawer; while it is on, 完成编辑 leads the group).
+		// The top bar's group: the drawers (the timeline opens from 镜头 › 关键帧; while it is on, 完成编辑 leads the group).
 		// SekaiVL adds VR (Windows and Quest: shown while the player has a ReSekaiVR).
-		private static readonly string[] TopLabels = { "完成编辑", "镜头", "章节", "练习", "VR", "录制", "设置" };
+		private static readonly string[] TopLabels = { "完成编辑", "镜头", "章节", "画面", "练习", "VR", "录制", "设置" };
 		/// <summary>Short tips on a narrow bar, where the buttons show their icons only.</summary>
-		private static readonly string[] TopTips = { "退出镜头编辑（Esc）", "镜头", "章节", "练习", "VR 观看方式与显示内容", "录制视频、图片序列，截屏设置", "画质、帧率、声音、手柄与键盘" };
-		private static readonly ReSekaiIcon[] TopIcons = { ReSekaiIcon.Check, ReSekaiIcon.Camera, ReSekaiIcon.List, ReSekaiIcon.Music, ReSekaiIcon.Eye, ReSekaiIcon.Record, ReSekaiIcon.None };
-		private static readonly Drawer[] TopDrawers = { Drawer.None, Drawer.Camera, Drawer.Chapters, Drawer.Practice, Drawer.VR, Drawer.Output, Drawer.Settings };
-		private readonly float[] topWidths = new float[7];
+		private static readonly string[] TopTips = { "退出时间轴编辑（Esc）", "镜头", "章节", "画面", "练习", "VR", "录制", "设置" };
+		private static readonly ReSekaiIcon[] TopIcons = { ReSekaiIcon.Check, ReSekaiIcon.Camera, ReSekaiIcon.List, ReSekaiIcon.None, ReSekaiIcon.Music, ReSekaiIcon.Eye, ReSekaiIcon.Record, ReSekaiIcon.None };
+		/// <summary>The icon of a drawer that has none in the shared set.</summary>
+		private static G.Shape TopShape(Drawer d) => d == Drawer.Picture ? G.LayersShape : d == Drawer.Settings ? G.SlidersShape : null;
+		private static readonly Drawer[] TopDrawers = { Drawer.None, Drawer.Camera, Drawer.Chapters, Drawer.Picture, Drawer.Practice, Drawer.VR, Drawer.Output, Drawer.Settings };
+		private readonly float[] topWidths = new float[8];
 
 		private void TakeScreenshot()
 		{
 			if (ReSekaiScreenshot.IsBusy)
 			{
-				Toast("上一张截屏还在保存");
+				Toast("正在保存上一张截屏");
 				return;
 			}
 			ReSekaiScreenshot.Options options = player.Screenshot.Chosen();
@@ -1248,12 +1274,11 @@ namespace ReSekai
 			{
 				bool isEdit = TopDrawers[i] == Drawer.None;
 				bool has = isEdit ? editMode
-					: TopDrawers[i] == Drawer.Camera ? !player.ShowsFilm()
+					: TopDrawers[i] == Drawer.Camera || TopDrawers[i] == Drawer.Picture ? !player.ShowsFilm()
 					: TopDrawers[i] == Drawer.Chapters ? ReSekaiPlayerApp.HasChapters
 					: TopDrawers[i] != Drawer.VR || VR != null;
-				// Narrow: icons only (设置 has none of its own, so it keeps its word).
-				bool iconOnly = compact && TopIcons[i] != ReSekaiIcon.None;
-				topWidths[i] = !has ? 0f : iconOnly ? 44f : G.ButtonWidth(TopLabels[i], TopIcons[i], 14, 40f, null, ReSekaiIcon.None, null, true, 16f);
+				bool iconOnly = compact;   // narrow: icons only
+				topWidths[i] = !has ? 0f : iconOnly ? 44f : TopShape(TopDrawers[i]) != null ? G.ShapeButtonWidth(TopLabels[i], 40f, 16f) : G.ButtonWidth(TopLabels[i], TopIcons[i], 14, 40f, null, ReSekaiIcon.None, null, true, 16f);
 				if (has) width += topWidths[i] + 4f;
 			}
 			Rect group = Claim(new Rect(shot.x - 12f - width, y, width, 48f));
@@ -1269,9 +1294,15 @@ namespace ReSekai
 				x += topWidths[i] + 4f;
 				bool isEdit = TopDrawers[i] == Drawer.None;
 				bool open = isEdit ? editMode : drawer == TopDrawers[i];
-				bool iconOnly = compact && TopIcons[i] != ReSekaiIcon.None;
+				bool iconOnly = compact;
 				Look look = isEdit ? Look.Accent : open ? Look.Selected : Look.Ghost;
-				if (!G.Button(r, iconOnly ? null : TopLabels[i], TopIcons[i], look, false, iconOnly ? TopTips[i] : isEdit ? TopTips[i] : null, null, 14, ReSekaiIcon.None, null, open, 20f)) continue;
+				string label = iconOnly ? null : TopLabels[i], tip = iconOnly || isEdit ? TopTips[i] : null;
+				G.Shape shape = TopShape(TopDrawers[i]);
+				bool pressed = shape != null ? G.ShapeButton(r, label, shape, look, tip, open, 20f, 0x7B0 + i)
+					: G.Button(r, label, TopIcons[i], look, false, tip, null, 14, ReSekaiIcon.None, null, open, 20f);
+				// Something is left out of the picture: said here, as the choices are kept and the drawer is usually closed.
+				if (TopDrawers[i] == Drawer.Picture && PictureChanged) G.Dot(r.xMax - 8f, r.y + 9f, 4f, G.WarnColor);
+				if (!pressed) continue;
 				if (isEdit) SetEditMode(false);
 				else OpenDrawer(open ? Drawer.None : TopDrawers[i]);
 			}
@@ -1286,7 +1317,7 @@ namespace ReSekai
 				ReSekaiRemote.DrawBadge(new Rect(right - mark, y + 2f + (TopRowHeight - ReSekaiRemote.BadgeHeight) / 2f, mark, ReSekaiRemote.BadgeHeight));
 				right -= mark + 12f;
 			}
-			string subtitle = editMode ? "镜头编辑 · 暂停时摆好机位，按 K 记录"
+			string subtitle = editMode ? (Application.isMobilePlatform ? "编辑时间轴 · 暂停后调整机位并记录" : "编辑时间轴 · 暂停后调整机位，按 K 记录")
 				: ReSekaiPlayerApp.HasChapters ? ChapterSubtitle(Timeline.GetChapterAt(player.Clock.CurrentTimeMs)) : player.Subtitle;
 			if (!editMode && practice.Mirror) subtitle = "镜像 · " + subtitle;
 			if (Event.current.type != EventType.Repaint) return;
@@ -1340,6 +1371,7 @@ namespace ReSekai
 		private void OpenDrawer(Drawer target)
 		{
 			drawer = target;
+			pendingTab = -1;
 			drawerScroll = Vector2.zero;
 			navIntoDrawer = target != Drawer.None && G.NavShown;
 			schemeCache = null;
@@ -1580,7 +1612,7 @@ namespace ReSekai
 			string keyText = compact ? null : "关键帧";
 			string keyCount = Timeline.Keyframes.Count.ToString();
 			if (compact && KeyButtonWidth(null, keyCount, false) > row.Free) keyCount = null;
-			if (KeyButton(row.FromRight(KeyButtonWidth(keyText, keyCount, false), 44f), keyText, keyCount, false, "在当前时间记录机位（K）；右侧是已有关键帧的数量"))
+			if (KeyButton(row.FromRight(KeyButtonWidth(keyText, keyCount, false), 44f), keyText, keyCount, false, "记录关键帧（K）"))
 			{
 				CaptureAndSelect();
 			}
@@ -1740,7 +1772,7 @@ namespace ReSekai
 		private void SetSpeed(float speed)
 		{
 			player.SetSpeed(speed);
-			if (!player.IsNormalSpeed) Toast(player.IsAudioMutedForRender ? "此倍速下无声音，恢复 1× 后有声音" : "变速播放，音调不变");
+			if (!player.IsNormalSpeed) Toast(player.IsAudioMutedForRender ? "当前倍速无声音" : "变速播放，音调不变");
 		}
 
 		/// <summary>
@@ -1886,10 +1918,26 @@ namespace ReSekai
 		// ------------------------------------------------------------------ drawer
 
 		/// <summary>The 录制 drawer's tabs: what to record (and where), the recording's picture quality and encoder, and stills.</summary>
-		private static readonly string[] OutputTabLabels = { "输出", "画质", "截屏" };
+		private static readonly string[] OutputTabLabels = { "视频", "画质", "截屏" };
+		private static readonly string[] CameraTabLabels = { "机位", "关键帧" };
 
-		private string DrawerTitle => drawer == Drawer.Camera ? "镜头" : drawer == Drawer.Chapters ? "章节" : drawer == Drawer.Practice ? "练习"
-			: drawer == Drawer.VR ? "VR" : drawer == Drawer.Settings ? "设置" : "录制";
+		private string DrawerTitle => drawer == Drawer.Camera ? "镜头" : drawer == Drawer.Chapters ? "章节" : drawer == Drawer.Picture ? "画面"
+			: drawer == Drawer.Practice ? "练习" : drawer == Drawer.VR ? "VR" : drawer == Drawer.Settings ? "设置" : "录制";
+
+		/// <summary>The open drawer's tabs; null for one without.</summary>
+		private string[] DrawerTabs => drawer == Drawer.Camera ? CameraTabLabels : drawer == Drawer.Output ? OutputTabLabels
+			: drawer == Drawer.Settings ? ReSekaiPlayerSettings.TabLabels : null;
+
+		private int DrawerTab
+		{
+			get => drawer == Drawer.Camera ? cameraTab : drawer == Drawer.Settings ? settingsTab : outputTab;
+			set
+			{
+				if (drawer == Drawer.Camera) cameraTab = value;
+				else if (drawer == Drawer.Settings) settingsTab = value;
+				else if (drawer == Drawer.Output) outputTab = value;
+			}
+		}
 
 		/// <summary>A phone held sideways: too low to fit a drawer between the bars, so it runs down to the edge.</summary>
 		private static bool CoversBottom(Rect area) => !Docks(area) && area.height < 520f;
@@ -1908,12 +1956,12 @@ namespace ReSekai
 		{
 			if (Event.current.type == EventType.Layout)
 			{
-				if (pendingOutputTab >= 0)
+				if (pendingTab >= 0)
 				{
-					outputTab = pendingOutputTab;
+					DrawerTab = pendingTab;
 					drawerScroll = Vector2.zero;
 				}
-				pendingOutputTab = -1;
+				pendingTab = -1;
 			}
 			Rect box = Claim(DrawerRect(area));
 			G.NavCover(box);   // the bottom panel's controls under the drawer cannot take the ring
@@ -1929,8 +1977,17 @@ namespace ReSekai
 			G.Drop(box, 20f, 4f, new Color(0f, 0f, 0f, 0.2f));
 			G.Round(box, 20f, G.Page.Panel);
 			G.HeaderBand(new Rect(box.x, box.y, box.width, 52f), 20f);
+			string[] tabs = DrawerTabs;
+			// On a phone's low screen the tabs share the title's band: a row of their own left the settings hardly any room.
+			bool tabsInBand = tabs != null && box.height < LowDrawer;
+			int tab = -1;
 			using (G.Slate())
 			{
+				if (tabsInBand)
+				{
+					float x = box.x + 20f + G.Measure(DrawerTitle, 16, true) + 14f;
+					tab = G.Segmented(new Rect(x, box.y + 6f, box.xMax - 10f - 40f - 8f - x, 40f), tabs, DrawerTab, 14);
+				}
 				G.Text(new Rect(box.x + 20f, box.y, box.width - 80f, 52f), DrawerTitle, 16, G.TextColor, true);
 				if (G.Button(new Rect(box.xMax - 10f - 40f, box.y + 6f, 40f, 40f), null, ReSekaiIcon.Close, Look.Ghost, tip: "关闭（Esc）", radius: 20f))
 				{
@@ -1940,20 +1997,20 @@ namespace ReSekai
 			}
 			float top = box.y + 60f;
 			float bottom = box.yMax - 16f;
-			if (drawer == Drawer.Output)
+			if (tabs != null && !tabsInBand)
 			{
-				int tab = G.Segmented(new Rect(box.x + 16f, top, box.width - 32f, 48f), OutputTabLabels, outputTab, 14);
-				if (tab >= 0 && tab != outputTab)
-				{
-					pendingOutputTab = tab;
-					GUIUtility.keyboardControl = 0;
-				}
+				tab = G.Segmented(new Rect(box.x + 16f, top, box.width - 32f, 48f), tabs, DrawerTab, 14);
 				top += 48f + 12f;
-				// The start button stays in sight whatever the settings above it scroll to (on 输出 and 画质, which is the recording's too).
-				bottom = (outputTab == 2 ? DrawScreenshotFooter(box) : DrawRecordFooter(box)) - 10f;
 			}
+			if (tab >= 0 && tab != DrawerTab)
+			{
+				pendingTab = tab;
+				GUIUtility.keyboardControl = 0;
+			}
+			// The start button stays in sight whatever the settings above it scroll to (on 视频 and 画质, which is the recording's too).
+			if (drawer == Drawer.Output) bottom = (outputTab == 2 ? DrawScreenshotFooter(box) : DrawRecordFooter(box)) - 10f;
 			// The content keeps the same margin on both sides; the scroll bar, when there is one, lives in the right one.
-			Rect inner = new Rect(box.x + 16f, top, box.width - 20f, Mathf.Max(40f, bottom - top));
+			Rect inner = new Rect(box.x + 16f, top, box.width - 18f, Mathf.Max(40f, bottom - top));
 			drawerScroll = G.DragScroll(1, inner, drawerScroll);
 			G.NavKeepVisible(ref drawerScroll, inner, DrawerNavGroup);
 			// The mouse wheel in screen distance, the same on every platform and window size (the kit's step).
@@ -1963,11 +2020,13 @@ namespace ReSekai
 			G.NavGroupBegin(DrawerNavGroup, drawerScroll);
 			float contentWidth = box.width - 32f;
 			GUILayout.BeginVertical(GUILayout.Width(contentWidth));
-			if (drawer == Drawer.Camera) DrawCameraTab(contentWidth);
+			if (drawer == Drawer.Camera && cameraTab == 0) DrawShotTab(contentWidth);
+			else if (drawer == Drawer.Camera) DrawKeyframeTab();
 			else if (drawer == Drawer.Chapters) DrawChaptersTab();
+			else if (drawer == Drawer.Picture) DrawPictureDrawer(contentWidth);
 			else if (drawer == Drawer.Practice) DrawPracticeTab(contentWidth);
 			else if (drawer == Drawer.VR) DrawVRTab();
-			else if (drawer == Drawer.Settings) ReSekaiPlayerSettings.DrawSettingsDrawer(contentWidth, player, rateWarning, measuredRate, ToastSinkAction);
+			else if (drawer == Drawer.Settings) ReSekaiPlayerSettings.DrawSettingsDrawer(contentWidth, player, settingsTab, rateWarning, measuredRate, ToastSinkAction);
 			else if (outputTab == 0) DrawRecordTab();
 			else if (outputTab == 2) DrawScreenshotTab();
 			else ReSekaiPlayerSettings.DrawRecordQuality(contentWidth, player, ToastSinkAction);
@@ -1983,7 +2042,7 @@ namespace ReSekai
 			int count = player.CharacterCount;
 			if (followLabels != null && followLabels.Length == count + 1) return followLabels;
 			followLabels = new string[count + 1];
-			followLabels[0] = "自由";
+			followLabels[0] = "关闭";
 			for (int i = 0; i < count; i++) followLabels[i + 1] = (i + 1).ToString();
 			return followLabels;
 		}
@@ -2043,41 +2102,24 @@ namespace ReSekai
 				string name = i == 0 ? nobody : ReSekaiStageMap.MemberName(player.CharacterDataIdOf(i - 1));
 				G.Line(new Rect(r.x + 3f, i > 0 ? r.y + 5f : r.y, r.width - 6f, i > 0 ? r.height - 5f : r.height), name ?? i.ToString(), 13, ink, on, TextAnchor.MiddleCenter, i == 0 ? ReSekaiFont.Ui : ReSekaiFont.Game);
 			}
-			G.LCaption("颜色淡的现在不在台上");
+			G.LCaption("浅色表示当前未登场");
 			return picked;
 		}
 
-		private static readonly string[] CameraModeLabels = { ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun, "原镜头"), "自由镜头" };
+		private static readonly string[] CameraModeLabels = { "原镜头", "自由镜头" };
 
-		/// <summary>
-		/// The 镜头 drawer: the camera editor, the keyframes and the path at the top; then the camera mode, the presets,
-		/// field of view, tilt, speed, who to look at; the keyframe list (undo, redo, clear) and the saved schemes.
-		/// </summary>
-		private void DrawCameraTab(float contentWidth)
+		/// <summary>The 镜头 drawer's 机位 tab: the camera mode, the presets, the lens, tilt and speed, and whom the camera follows.</summary>
+		private void DrawShotTab(float contentWidth)
 		{
 			ReSekaiFreeCamera cam = player.FreeCamera;
-			ReSekaiReplayTimeline tl = Timeline;
-			// One label in both states (the button keeps the pad's ring); lit while the editor is open.
-			if (G.LButton("镜头编辑（时间轴）", ReSekaiIcon.Pencil, Look.Panel, editMode, G.LargeControlHeight,
-				editMode ? "再按一次回到播放控制栏（Esc）" : "在底部打开关键帧时间轴：拖动关键帧、设置切镜和进入方式"))
-			{
-				SetEditMode(!editMode);
-			}
-			GUILayout.Space(2f);
-			var top = new G.Row(G.LRect(44f), 8f);
-			string count = tl.Keyframes.Count.ToString();
-			if (KeyButton(top.Left(KeyButtonWidth("记录关键帧", count, false), 44f), "记录关键帧", count, false, "在当前时间记录机位（K）；右侧是已有关键帧的数量")) CaptureAndSelect();
-			if (G.SwitchButton(top.Rest(44f), "镜头路径", tl.PathPlaybackEnabled, Look.Panel, 13, "开启后按关键帧自动运镜", 12f))
-			{
-				tl.PathPlaybackEnabled = !tl.PathPlaybackEnabled;
-			}
-			G.LSeparator();
 			if (ReSekaiPlayerApp.HasOriginalCamera)
 			{
-				int mode = G.LSegmented(CameraModeLabels, player.UseOriginalCamera ? 0 : 1, 48f, -1, true);
+				G.LLabel("镜头模式");
+				int mode = G.LSegmented(CameraModeLabels, player.UseOriginalCamera ? 0 : 1);
 				if (mode >= 0) player.UseOriginalCamera = mode == 0;
-				GUILayout.Space(4f);
+				GUILayout.Space(8f);
 			}
+			G.LLabel("机位预设");
 			Rect chips = G.LRect(40f);
 			int n = ReSekaiFreeCamera.Presets.Length;
 			float cw = (chips.width - 6f * (n - 1)) / n;
@@ -2090,36 +2132,221 @@ namespace ReSekai
 					cam.ApplyPreset(ReSekaiFreeCamera.Presets[i]);
 				}
 			}
-			GUILayout.Space(4f);
+			GUILayout.Space(8f);
 			DrawFovRow(cam);
-			cam.Roll = G.LSliderRow("倾斜", $"{cam.Roll:F0}°", cam.Roll, -45f, 45f, "点一下归零");
+			DrawLensRows(cam);
+			float roll = ResetSliderRow("倾斜", RollResetHint, $"{cam.Roll:F0}°", cam.Roll, -45f, 45f, "归零", out bool level);
+			cam.Roll = level ? 0f : roll;
 			cam.MoveSpeed = G.LSliderRow("移动速度", $"{cam.MoveSpeed:F1}", cam.MoveSpeed, 1f, 20f);
 			if (Input.touchSupported) G.LCaption("左侧拖动：移动；左侧上升 / 下降：升降；右侧拖动：转视角；双指：视野");
-
-			if (NobodyToPick()) G.LCaption("看向角色：现在台上没有演出者");
-			else DrawFollowRow(contentWidth, cam);
-
 			G.LSeparator();
+			DrawFollowSection(contentWidth, cam);
+		}
+
+		/// <summary>The 镜头 drawer's 关键帧 tab: recording one, the timeline, the path, the list (undo, redo, clear) and the saved schemes.</summary>
+		private void DrawKeyframeTab()
+		{
+			ReSekaiReplayTimeline tl = Timeline;
+			var top = new G.Row(G.LRect(44f), 8f);
+			if (KeyButton(top.Left((top.Free - 8f) / 2f), "记录关键帧", Application.isMobilePlatform ? null : "K", true, null)) CaptureAndSelect();
+			// One label in both states (the button keeps the pad's ring); lit while the editor is open.
+			if (G.Button(top.Rest(), "编辑时间轴", ReSekaiIcon.Pencil, Look.Panel, editMode)) SetEditMode(!editMode);
+			GUILayout.Space(5f);
+			bool path = G.LSwitch("镜头路径", tl.PathPlaybackEnabled, "按关键帧自动运镜");
+			if (path != tl.PathPlaybackEnabled) tl.PathPlaybackEnabled = path;
+			GUILayout.Space(8f);
 			DrawKeyframeList();
 			DrawSchemeSection();
 		}
 
-		private void DrawFollowRow(float contentWidth, ReSekaiFreeCamera cam)
+		private static readonly string[] FollowModeLabels = { "注视", "跟拍" };
+
+		/// <summary>跟拍 (the camera moves along) was the last way of following picked, 注视 (it only turns) otherwise.</summary>
+		private bool followTracks;
+		// Who is followed and how, as the last layout pass had it: what hangs under the choice changes with the next one.
+		private int followLaidOut = -1;
+		private bool trackLaidOut;
+
+		/// <summary>The performer the camera follows in either way, from 0; -1 for nobody.</summary>
+		public int Followed
 		{
-			Rect follow = G.LRect(Crowd ? 24f : 44f);
-			float followLabel = Mathf.Ceil(G.Measure("看向角色", 12)) + 6f;
-			G.Line(new Rect(follow.x, follow.y, followLabel, follow.height), "看向角色", 12, G.TextDim);
-			int pick = Crowd ? DrawCrowd(contentWidth, "自由", cam.LockOnCharacterIndex) : G.Segmented(new Rect(follow.x + followLabel + 8f, follow.y, follow.width - followLabel - 8f, follow.height), FollowLabels(), cam.LockOnCharacterIndex + 1, 13, -1, null, true);
-			if (pick >= 0)
+			get
 			{
-				cam.LockOnCharacterIndex = pick - 1;
-				if (pick > 0) cam.StopTracking();
+				// The original camera follows nobody; the free camera keeps its own choice meanwhile.
+				if (ReSekaiPlayerApp.HasOriginalCamera && player.UseOriginalCamera) return -1;
+				ReSekaiFreeCamera cam = player.FreeCamera;
+				int index = cam.TrackCharacterIndex >= 0 ? cam.TrackCharacterIndex : cam.LockOnCharacterIndex;
+				return index < player.CharacterCount ? index : -1;
 			}
-			if (cam.TrackCharacterIndex >= 0) G.LCaption($"正在跟拍 {MemberTitle(cam.TrackCharacterIndex)}（在「练习」里关闭）");
+		}
+
+		/// <summary>
+		/// Follows a performer, or nobody (-1). The free camera takes over from the content's own; 跟拍 moves the camera
+		/// itself, so the keyframe path gives way to it.
+		/// </summary>
+		private void SetFollow(int index, bool track)
+		{
+			ReSekaiFreeCamera cam = player.FreeCamera;
+			if (index < 0)
+			{
+				cam.StopTracking();
+				cam.LockOnCharacterIndex = -1;
+				return;
+			}
+			followTracks = track;
+			player.UseOriginalCamera = false;
+			if (track)
+			{
+				Timeline.PathPlaybackEnabled = false;
+				cam.StartTracking(index, cam.TrackViewMode);
+			}
+			else
+			{
+				// While the path plays it sets whom the camera looks at, frame by frame.
+				if (!player.Clock.IsPaused) Timeline.PathPlaybackEnabled = false;
+				cam.StopTracking();
+				cam.LockOnCharacterIndex = index;
+			}
+		}
+
+		private void DrawFollowSection(float contentWidth, ReSekaiFreeCamera cam)
+		{
+			if (NobodyToPick())
+			{
+				G.LHeading("跟随角色");
+				G.LCaption("当前无角色登场");
+				return;
+			}
+			if (Event.current.type == EventType.Layout)
+			{
+				followLaidOut = Followed;
+				trackLaidOut = cam.TrackCharacterIndex >= 0;
+			}
+			int followed = followLaidOut;
+			G.LHeading("跟随角色", followed >= 0 ? MemberLine(followed) : null);
+			string[] labels = FollowLabels();
+			int pick = Crowd ? DrawCrowd(contentWidth, labels[0], followed) : G.LSegmented(labels, followed + 1);
+			if (pick >= 0 && pick - 1 != followed) SetFollow(pick - 1, followed >= 0 ? trackLaidOut : followTracks);
+			if (followed < 0) return;
+			GUILayout.Space(4f);
+			int mode = G.LSegmented(FollowModeLabels, trackLaidOut ? 1 : 0);
+			if (mode >= 0 && (mode == 1) != trackLaidOut) SetFollow(followed, mode == 1);
+			if (!trackLaidOut) return;
+			GUILayout.Space(6f);
+			G.LLabel("跟拍方向");
+			int view = G.LSegmented(ReSekaiFreeCamera.TrackViewLabels, (int)cam.TrackViewMode);
+			if (view >= 0 && cam.TrackCharacterIndex >= 0)
+			{
+				cam.StartTracking(cam.TrackCharacterIndex, (ReSekaiFreeCamera.TrackView)view);
+				cam.ResetTrackAngle();
+			}
+			cam.TrackDistance = G.LSliderRow("距离", $"{cam.TrackDistance:F1} 米", cam.TrackDistance, ReSekaiFreeCamera.MinTrackDistance, 12f);
+			if (Input.touchSupported) G.LCaption("右侧拖动：环绕；双指：远近");
+		}
+
+		/// <summary>"3 号 · 天馬咲希", and whether that one is on stage now. Asked again each time: in some shows another performer takes the place.</summary>
+		private string MemberLine(int index)
+		{
+			string name = ReSekaiPractice.MemberName(player.CharacterDataIdOf(index));
+			return (name != null ? $"{index + 1} 号 · {name}" : $"{index + 1} 号") + (OnStageNow(index) ? string.Empty : " · 未登场");
+		}
+
+		private bool focusLaidOut;
+		private string[] focusLabels;
+		private static readonly string[] FocusModeLabels = { "自动", "手动" };
+
+		/// <summary>自动, everyone by number while they fit into the row, 手动.</summary>
+		private string[] FocusLabels()
+		{
+			if (Crowd) return FocusModeLabels;
+			int count = player.CharacterCount;
+			if (focusLabels != null && focusLabels.Length == count + 2) return focusLabels;
+			focusLabels = new string[count + 2];
+			focusLabels[0] = FocusModeLabels[0];
+			for (int i = 1; i <= count; i++) focusLabels[i] = i.ToString();
+			focusLabels[count + 1] = FocusModeLabels[1];
+			return focusLabels;
+		}
+
+		/// <summary>
+		/// 虚化 and 对焦: the free camera's depth of field, recorded in keyframes like the field of view. On the content's own
+		/// camera, which has the content's, a change takes the shot over, as in the 视野 row. The distance row follows what is
+		/// in focus: dragging it sets the focus by hand.
+		/// </summary>
+		private void DrawLensRows(ReSekaiFreeCamera cam)
+		{
+			bool original = ReSekaiPlayerApp.HasOriginalCamera && player.UseOriginalCamera;
+			ReSekaiLens lens = cam.Lens, set = lens;
+			bool was = GUI.enabled;
+			GUI.enabled = was && !cam.DrivenByReplayPath;
+			// On the content's own camera the slider stands at nothing: the free camera's setting is not what shows.
+			float percent = original ? 0f : Mathf.Round(lens.Blur * 100f);
+			// 对焦 only while there is something out of focus: decided in the layout pass, as a drag of 虚化 adds the rows. A path
+			// that goes in and out of blur keeps them.
+			if (Event.current.type == EventType.Layout) focusLaidOut = !original && (lens.Blur > 0f || (cam.DrivenByReplayPath && Timeline.Keyframes.Exists(k => k.blur > 0f)));
+			float picked = ResetSliderRow("虚化", BlurResetHint, original ? "原镜头" : $"{percent:F0}%", percent, 0f, 100f, original ? null : "关闭", out bool sharp);
+			if (sharp && !original) set.Blur = 0f;
+			else if (Mathf.Abs(picked - percent) >= 0.5f) set.Blur = Mathf.Round(picked) / 100f;
+
+			if (focusLaidOut)
+			{
+				string[] labels = FocusLabels();
+				Rect row = G.LRect(36f);
+				const float labelWidth = 64f;   // as the sliders'
+				G.Line(new Rect(row.x, row.y, labelWidth, row.height), "对焦", 12, G.TextDim);
+				int on = lens.Focus == ReSekaiLens.Manual ? labels.Length - 1 : lens.Focus < labels.Length - 1 ? lens.Focus : -1;
+				int mode = G.Segmented(new Rect(row.x + labelWidth + 8f, row.y, row.width - labelWidth - 8f, row.height), labels, on, 13, -1, null, true);
+				if (mode >= 0 && mode != on)
+				{
+					set.Focus = mode == labels.Length - 1 ? ReSekaiLens.Manual : mode;
+					set.Distance = cam.FocusDistance;
+				}
+
+				// The square root gives the near distances, where it matters, more of the slider.
+				float distance = lens.Focus == ReSekaiLens.Manual ? lens.Distance : cam.FocusDistance;
+				float root = Mathf.Sqrt(distance);
+				float dragged = G.LSliderRow("对焦距离", $"{distance:F1} 米", root, Mathf.Sqrt(ReSekaiLens.MinDistance), Mathf.Sqrt(ReSekaiLens.MaxDistance));
+				if (Mathf.Abs(dragged - root) > 0.001f)
+				{
+					set.Focus = ReSekaiLens.Manual;
+					set.Distance = dragged * dragged;
+				}
+			}
+			GUI.enabled = was;
+			if (cam.DrivenByReplayPath) G.LCaption("镜头路径运行中，暂停后可调整视野与虚化");
+			if (focusLaidOut && practice != null && !practice.BlurShown) G.LCaption("「画面」中的「景深与模糊」已关闭，虚化不显示");
+			if (set.Blur == lens.Blur && set.SameFocus(lens)) return;
+			if (original) player.UseOriginalCamera = false;
+			cam.Lens = set;
 		}
 
 		private const string FovLabel = "视野";
 		private static readonly int FovResetHint = "ReSekaiFovReset".GetHashCode();
+		private static readonly int BlurResetHint = "ReSekaiBlurReset".GetHashCode();
+		private static readonly int RollResetHint = "ReSekaiRollReset".GetHashCode();
+
+		/// <summary>
+		/// A slider whose value resets it when clicked. The value is drawn like G.Button's Ghost look but known by a fixed
+		/// hint: G.Button takes its identity from its text, and a number that changes under the slider's own drag would end
+		/// that drag (or lose a click, or the gamepad's ring).
+		/// </summary>
+		private static float ResetSliderRow(string label, int hint, string valueText, float value, float min, float max, string resetTip, out bool reset)
+		{
+			const float labelWidth = 64f, valueWidth = 50f;   // as in G.LSliderRow, so the tracks line up
+			Rect r = G.LRect(G.SliderRowHeight);
+			G.Line(new Rect(r.x, r.y, labelWidth, r.height), label, 12, G.TextDim);
+			Rect v = new Rect(r.xMax - valueWidth, r.y + 3f, valueWidth, r.height - 6f);
+			reset = G.Click(v, hint, out bool hover, out bool down);
+			if (Event.current.type == EventType.Repaint)
+			{
+				if (hover && resetTip != null) G.Round(new Rect(v.x, v.y, v.width + 6f, v.height), v.height * 0.5f, down ? G.Colors.Press : G.Colors.Hover);
+				// The degree sign stands at the left of a full-width box: let the empty part of it hang out, so the digits line up.
+				if (valueText.EndsWith("°")) v.width += 9f;
+				G.Text(v, valueText, 13, G.TextColor, false, TextAnchor.MiddleRight);
+				if (hover && resetTip != null) G.SetTip(resetTip);
+			}
+			return G.Slider(new Rect(r.x + labelWidth + 8f, r.center.y - 14f, r.width - labelWidth - valueWidth - 18f, 28f), value, min, max);
+		}
 
 		/// <summary>
 		/// 视野: the free camera's field of view, usable at any time. On the content's own camera the row shows that
@@ -2127,8 +2354,7 @@ namespace ReSekai
 		/// then applies, so nothing jumps. The value the user picks is remembered for the presets
 		/// (ReSekaiFreeCamera.RememberedFieldOfView, on disk once the drag is over); the value button goes back to 50° and
 		/// forgets it, so the presets keep their own again. While the keyframe path drives the camera it writes the field of
-		/// view every frame, so the row is dimmed; paused, a change sticks and K or 覆盖 stores it in a keyframe. Built here
-		/// rather than with G.LSliderRow, whose value button takes its identity from its text (see below). Named 视野 as
+		/// view every frame, so the row is dimmed; paused, a change sticks and K or 覆盖 stores it in a keyframe. Named 视野 as
 		/// everywhere else (the keyframe list, the remote control's fov).
 		/// </summary>
 		private void DrawFovRow(ReSekaiFreeCamera cam)
@@ -2136,31 +2362,12 @@ namespace ReSekai
 			bool original = ReSekaiPlayerApp.HasOriginalCamera && player.UseOriginalCamera;
 			bool driven = cam.DrivenByReplayPath;
 			float shown = Mathf.Clamp(original && player.MainCamera != null ? player.MainCamera.fieldOfView : cam.FieldOfView, 10f, 110f);
-			const float valueWidth = 46f;
-			float labelWidth = Mathf.Max(60f, Mathf.Ceil(G.Measure(FovLabel, 12)) + 2f);
 			bool was = GUI.enabled;
 			GUI.enabled = was && !driven;
-			Rect r = G.LRect(30f);
-			G.Line(new Rect(r.x, r.y, labelWidth, r.height), FovLabel, 12, G.TextDim);
-			// The value is the reset button, drawn like G.Button's Ghost look but known by a fixed hint: G.Button takes its
-			// identity from its text, and on the MV camera the number follows the shot every frame, which would lose a
-			// click or the gamepad's ring between press and release.
-			Rect v = new Rect(r.xMax - valueWidth, r.y, valueWidth, r.height);
-			bool reset = G.Click(v, FovResetHint, out bool hover, out bool down);
-			if (Event.current.type == EventType.Repaint)
-			{
-				if (hover) G.Round(v, v.height * 0.5f, down ? G.Colors.Press : G.Colors.Hover);
-				G.Text(v, $"{shown:F0}°", 13, G.TextColor, false, TextAnchor.MiddleCenter);
-				if (hover) G.SetTip("点一下恢复默认（50°），机位预设也改回各自的视野");
-			}
-			float picked = G.Slider(new Rect(r.x + labelWidth + 8f, r.y + 3f, r.width - labelWidth - valueWidth - 18f, 24f), shown, 10f, 110f);
+			float picked = ResetSliderRow(FovLabel, FovResetHint, $"{shown:F0}°", shown, 10f, 110f, "恢复默认（50°）", out bool reset);
 			GUI.enabled = was;
-			if (driven)
-			{
-				// Also keeps a gamepad's step on a slider focused before playing from reaching the camera.
-				G.LCaption("镜头路径正在控制视野，暂停后可调整");
-				return;
-			}
+			// Also keeps a gamepad's step on a slider focused before playing from reaching the camera.
+			if (driven) return;
 			if (!reset && Mathf.Abs(picked - shown) < 0.001f) return;
 			// Taking the shot over gives the free camera the shot's field of view, so it comes first.
 			if (original) player.UseOriginalCamera = false;
@@ -2184,17 +2391,9 @@ namespace ReSekai
 			}
 		}
 
-		/// <summary>How a picture of this size is rendered with a profile: in one go, or in several passes put together.</summary>
-		private static string RenderDescription(ReSekaiQualityProfile q, int width, int height)
-		{
-			int grid = ReSekaiRenderQuality.JitterGrid(q, width, height, out float scale);
-			string size = $"{Mathf.RoundToInt(width * scale) & ~1}×{Mathf.RoundToInt(height * scale) & ~1}";
-			return grid > 1 ? $"每帧分 {grid * grid} 次按 {size} 渲染合成" : $"按 {size} 渲染";
-		}
-
 		private string previewFitShown;
 
-		/// <summary>A toast whenever watching cannot get the chosen supersampling or MSAA (the panel also says so in red).</summary>
+		/// <summary>A toast whenever watching cannot get the chosen supersampling or MSAA (the drawer also says so).</summary>
 		private void CheckPreviewFit()
 		{
 			if (ReSekaiCameraContext.IsCameraTaskBusy(player)) return;
@@ -2205,12 +2404,12 @@ namespace ReSekai
 			string notice = null;
 			if (fits + 0.01f < q.superSample)
 			{
-				notice = $"显卡内存不够按 {q.superSample:0.##}× 超采样观看 {size.x}×{size.y}，已降到 {fits:0.##}×（录制会分次渲染，画质不降）";
+				notice = $"显存不足，观看时超采样已降至 {fits:0.##}×，录制不受影响";
 			}
 			else
 			{
 				// The card's own MSAA limit, or its memory (MsaaLowered tells them apart).
-				notice = ReSekaiPlayerSettings.MsaaLowered(q, size.x, size.y, "观看已降到");
+				notice = ReSekaiPlayerSettings.MsaaLowered(q, size.x, size.y, "观看已降至");
 			}
 			string key = notice == null ? null : notice + size;
 			if (key == previewFitShown) return;
@@ -2231,7 +2430,8 @@ namespace ReSekai
 			if (pick >= 0) shot.Format = (ReSekaiScreenshot.ImageFormat)pick;
 			if (shownScreenshotFormat == ReSekaiScreenshot.ImageFormat.Png && ReSekaiScreenshot.CanPng16)
 			{
-				shot.Png16 = G.LSwitchRow("16 位色深", shot.Png16, "文件大一倍，给后期调色用");
+				GUILayout.Space(4f);
+				shot.Png16 = G.LSwitch("16 位色深", shot.Png16, "文件体积约为两倍");
 			}
 
 			GUILayout.Space(6f);
@@ -2253,8 +2453,8 @@ namespace ReSekai
 			for (int i = 0; i < labels.Length; i++)
 			{
 				bool selected = i == (int)shot.Resolution;
-				var at = new Rect(grid.x + pad + cellWidth * (i % perLine), grid.y + pad + (cell + pad) * (i / perLine), cellWidth, cell);
-				if (G.Button(at, labels[i], ReSekaiIcon.None, Look.Ghost, selected, bold: selected))
+				var place = new Rect(grid.x + pad + cellWidth * (i % perLine), grid.y + pad + (cell + pad) * (i / perLine), cellWidth, cell);
+				if (G.Button(place, labels[i], ReSekaiIcon.None, Look.Ghost, selected, bold: selected))
 					shot.Resolution = (ReSekaiScreenshot.ResolutionPreset)i;
 			}
 			GUILayout.Space(4f);
@@ -2265,18 +2465,19 @@ namespace ReSekai
 				G.LLabel("画质");
 				pick = G.LSegmented(ReSekaiScreenshot.QualitySourceLabels, shot.UseRecordQuality ? 0 : 1);
 				if (pick >= 0) shot.UseRecordQuality = pick == 0;
-				string lowered = ReSekaiPlayerSettings.MsaaLowered(chosen.Quality, chosen.Width, chosen.Height, "截屏降到");
-				G.LCaption($"{chosen.Quality.Summary()}。{RenderDescription(chosen.Quality, chosen.Width, chosen.Height)}"
-					+ (lowered != null ? $"。{lowered}。" : "。"), G.TextDim);
 			}
 
 			GUILayout.Space(6f);
 #if UNITY_ANDROID && !UNITY_EDITOR
-			G.LCaption("存到相册 " + ReSekaiPaths.AndroidPictures + "（Android 9 及更早存到应用目录）");
+			G.LLabel("保存位置");
+			G.LCaption("相册 " + ReSekaiPaths.AndroidPictures + "（Android 9 及更早版本为应用目录）", G.TextDim);
 #else
-			G.LLabel("保存到");
-			G.LCaption(ReSekaiPaths.Pictures, G.TextDim);
-			if (G.LButton("打开文件夹", ReSekaiIcon.Folder)) OpenFolder(ReSekaiPaths.Pictures);
+			G.LLabel("保存位置");
+			var folder = new G.Row(G.LRect(40f), 6f);
+			if (G.Button(folder.FromRight(40f), null, ReSekaiIcon.Folder, Look.Panel, tip: "打开文件夹")) OpenFolder(ReSekaiPaths.Pictures);
+			Rect at = folder.Rest();
+			G.Line(at, ReSekaiPaths.Pictures, 12, G.TextDim, false, TextAnchor.MiddleLeft, ReSekaiFont.Mono);
+			if (Event.current.type == EventType.Repaint && G.Hover(at)) G.SetTip(ReSekaiPaths.Pictures);
 #endif
 		}
 
@@ -2284,9 +2485,11 @@ namespace ReSekai
 		{
 			var button = new Rect(box.x + 16f, box.yMax - 16f - 48f, box.width - 32f, 48f);
 			G.Fill(new Rect(button.x, button.y - 10f, button.width, 1f), G.Hairline);
-			if (G.Button(button, Application.isMobilePlatform ? "截屏" : "截屏（F12）", ReSekaiIcon.Image, Look.Accent, fontSize: 15)) TakeScreenshot();
+			if (G.Button(button, "截屏", ReSekaiIcon.Image, Look.Accent, fontSize: 15, hint: Application.isMobilePlatform ? null : "F12")) TakeScreenshot();
 			return button.y - 10f;
 		}
+
+		private bool pngLaidOut;
 
 		private void DrawRecordTab()
 		{
@@ -2301,8 +2504,16 @@ namespace ReSekai
 				rec.Mode = Modes[pick];
 				changed = true;
 			}
+			// Of the recording's profile, but about the file: beside the format it belongs to. As this pass was laid out.
+			if (Event.current.type == EventType.Layout) pngLaidOut = rec.Mode == ReSekaiOfflineRecorder.OutputMode.PngSequence;
+			if (pngLaidOut)
+			{
+				GUILayout.Space(4f);
+				bool deep = G.LSwitch("16 位色深", ReSekaiPlayerSettings.RecordPng16, "文件体积约为两倍");
+				if (deep != ReSekaiPlayerSettings.RecordPng16) ReSekaiPlayerSettings.RecordPng16 = deep;
+			}
 			GUILayout.Space(4f);
-			G.LLabel("画面");
+			G.LLabel("画面类型");
 			// The note under the choice follows the kind as this pass was laid out, so a pick does not add or drop a line
 			// within its own event.
 			ReSekaiPanoramaKind laidOut = rec.Panorama;
@@ -2342,7 +2553,7 @@ namespace ReSekai
 				changed = true;
 			}
 			GUILayout.Space(6f);
-			bool audio = G.LSwitchRow(ReSekaiPlayerApp.HasLipSync ? "录声音和 MC 口型" : "录声音", rec.IncludeAudio, "要先实时播放一遍");
+			bool audio = G.LSwitch(ReSekaiPlayerApp.HasLipSync ? "录制声音与口型" : "录制声音", rec.IncludeAudio, "需先实时播放一遍");
 			if (audio != rec.IncludeAudio)
 			{
 				rec.IncludeAudio = audio;
@@ -2398,12 +2609,12 @@ namespace ReSekai
 			string what;
 			switch (kind)
 			{
-				case ReSekaiPanoramaKind.Mono360: what = "以机位为中心录下四周，B站、YouTube、手机和头显都能转着看。"; break;
-				case ReSekaiPanoramaKind.Mono180: what = "只录机位前方的半圈（单眼）。"; break;
-				case ReSekaiPanoramaKind.Stereo180: what = "左右眼各录前方半圈，用头显看有立体感。"; break;
-				default: what = "左右眼都录四周，用头显看有立体感；每帧要渲染约 60 次，比其他慢得多。"; break;
+				case ReSekaiPanoramaKind.Mono360: what = "全景画面，支持 B 站、YouTube 与头显"; break;
+				case ReSekaiPanoramaKind.Mono180: what = "前方 180° 画面，单眼"; break;
+				case ReSekaiPanoramaKind.Stereo180: what = "前方 180° 立体画面，适合头显"; break;
+				default: what = "全景立体画面，适合头显；渲染耗时较长"; break;
 			}
-			return what + "画面朝机位的水平方向、保持水平；暗角、镜头光晕这类屏幕效果不录。建议固定机位，戴头显时镜头移动容易晕。";
+			return what + "\n不含暗角、光晕等屏幕效果，建议使用固定机位";
 		}
 
 		/// <summary>How much the recording will take and the button that starts it, at the bottom of the drawer. Returns its top.</summary>
@@ -2421,7 +2632,7 @@ namespace ReSekai
 			string blocked = rec.Mode == ReSekaiOfflineRecorder.OutputMode.Video
 				? rec.VideoUnavailableReason ?? ReSekaiOfflineRecorder.EncoderUnavailableReason(ReSekaiRenderQuality.Record)
 					?? ReSekaiOfflineRecorder.PanoramaUnavailableReason(rec.Panorama, ReSekaiRenderQuality.Record) : null;
-			string warn = blocked ?? (tooShort ? "录制范围至少 0.1 秒，请重新设置起点或终点" : noSpace ? "保存位置所在磁盘空间不足（需另外预留 1 GB）" : null);
+			string warn = blocked ?? (tooShort ? "录制范围至少为 0.1 秒" : noSpace ? "磁盘空间不足，需额外预留 1 GB" : null);
 
 			float w = box.width - 32f;
 			float warnHeight = warn != null ? G.ParagraphHeight(warn, 12, w) + 4f : 0f;
@@ -2435,24 +2646,19 @@ namespace ReSekai
 			GUI.enabled = enabled && blocked == null && !noSpace && !tooShort && !ReSekaiCameraContext.IsCameraTaskBusy(player);
 			if (G.Button(new Rect(foot.x, foot.yMax - 48f, w, 48f), "开始录制", ReSekaiIcon.Record, Look.Accent, fontSize: 15))
 			{
-				string audioNote = rec.IncludeAudio ? $"先实时播放 {ReSekaiClock.FormatClock(rangeEndMs - rangeStartMs)} 录声音，再逐帧渲染。" : "不含声音，MC 嘴不会动。";
+				string audioNote = rec.IncludeAudio ? $"先实时播放并录制声音（{ReSekaiClock.FormatClock(rangeEndMs - rangeStartMs)}），再逐帧渲染。"
+					: ReSekaiPlayerApp.HasLipSync ? "不含声音与口型。" : "不含声音。";
 				string renderNote;
 				if (rec.Panorama != ReSekaiPanoramaKind.None)
 				{
-					Vector2Int view = rec.PanoramaViewSize(ReSekaiRenderQuality.Record);
-					Vector2Int baseView = ReSekaiPanorama.BaseViewSize(rec.Panorama, rec.Width, rec.Height);
-					renderNote = $"{ReSekaiPanorama.Describe(rec.Panorama)}：每帧渲染 {ReSekaiPanorama.RenderCount(rec.Panorama, rec.Width, rec.Height)} 个方向（最大 {view.x}×{view.y}）再拼起来，比普通录制慢得多。"
-						+ ReSekaiPlayerSettings.MsaaCut(ReSekaiRenderQuality.Record, baseView.x, baseView.y);
+					renderNote = $"{ReSekaiPanorama.Describe(rec.Panorama)}：每帧渲染 {ReSekaiPanorama.RenderCount(rec.Panorama, rec.Width, rec.Height)} 个方向并拼接，耗时较长。";
 				}
 				else
 				{
-					int grid = ReSekaiRenderQuality.JitterGrid(ReSekaiRenderQuality.Record, rec.Width, rec.Height, out float scale);
-					renderNote = (grid > 1
-						? $"显卡内存放不下一次 {ReSekaiRenderQuality.Record.superSample:0.##}× 超采样：每帧分 {grid * grid} 次按 {Mathf.RoundToInt(rec.Width * scale)}×{Mathf.RoundToInt(rec.Height * scale)} 渲染再合成，画质不变，比一次渲染稍慢（像素总量一样，多出每次渲染的固定开销）。"
-						: scale > 1.01f ? $"按 {Mathf.RoundToInt(rec.Width * scale)}×{Mathf.RoundToInt(rec.Height * scale)} 渲染。" : string.Empty)
-						+ ReSekaiPlayerSettings.MsaaCut(ReSekaiRenderQuality.Record, rec.Width, rec.Height);
+					int grid = ReSekaiRenderQuality.JitterGrid(ReSekaiRenderQuality.Record, rec.Width, rec.Height, out _);
+					renderNote = grid > 1 ? $"每帧分 {grid * grid} 次渲染合成，画质不变。" : string.Empty;
 				}
-				Ask($"{rec.Width}×{rec.Height} {rec.Fps} 帧，{frames} 帧，约 {Gb(bytes)}。{renderNote}\n{audioNote}", () => rec.StartRender(rangeStartMs, rangeEndMs));
+				Ask($"{rec.Width}×{rec.Height}，{rec.Fps} 帧/秒，共 {frames} 帧\n预计 {Gb(bytes)}。{renderNote}\n{audioNote}", () => rec.StartRender(rangeStartMs, rangeEndMs));
 			}
 			GUI.enabled = enabled;
 			return foot.y - 10f;
@@ -2462,12 +2668,13 @@ namespace ReSekai
 		{
 			if (!ReSekaiOfflineRecorder.CanChooseOutputRoot)
 			{
-				G.LCaption("MP4 存到相册 " + ReSekaiPaths.AndroidMovies + "，图片序列存到应用目录");
+				G.LLabel("保存位置");
+				G.LCaption("MP4：相册 " + ReSekaiPaths.AndroidMovies + "；图片序列：应用目录", G.TextDim);
 				return;
 			}
 			string current = ReSekaiOfflineRecorder.OutputRoot;
 			if (outputDirInput == null) outputDirInput = current;
-			G.LLabel("保存到（新录制生效）");
+			G.LLabel("保存位置");
 			var row = new G.Row(G.LRect(40f), 6f);
 			string typed = outputDirInput.Trim();
 			// A folder typed in is taken with the button that otherwise goes back to the default one.
@@ -2496,7 +2703,7 @@ namespace ReSekai
 			}
 			outputDirInput = ReSekaiOfflineRecorder.OutputRoot;
 			GUIUtility.keyboardControl = 0;
-			Toast("新录制会保存到 " + outputDirInput, 4f);
+			Toast("保存位置已改为 " + outputDirInput, 4f);
 		}
 
 		private void EnsureRange()

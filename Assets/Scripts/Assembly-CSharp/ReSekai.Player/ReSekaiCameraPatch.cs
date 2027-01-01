@@ -21,6 +21,7 @@ namespace ReSekai
 		private const float OutsideRotDegEps = 1e-3f;
 		private const float OutsideFovEps = 1e-3f;
 		private const float OutsideRollEps = 1e-3f;
+		private const float OutsideBlurEps = 1e-4f;
 
 		public static bool IsExtendedListRequest(JObject args) =>
 			args != null && (args["range_ms"] != null || args["format"] != null || args["neighbors"] != null);
@@ -157,6 +158,7 @@ namespace ReSekai
 			int startIdx = LowerBound(liveBefore, startAbs);
 			int endIdx = LowerBound(liveBefore, endAbs);
 			int removedCount = endIdx - startIdx;
+			WarnLostBlur(liveBefore, startIdx, endIdx, keysArr, warnings);
 
 			var conflicts = new JArray();
 			if (replacementKeys.Count > 0)
@@ -312,7 +314,7 @@ namespace ReSekai
 		public static void ParsePoseSpec(
 			JObject ko, string label, int characterCount, bool allowForward,
 			out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx,
-			out bool usedRotation, List<string> warnings = null)
+			out bool usedRotation, out ReSekaiLens lens, List<string> warnings = null)
 		{
 			if (!TryReadVec3(ko["position_m"], out pos))
 				throw new ApiException(400, "INVALID_KEY", $"{label}.position_m 必须是 3 个有限数值");
@@ -322,6 +324,7 @@ namespace ReSekai
 				throw new ApiException(400, "INVALID_KEY", $"{label}.fov_y_deg 必须在 10 到 110 之间");
 
 			lockOnIdx = OptInt(ko, "follow", 0, 0, characterCount, "INVALID_KEY") - 1;
+			lens = ParseLens(ko, label, characterCount);
 
 			bool hasRot = HasValue(ko["rotation_xyzw"]);
 			bool hasLookAt = HasValue(ko["look_at_m"]);
@@ -376,6 +379,35 @@ namespace ReSekai
 			}
 		}
 
+		/// <summary>dof / focus / focus_distance_m as the keyframes tool has them: none is a sharp picture, a distance alone focuses by hand.</summary>
+		private static ReSekaiLens ParseLens(JObject ko, string label, int characterCount)
+		{
+			var lens = new ReSekaiLens { Distance = ReSekaiLens.DefaultDistance };
+			if (HasValue(ko["dof"]))
+			{
+				if (!TryReadFloat(ko["dof"], out float dof) || dof < 0f || dof > 100f)
+					throw new ApiException(400, "INVALID_KEY", $"{label}.dof 必须在 0 到 100 之间");
+				lens.Blur = (float)((double)ko["dof"] / 100.0);   // in double: what the list gave comes back to the bit
+			}
+			if (HasValue(ko["focus_distance_m"]))
+			{
+				if (!TryReadFloat(ko["focus_distance_m"], out lens.Distance) || lens.Distance < ReSekaiLens.MinDistance || lens.Distance > ReSekaiLens.MaxDistance)
+					throw new ApiException(400, "INVALID_KEY", $"{label}.focus_distance_m 必须在 {ReSekaiLens.MinDistance} 到 {ReSekaiLens.MaxDistance} 之间");
+				lens.Focus = ReSekaiLens.Manual;
+			}
+			lens.Focus = OptInt(ko, "focus", lens.Focus, ReSekaiLens.Manual, characterCount, "INVALID_KEY");
+			return lens;
+		}
+
+		/// <summary>Whoever does not know of the depth of field sends keyframes without it, which would take the user's away unnoticed.</summary>
+		private static void WarnLostBlur(IReadOnlyList<CamKey> before, int start, int end, JArray replacement, List<string> warnings)
+		{
+			int blurred = 0, without = 0;
+			for (int i = start; i < end; i++) { if (before[i].blur > 0f) blurred++; }
+			foreach (JToken key in replacement) { if (!HasValue(key["dof"])) without++; }
+			if (blurred > 0 && without > 0) warnings.Add($"区间内原有 {blurred} 个关键帧带虚化，替换数据中有 {without} 个没有给 dof，将按 0（不虚化）写入");
+		}
+
 		public static List<CamKey> ParseLosslessKeyframes(
 			JArray arr, long clockStartMs, long clockEndMs, long minAllowedAbsMs, int characterCount,
 			bool enforceRange = false, long rangeStartAbs = 0L, long rangeEndAbs = 0L, List<string> warnings = null)
@@ -405,13 +437,13 @@ namespace ReSekai
 				}
 
 				ParsePoseSpec(ko, $"keyframes[{i}]", characterCount, allowForward: true,
-					out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out _, warnings);
+					out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out _, out ReSekaiLens lens, warnings);
 
 				parsed.Add(new CamKey
 				{
 					timeMs = absMs, px = pos.x, py = pos.y, pz = pos.z,
 					rx = rot.x, ry = rot.y, rz = rot.z, rw = rot.w,
-					fov = fov, roll = roll, lockOnCharIndex = lockOnIdx, ease = ease
+					fov = fov, roll = roll, lockOnCharIndex = lockOnIdx, ease = ease, Lens = lens
 				});
 			}
 
@@ -436,6 +468,9 @@ namespace ReSekai
 			["rotation_xyzw"] = new JArray(new JValue(k.rx), new JValue(k.ry), new JValue(k.rz), new JValue(k.rw)),
 			["roll_deg"] = new JValue(k.roll),
 			["fov_y_deg"] = new JValue(k.fov),
+			["dof"] = k.blur * 100.0,
+			["focus"] = k.focus,
+			["focus_distance_m"] = new JValue(k.focusDistance),
 			["follow"] = k.lockOnCharIndex + 1,
 			["ease"] = EaseNames[(int)k.ease]
 		};
@@ -453,6 +488,9 @@ namespace ReSekai
 				["forward"] = new JArray(Math.Round(f.x, 4), Math.Round(f.y, 4), Math.Round(f.z, 4)),
 				["fov"] = Math.Round(k.fov, 2),
 				["roll"] = Math.Round(k.roll, 2),
+				["dof"] = Math.Round(k.blur * 100f, 1),
+				["focus"] = k.focus,
+				["focus_distance"] = Math.Round(k.focusDistance, 2),
 				["follow"] = k.lockOnCharIndex + 1
 			};
 		}
@@ -602,6 +640,15 @@ namespace ReSekai
 			return 2.0 * Math.Atan2(Math.Sqrt(rx * rx + ry * ry + rz * rz), Math.Abs(rw)) * (180.0 / Math.PI);
 		}
 
+		private static bool SameLens(ReSekaiLensPull a, ReSekaiLensPull b)
+		{
+			if (Mathf.Abs(a.From.Blur - b.From.Blur) > OutsideBlurEps) return false;
+			if (a.From.Blur <= OutsideBlurEps) return true;   // all sharp: what is in focus does not show
+			if (!a.From.SameFocus(b.From)) return false;
+			bool pullA = a.Weight > 0f && !a.From.SameFocus(a.To), pullB = b.Weight > 0f && !b.From.SameFocus(b.To);
+			return pullA == pullB && (!pullA || (a.To.SameFocus(b.To) && Mathf.Abs(a.Weight - b.Weight) <= OutsideBlurEps));
+		}
+
 		private static void EvaluateOutsideRangeDiff(
 			IReadOnlyList<CamKey> before, IReadOnlyList<CamKey> after, long rangeStartAbs, long rangeEndAbs,
 			long clockStartMs, long clockEndMs, out int changeCount, out long? firstChangedRelMs)
@@ -662,14 +709,15 @@ namespace ReSekai
 				double t = probes[i];
 				if (t - prev < 1e-4 || (t >= rangeStartAbs && t < rangeEndAbs)) continue;
 				prev = t;
-				bool hasA = ReSekaiReplayTimeline.Evaluate(before, t, out Vector3 pa, out Quaternion qa, out float fa, out float ra, out int la);
-				bool hasB = ReSekaiReplayTimeline.Evaluate(after, t, out Vector3 pb, out Quaternion qb, out float fb, out float rb, out int lb);
+				bool hasA = ReSekaiReplayTimeline.Evaluate(before, t, out Vector3 pa, out Quaternion qa, out float fa, out float ra, out int la, out ReSekaiLensPull lensA);
+				bool hasB = ReSekaiReplayTimeline.Evaluate(after, t, out Vector3 pb, out Quaternion qb, out float fb, out float rb, out int lb, out ReSekaiLensPull lensB);
 				bool changed = hasA != hasB || (hasA && (
 					Vector3.Distance(pa, pb) > OutsidePosEps
 					|| QuaternionAngleDegDouble(EffectiveCameraRotation(qa, ra), EffectiveCameraRotation(qb, rb)) > OutsideRotDegEps
 					|| Mathf.Abs(fa - fb) > OutsideFovEps
 					|| Mathf.Abs(Mathf.DeltaAngle(ra, rb)) > OutsideRollEps
-					|| la != lb));
+					|| la != lb
+					|| !SameLens(lensA, lensB)));
 				if (changed)
 				{
 					changeCount++;

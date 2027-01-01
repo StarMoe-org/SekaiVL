@@ -230,6 +230,9 @@ namespace ReSekai
 					["near_m"] = new JValue(main.nearClipPlane),
 					["far_m"] = new JValue(main.farClipPlane),
 					["aspect"] = new JValue(main.aspect),
+					["dof"] = cam.Lens.Blur * 100.0,
+					["focus"] = cam.Lens.Focus,
+					["focus_distance_m"] = new JValue(cam.FocusDistance),
 					["follow"] = cam.LockOnCharacterIndex + 1,
 					["track"] = cam.TrackCharacterIndex + 1,
 					["use_keyframes"] = tl.PathPlaybackEnabled

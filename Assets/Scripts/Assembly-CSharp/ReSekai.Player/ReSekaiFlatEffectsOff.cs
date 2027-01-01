@@ -40,6 +40,7 @@ namespace ReSekai
 			overrideProfile.Add<Sekai.Rendering.Components.IncidentLight>().incidentLightUse.Override(false);
 			overrideProfile.Add<Sekai.Rendering.Components.DirectionalBlur>().blurStrength.Override(0f);
 			overrideProfile.Add<Sekai.Rendering.Components.ScreenDistortion>().IntensityAmount.Override(0f);
+			overrideProfile.Add<Sekai.Rendering.Components.SekaiDof>().focalLength.Override(0f);
 			var neutral = new Color(0.5f, 0.5f, 0.5f, 1f);
 			var overlay = overrideProfile.Add<Sekai.Rendering.Components.LightOverlay>();
 			overlay.brightColor.Override(neutral);

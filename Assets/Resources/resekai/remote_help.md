@@ -80,7 +80,7 @@ print(call("status", include=["capabilities", "capture_context"]))
 ### status `{include?}`
 不传参数时与旧版完全一致。可传 `include: ["capabilities", "capture_context"]`（未知项自动忽略），在列表页、加载中、演出里和录制中均可安全调用：
 - `capabilities`：`{contract_version, camera_api, lossless_keyframes, patch_range, seekable, final_pose, export_poses, audio_cache, temp_keyframes_record, stage_events, contact_sheet, preview, same_keyframe_ms, min_keyframe_spacing_ms, replays_isolated}`（启动时可加 `-replays-sandbox` 或 `-replays-dir <绝对路径>` 隔离用户存档与 `VLResume` 偏好）。
-- `capture_context`：未就绪时返回 `{contract_version, ready:false, source_id:null, mode:null, version_token:null, timeline_revision:null, replays_isolated}`；演出就绪时返回 `source_id`、`mode`、`version_token`、`timeline_revision`、`timeline_load_state`、`clock`（相对 `StartMs` 的毫秒 `time_ms`/`duration_ms` 及 `start_ms`/`end_ms`/`simulation_fps`/`frame_ms`）、`chapter`、`track`、`stage`（`center_m`/`up`/`toward_audience`/`audience_right`/`front_yaw_deg`）、`camera_full`（单精度 `position_m`/`rotation_xyzw`/`roll_deg`/`fov_y_deg`/`near_m`/`far_m`/`aspect`）、`view` 和 `cast`。
+- `capture_context`：未就绪时返回 `{contract_version, ready:false, source_id:null, mode:null, version_token:null, timeline_revision:null, replays_isolated}`；演出就绪时返回 `source_id`、`mode`、`version_token`、`timeline_revision`、`timeline_load_state`、`clock`（相对 `StartMs` 的毫秒 `time_ms`/`duration_ms` 及 `start_ms`/`end_ms`/`simulation_fps`/`frame_ms`）、`chapter`、`track`、`stage`（`center_m`/`up`/`toward_audience`/`audience_right`/`front_yaw_deg`）、`camera_full`（单精度 `position_m`/`rotation_xyzw`/`roll_deg`/`fov_y_deg`/`dof`/`focus`/`focus_distance_m`/`near_m`/`far_m`/`aspect`）、`view` 和 `cast`。
 基础返回内容按所在页面不同：
 - 每个页面都有 `update {current,latest,newer,page,state,auto}`：程序启动时（一天最多一次，可在设置里关）查 GitHub 上 StarMoe-org 的最新发布，newer 为 true 表示有新版本。
 - 在列表页：`screen`、`busy`、`message`、`progress`。
@@ -91,8 +91,8 @@ print(call("status", include=["capabilities", "capture_context"]))
   - `chapters [{index,label,start,end,current}]`
   - `characters`（人数）
   - `cast [{n,id,name,shown?}]`（`shown` 为 false 是这时不在台上）
-  - `camera {position,forward,fov,follow,keyframes,use_keyframes,track,track_view?,track_distance?}`
-  - `practice {mirror,loop {enabled,active,gap,start,end},counting_down,bookmarks [{index,time,label}],member,solo,stickers,has_stickers,effects,hidden_renderers,blur,blur_removed,blur_now,map}`
+  - `camera {position,forward,fov,dof,focus,focus_distance,follow,keyframes,use_keyframes,track,track_view?,track_distance?}`
+  - `practice {mirror,loop {enabled,active,gap,start,end},counting_down,bookmarks [{index,time,label}],member,solo,cast,stickers,has_stickers,effects,hidden_renderers,blur,blur_removed,blur_now,map,window}`
   - `quality {active,output_size,render_size}`
   - `recorder {busy,stage,progress,status,last_result,last_output,last_ok,audio_cache_id?,audio_reused?,requested_range_ms?,effective_cache_range_ms?,frame_range?,first_live_us?,last_live_us?}`
 
@@ -112,32 +112,34 @@ action 可选：
 
 返回 `{time, paused, speed, chapter}`。
 
-### camera `{preset?, position?, look_at?, fov?, roll?, follow?, use_keyframes, track?, track_view?, track_distance?}`
+### camera `{preset?, position?, look_at?, fov?, roll?, dof?, focus?, focus_distance?, follow?, use_keyframes, track?, track_view?, track_distance?}`
 直接摆当前机位。preset 可选 front、close、high、left、right。
 - 改机位会关掉关键帧机位，除非同时传 `use_keyframes:true`。
 - 只传 `{"use_keyframes":true}` 就是打开关键帧机位。
 - `follow`：镜头看向第 n 个角色，只转向、不移动。
+- `dof`：自由镜头的虚化（景深强度），0–100，0 为关闭。`focus`：0 自动（看向或跟拍的角色，没有就取最靠近画面中央的），n 第 n 个角色，-1 手动；`focus_distance`：手动对焦距离（米，0.5–50），只给它就转为手动。practice 的 `blur` 关掉时虚化也不显示。
 - `track`：跟拍第 n 个角色（0 停止，机位留在原处）。镜头随这个角色在舞台上移动，方向固定、不随角色转身：`track_view` 为 front（从观众席方向，面对面看脸）、back（在身后，和角色同一朝向）、left、right、top（俯视），`track_distance` 为距离（米，1.5–20，默认 5）。开始跟拍时视角设为 40°，同时给的 fov 优先。用手绕着转过之后，再给一次 track_view（同一个也行）会转回这个方向本来的角度。给 preset、position 或 look_at 会停止跟拍。
 
 返回当前机位。
 
 ### keyframes `{action, …}`
-编辑用户的镜头关键帧（运镜）。旧 action 均返回 `keyframes`、`use_keyframes`、`can_undo`、`can_redo`、`schemes`。
+编辑用户的镜头关键帧（运镜）。旧 action 均返回 `keyframes`（每项 `{index,time,ease,position,forward,fov,roll,dof,focus,focus_distance,follow}`）、`use_keyframes`、`can_undo`、`can_redo`、`schemes`。
 
 各 action：
 - `list`：只读。
   - **旧格式**（不传 `format`/`range_ms`/`neighbors`）：返回全量四舍五入列表（供兼容旧脚本）。注意旧 `list → set` 会舍入位置/朝向并把显式 `roll` 限制到 ±45°，编辑含大角度滚转或局部修改时请改用下面的无损接口。
-  - **无损区间扩展**：`{action:"list", format:"lossless", range_ms?:[start_ms, end_ms), neighbors?:0..8}`。严格只读（禁止混入 `use_keyframes` 等变更参数，否则报 `400 READ_ONLY_VIOLATION`）。返回 `source_id`、`version_token`、`revision`、`total`、`count_in_range`、单精度无损关键帧 `{index, time_ms, position_m, rotation_xyzw, fov_y_deg, roll_deg, follow, ease}`，以及区间外 `read_only_neighbors` / `read_only_neighbors_ms`。
+  - **无损区间扩展**：`{action:"list", format:"lossless", range_ms?:[start_ms, end_ms), neighbors?:0..8}`。严格只读（禁止混入 `use_keyframes` 等变更参数，否则报 `400 READ_ONLY_VIOLATION`）。返回 `source_id`、`version_token`、`revision`、`total`、`count_in_range`、单精度无损关键帧 `{index, time_ms, position_m, rotation_xyzw, fov_y_deg, roll_deg, dof, focus, focus_distance_m, follow, ease}`，以及区间外 `read_only_neighbors` / `read_only_neighbors_ms`。
 - `patch_range`：**无状态区间替换**（默认 `dry_run:true` 只读预演，`dry_run:false` 原子备份并落盘提交）。
   - 请求：`{action:"patch_range", range_ms:[start_ms, end_ms), keyframes:[…], dry_run?:true, expected_version_token?:"…", expected_revision?:n, expected_source_id?:"…", backup_name?:"…", use_keyframes?:bool, allow_outside_changes?:false}`。
-  - 每条无损帧支持 `{time_ms, position_m, rotation_xyzw, roll_deg, fov_y_deg, follow, ease}`（保留原始四元数与连续滚转角，无 ±45° 截断；亦支持 `look_at_m` 或 `forward` 配合 `roll_deg` 新建姿态）。最小合法关键帧间隔为 **9 ms**（`<= 8 ms` 即 `SameKeyframeMs` 视为同帧冲突报 `400 INVALID_KEY`）。区间为左闭右开 `[start_ms, end_ms)`（如需覆盖或删除恰好在演出终点 `Clock.EndMs` 的关键帧，可传 `end_ms = duration_ms + 1`）。
+  - 每条无损帧支持 `{time_ms, position_m, rotation_xyzw, roll_deg, fov_y_deg, dof, focus, focus_distance_m, follow, ease}`（保留原始四元数与连续滚转角，无 ±45° 截断；亦支持 `look_at_m` 或 `forward` 配合 `roll_deg` 新建姿态）。最小合法关键帧间隔为 **9 ms**（`<= 8 ms` 即 `SameKeyframeMs` 视为同帧冲突报 `400 INVALID_KEY`）。区间为左闭右开 `[start_ms, end_ms)`（如需覆盖或删除恰好在演出终点 `Clock.EndMs` 的关键帧，可传 `end_ms = duration_ms + 1`）。
+  - 虚化和对焦：`dof`（0–100，默认 0 不虚化）、`focus`（同 camera，默认 0 自动）、`focus_distance_m`（米，0.5–50；只给它就转为手动对焦）。**没给 `dof` 就按 0 写入**，修改原有镜头时请保留 `list` 返回的这三项；会丢掉原有虚化时，`warnings` 里有提示。区间外的虚化或对焦变化也计入 `outside_pose_changes`。
   - `dry_run:true`（默认）不写盘、不改内存，返回 `applied:false`、`version_token`、`revision`、`removed_keys`、`inserted_keys`、`outside_changed`、`outside_pose_changes`、`first_changed_ms`、`conflicts`、`can_apply`（受影响外邻段按全局 60 Hz 仿真网格及段内四分点检测）。
   - `dry_run:false` 必须提供 `expected_version_token`（防跨实例 ABA 写入；可额外附带 `expected_revision` 做双重校验）；若工作文件损坏或包含不受支持的格式/版本报 `409 WORKFILE_CORRUPTED`，若影响区间外相邻镜头切线且未显式传 `allow_outside_changes:true` 报 `409 OUTSIDE_RANGE_CHANGED`；若传 `backup_name` 先做非覆盖备份（重名报 `409 BACKUP_EXISTS`）；再写盘工作文件（支持 `File.Replace` 的桌面平台原子替换，失败报 `500 SAVE_FAILED`，内存零变更）；成功后产生恰好 1 步撤销并递增 `revision` / `version_token`。
 - `set {keyframes:[…]}`：旧版整套替换，作为一步可以撤销。
   - 每项需要 `time`、`position`，以及 `look_at` 或 `forward`。
-  - 可选字段：`fov`（默认 50）、`roll`（默认 0，旧接口限制 ±45°）、`follow`（默认 0）、`ease`（默认 smooth）。
+  - 可选字段：`fov`（默认 50）、`roll`（默认 0，旧接口限制 ±45°）、`dof`（默认 0）、`focus`（默认 0）、`focus_distance`、`follow`（默认 0）、`ease`（默认 smooth）。
   - 旧版秒级接口建议两个关键帧至少间隔 0.01 秒（引擎精确判重阈值 `SameKeyframeMs = 8 ms`，即 ≥ 9 ms 合法）。
-- `add {time?, position?, look_at?/forward?, fov?, roll?, follow?, ease?}`：添加一个关键帧。没给的机位参数取当前机位。
+- `add {time?, position?, look_at?/forward?, fov?, roll?, dof?, focus?, focus_distance?, follow?, ease?}`：添加一个关键帧。没给的机位参数取当前机位。
 - `update {index, …}`：修改第 index 个（从 1 开始）。给 time 就把它移到这一秒（先校验全部参数与时间冲突，失败时不改坏原关键帧）。
 - `delete {index}`、`clear`、`undo`、`redo`。
 - 命名方案（用户可以在界面里切换）：
@@ -166,7 +168,7 @@ action 可选：
 
 ### contact_sheet `{times_ms:[…], cameras:[…], tile_width?=480, aspect?=16/9, size_px?, format?="jpg", jpeg_quality?=90, settle_frames?=3, quality?, output_dir?}`
 - 同帧多机位干净原图拼图（与 `record`、`export_poses` 互斥）：`times_ms`（1–8 个相对演出起点毫秒时刻）为行，`cameras`（1–8 个临时机位）为列；同一行冻结在同一仿真帧渲染所有机位，保留真实舞台大屏、粒子、追光与观众，不绘制任何叠加框。
-- 每个机位可带可选 `id`/`label`，并在三种写法中选一种：`position_m`+`rotation_xyzw`（无损）、`position_m`+`look_at_m`，或内联无损 `keyframes`（支持 `fov_y_deg`/`roll_deg` 与 `follow`）。
+- 每个机位可带可选 `id`/`label`，并在三种写法中选一种：`position_m`+`rotation_xyzw`（无损）、`position_m`+`look_at_m`，或内联无损 `keyframes`（支持 `fov_y_deg`/`roll_deg`、`follow` 与 `dof`/`focus`/`focus_distance_m`，不给就不虚化）。
 - 返回并写出 `contact_sheet.jpg|png` 与 `sheet_meta.json`（含 `render_mode:"seek_still"`、总尺寸、单格尺寸及每格 `rect_px` 和精确相机位姿），供外部工具按需叠加 2D 骨骼/边距；结束后完整恢复原自由相机、跟踪态、播放头与关键帧状态。
 - `contact_sheet` 为跳转定帧渲染（`seek_still`），用于权威核验机位角度、构图与安全边距；动态追光、粒子或渐变曝光效果请以连续 `record` 为准。
 
@@ -201,12 +203,13 @@ action 可选：
 - `action`：`next_spot`/`prev_spot` 换观看位置（开始的位置、正面、近景、台上、左侧、右侧、高远），`recenter` 回到当前位置的起点，`turn_left`/`turn_right` 转身 30°。`move` 沿视线水平走 [右, 上, 前]（米），`look` [转身度数, 低头度数]（低头只用于预览）。
 - 返回 `{mode, rendering, status, eye_size, fps, refresh_hz, headset_tracked, hands, submitted, submit_error, spot, head, head_yaw, head_pitch}`；`snapshot:true` 另附窗口里的左右眼画面。开始录制会自动关掉 VR。
 
-### practice `{mirror?, loop_start?, loop_end?, loop?, clear_loop?, gap?, bookmark?, index?, time?, label?, member?, solo?, stickers?, effects?, blur?, map?, map_size?, map_side?, map_camera?}`
-学舞蹈用的练习功能，和界面「练习」抽屉是同一份。不给参数只返回状态（字段同 status 的 practice，另加 time、paused）。
+### practice `{mirror?, loop_start?, loop_end?, loop?, clear_loop?, gap?, bookmark?, index?, time?, label?, member?, solo?, cast?, stickers?, effects?, blur?, map?, map_size?, map_side?, map_camera?, window?, window_member?, window_framing?, window_size?, window_facing?, window_alone?}`
+学舞蹈用的练习功能，与界面的「练习」「画面」抽屉同步。不给参数只返回状态（字段同 status 的 practice，另加 time、paused）。
 - `mirror`：屏幕画面左右镜像；VR 里是整个场景左右对调，转头和走动仍照常。截图（ui=false）和录像不镜像；ui=true 截的是屏幕，是镜像的。
 - 区间循环：`loop_start`、`loop_end`（秒），两个都给就打开循环；`loop` 开关（打开时不在区间里会跳到起点）；`clear_loop:true` 清除。放到终点时回到起点。`gap`（0–3 秒）：回到起点后先暂停倒数这么久再接着放，倒数时 `counting_down` 为 true。录制时不循环。
 - 书签：`bookmark` 为 add（`time` 默认当前时间，可带 `label`）、rename（`index`、`label`）、delete（`index`）、go（`index`，跳过去）、loop（`index`：从这个书签到下一个设为循环并跳到开头）、clear。
 - `member`（从 1 开始）加 `solo:true`：只显示这个成员，其他人不画出来（截图、录像和舞台大屏里也是）。跟拍用 camera 的 track。
+- `cast`：显示哪些角色。`"all"` 全部，`"none"` 都不显示（只剩舞台），或成员序号的数组，例如 `[1,3]`。手里的道具和 cut-in 里的同一角色一起处理，截图、录像和舞台大屏里也是；只对这一次播放有效。`solo:true` 等于只有 `member` 一人的数组。
 - `stickers`：叠在镜头上的贴纸（`has_stickers` 为 false 时这场演出没有，开关不起作用）。
 - `effects`：粒子和光斑特效。
 - `blur`：景深、柔焦、动感/放射模糊和画面扭曲（内容自带的画面后期）。status 的 `blur_now` 列出内容此刻打开的种类（depth_of_field、soft_focus、motion_blur、distortion，不管开关），`blur_removed` 为 true 表示正被去掉。
@@ -214,8 +217,9 @@ action 可选：
   - `centre`：地图中心。`[0,0]` 是主舞台；不是时画面在另一处布景，下面的位置都从那里算起。单位是米，x 向观众的右边，y 远离观众。
   - `members [{n,on_stage,x,y,in_picture,facing}]`：`on_stage` 为 false 表示此刻不在这处布景或没有显示；`in_picture` 表示在画面里；`facing` 为 0 时身体正对观众，90 朝观众的右边。
   - `camera {shown,x,y,height,facing,down,fov}`：`facing` 同上，`down` 是向下看的度数。
+- `window`：小窗（屏幕上另开一个画面，单独跟拍一名角色；截图、截屏和录像里没有，screenshot 的 `ui:true` 截的是屏幕，里面有）。`window_member` 为第几个角色，0 为自动（镜头正在看向或跟拍的角色，没有就是 1 号），只对这一次播放有效；`window_framing` 为 face、half、full；`window_size` 为 small、medium、large；`window_facing` 让机位随角色转身，始终在正面（默认关，固定在观众一侧）；`window_alone` 在小窗里不显示其他角色（默认开，主画面不受影响）。状态里的 `window` 有 `filming`（实际在拍第几个）和 `now`：live 正常，away 角色未登场，hidden 角色被 `cast` 隐藏，none 没有显示（关闭、录制中或正在编辑时间轴）。
 - `hidden_renderers`：此刻被隐藏的渲染器个数，用来确认隐藏生效。
-- 镜像、停顿秒数、贴纸和特效开关是全局设置，下次打开还在；循环区间和书签按演出保存，再打开时区间还在但不自动循环。
+- 镜像、停顿秒数、贴纸和特效开关、走位图和小窗的设置是全局设置，下次打开还在；循环区间和书签按演出保存，再打开时区间还在但不自动循环。
 
 ## 5. 镜头关键帧的确切行为
 
@@ -229,7 +233,7 @@ action 可选：
   - `ease`：smoothstep，两端速度为 0，也就是缓入缓出。
   - `cut`：镜头停在上一个关键帧的机位，到这个关键帧的时刻直接跳过来。用它来分镜头。
 - **插值方式**：
-  - 位置、朝向、fov、roll 都用同一个插值权重。
+  - 位置、朝向、fov、roll、dof 都用同一个插值权重。前后两帧 `focus` 不同时，焦点从前一个目标慢慢移到后一个。
   - 朝向按四元数插值，插值的是方向，不是 look_at 那个点。所以两个关键帧看向不同的目标时，中间不一定一直对着某个点。要一直对准一个在移动的人，就加密关键帧，或者用 follow。
   - look_at 只在写入时换算成朝向；无损接口保存与回读精确四元数 `rotation_xyzw` 和连续 `roll_deg`。
 - **follow**：

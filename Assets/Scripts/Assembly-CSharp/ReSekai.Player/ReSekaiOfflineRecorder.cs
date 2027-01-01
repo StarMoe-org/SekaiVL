@@ -387,9 +387,9 @@ namespace ReSekai
 			{
 				bool? gpu = ReSekaiRenderQuality.CanUseGpuEncoder;
 				bool apple = ReSekaiRenderQuality.AppleEncoder;
-				if (gpu == null) return apple ? "正在检测硬件编码器，稍等一两秒" : "正在检测显卡编码器，稍等一两秒";
-				if (gpu == false) return apple ? "这台 Mac 不能用硬件编码（需要带 hevc_videotoolbox 的 ffmpeg）" : "这台电脑不能用显卡编码（需要 NVIDIA 显卡和带 hevc_nvenc 的 ffmpeg）";
-				if (apple && q.chroma444) return "Mac 的硬件编码不支持 4:4:4，请关掉「4:4:4 全色度」或改用 H.265";
+				if (gpu == null) return apple ? "正在检测硬件编码器…" : "正在检测显卡编码器…";
+				if (gpu == false) return apple ? "无法使用硬件编码：需要支持 hevc_videotoolbox 的 ffmpeg" : "无法使用显卡编码：需要 NVIDIA 显卡和支持 hevc_nvenc 的 ffmpeg";
+				if (apple && q.chroma444) return "Mac 的硬件编码不支持 4:4:4，请关闭「高级编码选项」中的「4:4:4 色度采样」，或改用 H.265";
 			}
 #endif
 			return null;
@@ -1237,11 +1237,14 @@ namespace ReSekai
 			else if (JitterGrid > 1) source = RenderJittered(player.MainCamera, source, Width, Height, JitterGrid, ref accumTarget, ref accumMaterial);
 			ReSekaiFrameFormat format = sink.Format;
 			float dither = Quality.dither && format != ReSekaiFrameFormat.Rgba16 ? 1f / 255f : 0f;
+			RenderTexture captioned = panorama != null ? null : player.FrontView.WithCaption(source);
+			if (captioned != null) source = captioned;
 			ReSekaiRenderQuality.Configure(captureMaterial, source, Width, Height, player.FrontView.VisibleFade, dither, sink.TopRowFirst);
 			// HDR is for videos: an image sequence stays the SDR picture.
 			int hdr = Mode == OutputMode.Video && format == ReSekaiFrameFormat.Rgba16 ? Mathf.Clamp(Quality.hdr, 0, 3) : 0;
 			if (hdr > 0) captureMaterial.SetVector("_VLHdr", new Vector4(ReSekaiRenderQuality.HdrReferenceWhite, ReSekaiRenderQuality.HdrPeakOf(Quality), hdr == 1 ? 1f : 2f, 0f));
 			Graphics.Blit(source, captureTarget, captureMaterial, format == ReSekaiFrameFormat.Nv12 ? 1 : format == ReSekaiFrameFormat.Rgba16 ? (hdr > 0 ? 3 : 2) : 0);
+			if (captioned != null) RenderTexture.ReleaseTemporary(captioned);
 
 			if (SystemInfo.supportsAsyncGPUReadback)
 			{

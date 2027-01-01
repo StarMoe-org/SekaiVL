@@ -60,9 +60,9 @@ namespace ReSekai
 	/// </summary>
 	public abstract class ReSekaiVRBase : MonoBehaviour
 	{
-		public static readonly string[] ModeLabels = { "关", "预览", "SteamVR" };
-		public static readonly string[] ScaleLabels = { "低", "中", "高", "超高" };
-		public static readonly string[] TurnLabels = { "每次 30°", "连续" };
+		public static readonly string[] ModeLabels = { "关闭", "预览", "SteamVR" };
+		public static readonly string[] ScaleLabels = { "低", "中", "高", "最高" };
+		public static readonly string[] TurnLabels = { "分段 30°", "平滑" };
 
 		/// <summary>The largest eye pictures, in the size the headset asks for: on a Quest about as many pixels as its screens have.</summary>
 		public const float MaxScale = 1.3f;
@@ -166,11 +166,11 @@ namespace ReSekai
 			{
 				if (problem != null) return problem;
 				if (mode == ReSekaiVRMode.Off) return null;
-				if (!rendering) return mode == ReSekaiVRMode.Headset ? "正在等头显…" : "正在启动 SteamVR…（第一次要十几秒）";
+				if (!rendering) return mode == ReSekaiVRMode.Headset ? "正在等待头显…" : "正在启动 SteamVR…（首次约需十几秒）";
 				string where = SpotLabel ?? "";
 				string eyes = $"每只眼 {eyeSize.x}×{eyeSize.y}，{1f / Mathf.Max(1e-3f, smoothedFrameSec):F0} 帧/秒";
 				if (mode == ReSekaiVRMode.Preview) return $"位置：{where}；{eyes}";
-				string headset = hmdValid ? $"头显 {refreshHz:F0} Hz" : mode == ReSekaiVRMode.Headset ? "头显没有位置" : "头显没有位置（看看 SteamVR 窗口）";
+				string headset = hmdValid ? $"头显 {refreshHz:F0} Hz" : mode == ReSekaiVRMode.Headset ? "未获取头显位置" : "未获取头显位置，请查看 SteamVR 窗口";
 				return $"位置：{where}；{headset}；{eyes}";
 			}
 		}
@@ -310,8 +310,8 @@ namespace ReSekai
 			problem = null;
 			if (wanted != ReSekaiVRMode.Off)
 			{
-				problem = !Supported ? "只有 Windows 版能用 VR"
-					: (Headset != null) != (wanted == ReSekaiVRMode.Headset) ? "这台设备不能用这种方式" : CannotStart();
+				problem = !Supported ? "仅 Windows 版支持 VR"
+					: (Headset != null) != (wanted == ReSekaiVRMode.Headset) ? "此设备不支持该方式" : CannotStart();
 				if (problem != null) return;
 			}
 			StopRendering();
@@ -332,7 +332,7 @@ namespace ReSekai
 			Camera camera = EyeCamera;
 			if (camera == null)
 			{
-				Off("没有可以渲染的镜头");
+				Off("没有可渲染的镜头");
 				return;
 			}
 			renderCamera = camera;
@@ -389,7 +389,7 @@ namespace ReSekai
 			}
 			if (mode == ReSekaiVRMode.Headset && Headset == null)
 			{
-				Off("头显断开了");
+				Off("头显已断开");
 				return;
 			}
 			if (mode == ReSekaiVRMode.Headset && !rendering)
@@ -856,7 +856,7 @@ namespace ReSekai
 		{
 			try
 			{
-				if (!OpenVR.IsRuntimeInstalled()) return "没有找到 SteamVR：先在 Steam 里装好 SteamVR";
+				if (!OpenVR.IsRuntimeInstalled()) return "未找到 SteamVR，请先在 Steam 中安装";
 				var error = EVRInitError.None;
 				OpenVR.Init(ref error, EVRApplicationType.VRApplication_Scene);
 				switch (error)
@@ -864,12 +864,12 @@ namespace ReSekai
 					case EVRInitError.None: return null;
 					case EVRInitError.Init_HmdNotFound:
 					case EVRInitError.Init_HmdNotFoundPresenceFailed:
-						return "SteamVR 没有找到头显：连好头显（或打开 SteamVR 的虚拟头显）再试";
+						return "SteamVR 未找到头显，请连接后重试";
 					case EVRInitError.Init_InstallationNotFound:
 					case EVRInitError.Init_InstallationCorrupt:
 					case EVRInitError.Init_VRClientDLLNotFound:
 					case EVRInitError.Init_PathRegistryNotFound:
-						return "没有找到 SteamVR：先在 Steam 里装好 SteamVR";
+						return "未找到 SteamVR，请先在 Steam 中安装";
 					default:
 						return "SteamVR 启动失败：" + OpenVR.GetStringForHmdError(error) + $"（{(int)error}）";
 				}
@@ -915,7 +915,7 @@ namespace ReSekai
 			{
 				OpenVR.Shutdown();
 				system = null;
-				return "SteamVR 没有画面合成器（是不是只开了 SteamVR 的后台？）";
+				return "SteamVR 画面合成器未运行";
 			}
 			found.SetTrackingSpace(ETrackingUniverseOrigin.TrackingUniverseStanding);
 			uint width = 0, height = 0;
@@ -943,7 +943,7 @@ namespace ReSekai
 			{
 				OpenVR.Shutdown();
 				system = null;
-				return "SteamVR 版本太旧，接口对不上";
+				return "SteamVR 版本过旧";
 			}
 			IntPtr function = Marshal.ReadIntPtr(table, (int)Marshal.OffsetOf(typeof(IVRCompositor), "Submit"));
 			submit = Marshal.GetDelegateForFunctionPointer<SubmitWithPose>(function);
@@ -988,7 +988,7 @@ namespace ReSekai
 				if (vrEvent.eventType == (uint)EVREventType.VREvent_Quit)
 				{
 					system.AcknowledgeQuit_Exiting();
-					Off("SteamVR 关掉了");
+					Off("SteamVR 已关闭");
 					return false;
 				}
 			}

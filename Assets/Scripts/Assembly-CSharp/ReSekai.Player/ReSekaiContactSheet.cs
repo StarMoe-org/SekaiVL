@@ -42,6 +42,7 @@ namespace ReSekai
 			public Quaternion Rotation;
 			public float RollDeg, FovYDeg = 50f;
 			public int FollowSlot; // 1-based; 0 = none
+			public ReSekaiLens Lens;
 			public IReadOnlyList<ReSekaiReplayTimeline.CameraKeyframe> Keyframes;
 		}
 
@@ -126,13 +127,14 @@ namespace ReSekai
 				else
 				{
 					ReSekaiCameraPatch.ParsePoseSpec(co, $"cameras[{i}]", characterCount, allowForward: false,
-						out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out _);
+						out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out _, out ReSekaiLens lens);
 					spec.Kind = CameraSpecKind.Pose;
 					spec.Position = pos;
 					spec.Rotation = rot;
 					spec.FovYDeg = fov;
 					spec.RollDeg = roll;
 					spec.FollowSlot = lockOnIdx + 1;
+					spec.Lens = lens;
 				}
 				list.Add(spec);
 			}
@@ -140,16 +142,17 @@ namespace ReSekai
 		}
 
 		private static void ResolveSpecPose(CameraSpec spec, long absTimeMs,
-			out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnZeroBased)
+			out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnZeroBased, out ReSekaiLensPull lens)
 		{
 			if (spec.Kind == CameraSpecKind.Keyframes)
 			{
-				if (!ReSekaiReplayTimeline.Evaluate(spec.Keyframes, absTimeMs, out pos, out rot, out fov, out roll, out lockOnZeroBased))
+				if (!ReSekaiReplayTimeline.Evaluate(spec.Keyframes, absTimeMs, out pos, out rot, out fov, out roll, out lockOnZeroBased, out lens))
 					throw new InvalidOperationException($"机位 {spec.Id} 关键帧路径为空，无法在 {absTimeMs} ms 求值");
 				return;
 			}
 			pos = spec.Position; rot = spec.Rotation; fov = spec.FovYDeg; roll = spec.RollDeg;
 			lockOnZeroBased = spec.FollowSlot > 0 ? spec.FollowSlot - 1 : -1;
+			lens = new ReSekaiLensPull(spec.Lens);
 		}
 
 		// ------------------------------------------------------------------ rendering coroutine
@@ -174,6 +177,7 @@ namespace ReSekai
 			bool savedOriginalCam = player.UseOriginalCamera;
 			ReSekaiFreeCamera.CameraSnapshot savedCamState = player.FreeCamera != null ? player.FreeCamera.CaptureState() : default;
 			RenderTexture prevActiveRt = RenderTexture.active;
+			ReSekaiPractice practice = ReSekaiPractice.Of(player);
 
 			int rows = req.TimesAbsMs.Length, cols = req.Cameras.Count;
 			int tileW = req.TileWidth, tileH = req.TileHeight;
@@ -235,11 +239,13 @@ namespace ReSekai
 						for (int c = 0; c < cols; c++)
 						{
 							CameraSpec spec = req.Cameras[c];
-							ResolveSpecPose(spec, targetAbsMs, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx);
+							ResolveSpecPose(spec, targetAbsMs, out Vector3 pos, out Quaternion rot, out float fov, out float roll, out int lockOnIdx, out ReSekaiLensPull lens);
 							if (player.FreeCamera != null)
 							{
 								player.FreeCamera.SetPoseImmediate(pos, rot, fov, roll, lockOnIdx);
+								player.FreeCamera.SetLens(lens);
 								if (lockOnIdx >= 0) { player.FreeCamera.UpdateLockOnAim(); player.FreeCamera.ApplyToCamera(); }
+								practice?.ApplyLens(true);
 							}
 							else
 							{
@@ -273,6 +279,9 @@ namespace ReSekai
 								["roll_deg"] = new JValue(roll),
 								["fov_y_deg"] = new JValue(mainCam.fieldOfView),
 								["aspect"] = Math.Round((double)tileAspect, 7),
+								["dof"] = lens.From.Blur * 100.0,
+								["focus"] = lens.From.Focus,
+								["focus_distance_m"] = new JValue(player.FreeCamera != null ? player.FreeCamera.FocusDistance : lens.From.Distance),
 								["follow"] = lockOnIdx >= 0 ? lockOnIdx + 1 : 0
 							});
 						}

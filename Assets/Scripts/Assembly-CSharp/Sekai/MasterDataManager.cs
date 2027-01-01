@@ -12,28 +12,89 @@ namespace Sekai
 {
 	public class MasterDataManager : global::CP.SingletonMonoBehaviour<global::Sekai.MasterDataManager>
 	{
-		private Dictionary<int, MasterVirtualLive> virtualLives = new Dictionary<int, MasterVirtualLive>();
-		private Dictionary<int, MasterCharacter3D> character3ds = new Dictionary<int, MasterCharacter3D>();
-		private Dictionary<int, MasterCostume3D> costume3ds = new Dictionary<int, MasterCostume3D>();
-		private Dictionary<(int, UnitType), MasterCostume3DModel> costume3dModels = new Dictionary<(int, UnitType), MasterCostume3DModel>();
-		private Dictionary<int, MasterGameCharacter> gameCharacters = new Dictionary<int, MasterGameCharacter>();
-		private Dictionary<int, MasterGameCharacterUnit> gameCharacterUnits = new Dictionary<int, MasterGameCharacterUnit>();
-		private Dictionary<int, MasterOutsideCharacter> outsideCharacters = new Dictionary<int, MasterOutsideCharacter>();
-		private Dictionary<int, MasterMusic> musics = new Dictionary<int, MasterMusic>();
-		private Dictionary<int, MasterMusicVocal> musicVocals = new Dictionary<int, MasterMusicVocal>();
-		private Dictionary<int, MasterMusicAll> musicAlls = new Dictionary<int, MasterMusicAll>();
-		private Dictionary<int, MasterPenlight> penlights = new Dictionary<int, MasterPenlight>();
-		private Dictionary<int, MasterPenlightColor> penlightColors = new Dictionary<int, MasterPenlightColor>();
-		private Dictionary<int, MasterPenlightColorModel> penlightColorModels = new Dictionary<int, MasterPenlightColorModel>();
-		private Dictionary<int, List<MasterSubGameCharacterPenlightColorModel>> subPenlightColorsByGroup = new Dictionary<int, List<MasterSubGameCharacterPenlightColorModel>>();
-		private Dictionary<int, MasterSubGameCharacterPenlightColorModel> subPenlightColorsById = new Dictionary<int, MasterSubGameCharacterPenlightColorModel>();
-		private Dictionary<int, MasterAvatarMotion> avatarMotions = new Dictionary<int, MasterAvatarMotion>();
-		private Dictionary<int, MasterVirtualItem> virtualItems = new Dictionary<int, MasterVirtualItem>();
-		private Dictionary<string, string> configs = new Dictionary<string, string>();
-		private Dictionary<int, MasterVirtualLiveBackgroundMusic> vlBackgroundMusics = new Dictionary<int, MasterVirtualLiveBackgroundMusic>();
+		/// <summary>
+		/// The tables of one server. SekaiVL can have several: Japan's and those of the other server a live is played from;
+		/// the getters answer from the one in use (<see cref="Use"/>).
+		/// </summary>
+		public sealed class Tables
+		{
+			internal string version;
+			internal Dictionary<int, MasterVirtualLive> virtualLives = new Dictionary<int, MasterVirtualLive>();
+			internal Dictionary<int, MasterCharacter3D> character3ds = new Dictionary<int, MasterCharacter3D>();
+			internal Dictionary<int, MasterCostume3D> costume3ds = new Dictionary<int, MasterCostume3D>();
+			internal Dictionary<(int, UnitType), MasterCostume3DModel> costume3dModels = new Dictionary<(int, UnitType), MasterCostume3DModel>();
+			internal Dictionary<int, MasterGameCharacter> gameCharacters = new Dictionary<int, MasterGameCharacter>();
+			internal Dictionary<int, MasterGameCharacterUnit> gameCharacterUnits = new Dictionary<int, MasterGameCharacterUnit>();
+			internal Dictionary<int, MasterOutsideCharacter> outsideCharacters = new Dictionary<int, MasterOutsideCharacter>();
+			internal Dictionary<int, MasterMusic> musics = new Dictionary<int, MasterMusic>();
+			internal Dictionary<int, MasterMusicVocal> musicVocals = new Dictionary<int, MasterMusicVocal>();
+			internal Dictionary<int, MasterMusicAll> musicAlls = new Dictionary<int, MasterMusicAll>();
+			internal Dictionary<int, MasterPenlight> penlights = new Dictionary<int, MasterPenlight>();
+			internal Dictionary<int, MasterPenlightColor> penlightColors = new Dictionary<int, MasterPenlightColor>();
+			internal Dictionary<int, MasterPenlightColorModel> penlightColorModels = new Dictionary<int, MasterPenlightColorModel>();
+			internal Dictionary<int, List<MasterSubGameCharacterPenlightColorModel>> subPenlightColorsByGroup = new Dictionary<int, List<MasterSubGameCharacterPenlightColorModel>>();
+			internal Dictionary<int, MasterSubGameCharacterPenlightColorModel> subPenlightColorsById = new Dictionary<int, MasterSubGameCharacterPenlightColorModel>();
+			internal Dictionary<int, MasterAvatarMotion> avatarMotions = new Dictionary<int, MasterAvatarMotion>();
+			internal Dictionary<int, MasterVirtualItem> virtualItems = new Dictionary<int, MasterVirtualItem>();
+			internal Dictionary<string, string> configs = new Dictionary<string, string>();
+			internal Dictionary<int, MasterVirtualLiveBackgroundMusic> vlBackgroundMusics = new Dictionary<int, MasterVirtualLiveBackgroundMusic>();
+		}
 
-		public bool IsLoaded { get; private set; }
-		public string LoadedDataVersion { get; private set; } = string.Empty;
+		private Tables now = new Tables();
+
+		private Dictionary<int, MasterVirtualLive> virtualLives => now.virtualLives;
+		private Dictionary<int, MasterCharacter3D> character3ds => now.character3ds;
+		private Dictionary<int, MasterCostume3D> costume3ds => now.costume3ds;
+		private Dictionary<(int, UnitType), MasterCostume3DModel> costume3dModels => now.costume3dModels;
+		private Dictionary<int, MasterGameCharacter> gameCharacters => now.gameCharacters;
+		private Dictionary<int, MasterGameCharacterUnit> gameCharacterUnits => now.gameCharacterUnits;
+		private Dictionary<int, MasterOutsideCharacter> outsideCharacters => now.outsideCharacters;
+		private Dictionary<int, MasterMusic> musics => now.musics;
+		private Dictionary<int, MasterMusicVocal> musicVocals => now.musicVocals;
+		private Dictionary<int, MasterMusicAll> musicAlls => now.musicAlls;
+		private Dictionary<int, MasterPenlight> penlights => now.penlights;
+		private Dictionary<int, MasterPenlightColor> penlightColors => now.penlightColors;
+		private Dictionary<int, MasterPenlightColorModel> penlightColorModels => now.penlightColorModels;
+		private Dictionary<int, List<MasterSubGameCharacterPenlightColorModel>> subPenlightColorsByGroup => now.subPenlightColorsByGroup;
+		private Dictionary<int, MasterSubGameCharacterPenlightColorModel> subPenlightColorsById => now.subPenlightColorsById;
+		private Dictionary<int, MasterAvatarMotion> avatarMotions => now.avatarMotions;
+		private Dictionary<int, MasterVirtualItem> virtualItems => now.virtualItems;
+		private Dictionary<string, string> configs => now.configs;
+		private Dictionary<int, MasterVirtualLiveBackgroundMusic> vlBackgroundMusics => now.vlBackgroundMusics;
+
+		private readonly Dictionary<string, Tables> loaded = new Dictionary<string, Tables>();
+
+		/// <summary>The tables in use are there.</summary>
+		public bool IsLoaded => now.version != null;
+		public string LoadedDataVersion => now.version ?? string.Empty;
+
+		/// <summary>
+		/// The tables of a server (its key) from now on; false when they are not loaded (<see cref="Put"/>). Nothing of the
+		/// game may be at work with the ones before.
+		/// </summary>
+		public bool Use(string server)
+		{
+			now = loaded.TryGetValue(server, out Tables tables) ? tables : new Tables();
+			return now.version != null;
+		}
+
+		/// <summary>The version that is loaded of a server; null when there is none.</summary>
+		public string VersionOf(string server) => loaded.TryGetValue(server, out Tables tables) ? tables.version : null;
+
+		public Tables TablesOf(string server) => loaded.TryGetValue(server, out Tables tables) ? tables : null;
+
+		public void Put(string server, Tables tables)
+		{
+			bool inUse = loaded.TryGetValue(server, out Tables before) && before == now;
+			loaded[server] = tables;
+			if (inUse) now = tables;
+		}
+
+		/// <summary>Frees a server's tables; those in use stay.</summary>
+		public void Drop(string server)
+		{
+			if (loaded.TryGetValue(server, out Tables tables) && tables != now) loaded.Remove(server);
+		}
 
 		public TimeSpan BaseUtcOffset => TimeSpan.FromHours(9);
 		public DateTime LoginServerDate => DateTime.UtcNow + BaseUtcOffset;
@@ -61,13 +122,12 @@ namespace Sekai
 
 		public override void OnInitialize()
 		{
-			IsLoaded = false;
 		}
 
-		public async UniTask LoadFromCacheDirectoryAsync(string dirPath, string dataVersion, Action<string> onProgress = null)
+		/// <summary>Reads a folder of tables, off the main thread.</summary>
+		public static UniTask<Tables> ReadAsync(string dirPath, string dataVersion)
 		{
-			onProgress?.Invoke("Parsing MasterData JSON...");
-			await ReSekai.ReSekaiWeb.Run(() =>
+			return ReSekai.ReSekaiWeb.Run(() =>
 			{
 				var vlList = ReadJsonArray<MasterVirtualLive>(Path.Combine(dirPath, "virtualLives.json"));
 				var c3dList = ReadJsonArray<MasterCharacter3D>(Path.Combine(dirPath, "character3ds.json"));
@@ -202,34 +262,39 @@ namespace Sekai
 					if (!string.IsNullOrEmpty(x.configKey)) newCfg[x.configKey] = x.value;
 				}
 
-				virtualLives = newVl;
-				vlBackgroundMusics = newVlBgm;
-				character3ds = newC3d;
-				costume3dModels = newCm;
-				gameCharacters = newGc;
-				gameCharacterUnits = newGcu;
-				outsideCharacters = newOc;
-				musics = newM;
-				musicVocals = newMv;
-				musicAlls = newMusicAll;
-				penlights = newPl;
-				penlightColors = newPlc;
-				penlightColorModels = newPlcm;
-				subPenlightColorsByGroup = newSplcGroup;
-				subPenlightColorsById = newSplcId;
-				avatarMotions = newAm;
-				virtualItems = newVi;
-				configs = newCfg;
-				LoadedDataVersion = dataVersion;
-				IsLoaded = true;
+				return new Tables
+				{
+					version = dataVersion,
+					virtualLives = newVl,
+					vlBackgroundMusics = newVlBgm,
+					character3ds = newC3d,
+					costume3dModels = newCm,
+					gameCharacters = newGc,
+					gameCharacterUnits = newGcu,
+					outsideCharacters = newOc,
+					musics = newM,
+					musicVocals = newMv,
+					musicAlls = newMusicAll,
+					penlights = newPl,
+					penlightColors = newPlc,
+					penlightColorModels = newPlcm,
+					subPenlightColorsByGroup = newSplcGroup,
+					subPenlightColorsById = newSplcId,
+					avatarMotions = newAm,
+					virtualItems = newVi,
+					configs = newCfg
+				};
 			});
-			onProgress?.Invoke($"MasterData ready ({virtualLives.Count} Virtual Lives)");
 		}
+
+		/// <summary>One table of a folder; empty when it is not there.</summary>
+		public static List<T> ReadTable<T>(string folder, string table) => ReadJsonArray<T>(Path.Combine(folder, table + ".json"));
 
 		private static List<T> ReadJsonArray<T>(string path)
 		{
-			if (!File.Exists(path)) return new List<T>();
-			using var sr = new StreamReader(path);
+			string folder = Path.GetDirectoryName(path), table = Path.GetFileNameWithoutExtension(path);
+			if (!ReSekai.ReSekaiTables.Exists(folder, table)) return new List<T>();
+			using var sr = new StreamReader(ReSekai.ReSekaiTables.Open(folder, table));
 			using var jr = new JsonTextReader(sr);
 			var serializer = new JsonSerializer
 			{

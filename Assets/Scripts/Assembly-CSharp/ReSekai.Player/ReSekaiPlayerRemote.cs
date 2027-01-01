@@ -73,6 +73,9 @@ namespace ReSekai
 							+ "\"},"
 						+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
 						+ "\"fov\":{\"type\":\"number\",\"description\":\"视野（FOV），度\"},\"roll\":{\"type\":\"number\"},"
+						+ "\"dof\":{\"type\":\"number\",\"description\":\"虚化（景深强度）0–100，0 为关闭\"},"
+						+ "\"focus\":{\"type\":\"integer\",\"description\":\"对焦：0 自动（看向或跟拍的角色，没有就取最靠近画面中央的），n 第几个角色，-1 手动（用 focus_distance）\"},"
+						+ "\"focus_distance\":{\"type\":\"number\",\"description\":\"手动对焦距离，米（0.5–50）；只给它就转为手动\"},"
 						+ "\"follow\":{\"type\":\"integer\",\"description\":\"镜头看向第几个角色（只转向，不移动），0 为不看\"},"
 						+ "\"track\":{\"type\":\"integer\",\"description\":\"跟拍第几个角色：镜头随这个角色在舞台上移动，方向固定对着舞台（不随角色转身），0 为停止跟拍（机位留在原处）\"},"
 						+ "\"track_view\":{\"type\":\"string\",\"enum\":[\"front\",\"back\",\"left\",\"right\",\"top\"],\"description\":\"跟拍方向，以观众席为正面：front 面对面看脸，back 在身后、和角色同一朝向，left、right 两侧，top 俯视\"},"
@@ -96,18 +99,25 @@ namespace ReSekai
 						+ "\"index\":{\"type\":\"integer\",\"description\":\"书签序号，从 1 开始\"},\"time\":{\"type\":\"number\",\"description\":\"秒\"},\"label\":{\"type\":\"string\",\"description\":\"书签名（最多 24 字）\"},"
 						+ "\"member\":{\"type\":\"integer\",\"description\":\"练习的成员，从 1 开始，0 为不选\"},"
 						+ "\"solo\":{\"type\":\"boolean\",\"description\":\"只显示 member 这一个人，其他成员不画出来（录像里也是）\"},"
+						+ "\"cast\":{\"description\":\"显示哪些角色：\\\"all\\\" 全部，\\\"none\\\" 都不显示（只剩舞台），或成员序号的数组，例如 [1,3]；手里的道具一起隐藏，截图和录像里也是；只对这一次播放有效\"},"
 						+ "\"stickers\":{\"type\":\"boolean\",\"description\":\"" + ReSekaiPlayer.Words(ReSekaiPlayerApp.Noun, "原镜头叠在画面上的贴纸、文字和画框（自由镜头下总是隐藏）") + "\"},"
 						+ "\"effects\":{\"type\":\"boolean\",\"description\":\"粒子和光斑特效\"},"
 						+ "\"blur\":{\"type\":\"boolean\",\"description\":\"景深、柔焦、动感模糊和画面扭曲" + (ReSekaiPlayerApp.HasOriginalCamera ? "（自由镜头下总是关掉）" : "") + "\"},"
 						+ "\"map\":{\"type\":\"boolean\",\"description\":\"走位图：屏幕上的俯视小图，圆点是成员站位，尖角是身体朝向（录像里没有）；打开时返回每个人的位置（on_stage 为 false 是这时不在台上或没有显示）、是否在画面里和相机的位置；centre 不是 [0,0] 时，画面在另一处布景，位置都从那里算起\"},"
 						+ "\"map_camera\":{\"type\":\"boolean\",\"description\":\"走位图上画出相机和它拍到的范围（默认开）\"},"
 						+ "\"map_size\":{\"type\":\"string\",\"enum\":[\"small\",\"medium\",\"large\"]},"
-						+ "\"map_side\":{\"type\":\"string\",\"enum\":[\"auto\",\"top\",\"bottom\"],\"description\":\"走位图上观众在哪边；auto：镜像时在上，否则在下\"}}"),
-					Description = "练习模式（学舞蹈用）：镜像、区间循环（重来前停顿倒数）、分段书签、只看一人、走位图、隐藏贴纸、特效和画面模糊。不给参数只返回当前状态。跟拍用 camera 的 track。循环点和书签按歌自动保存。" },
+						+ "\"map_side\":{\"type\":\"string\",\"enum\":[\"auto\",\"top\",\"bottom\"],\"description\":\"走位图上观众在哪边；auto：镜像时在上，否则在下\"},"
+						+ "\"window\":{\"type\":\"boolean\",\"description\":\"小窗：屏幕上另开一个画面，单独跟拍一名角色（截图、截屏和录像里没有，screenshot 的 ui 为 true 时有）\"},"
+						+ "\"window_member\":{\"type\":\"integer\",\"description\":\"小窗拍第几个角色，从 1 开始；0 自动：镜头正在看向或跟拍的角色，没有就是 1 号；只对这一次播放有效\"},"
+						+ "\"window_framing\":{\"type\":\"string\",\"enum\":[\"face\",\"half\",\"full\"],\"description\":\"小窗的景别：脸、半身、全身\"},"
+						+ "\"window_size\":{\"type\":\"string\",\"enum\":[\"small\",\"medium\",\"large\"]},"
+						+ "\"window_facing\":{\"type\":\"boolean\",\"description\":\"小窗的机位随角色转身，始终在正面（默认关，固定在观众一侧）\"},"
+						+ "\"window_alone\":{\"type\":\"boolean\",\"description\":\"小窗里不显示其他角色（默认开），主画面不受影响\"}}"),
+					Description = "练习模式（学舞蹈用）：镜像、区间循环（重来前停顿倒数）、分段书签、只看一人、走位图、小窗、隐藏贴纸、特效和画面模糊。不给参数只返回当前状态。跟拍用 camera 的 track。循环点和书签按歌自动保存。" },
 				new Tool { Name = "keyframes", Run = (r, c) => r.EditKeyframes(c),
 					Schema = Schema("{\"action\":{\"type\":\"string\",\"enum\":[\"list\",\"set\",\"add\",\"update\",\"delete\",\"clear\",\"undo\",\"redo\",\"save_scheme\",\"load_scheme\",\"list_schemes\",\"delete_scheme\""
 						+ (camApi ? ",\"patch_range\"" : "") + "],\"default\":\"list\"},"
-						+ "\"keyframes\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"" + (camApi ? "set：整套替换（一步可撤销）；patch_range：目标区间内的无损关键帧数组" : "set：整套替换（一步可撤销）。每项 {time, position, look_at 或 forward, fov, roll, follow, ease}，格式同 list 的输出") + "\"},"
+						+ "\"keyframes\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"" + (camApi ? "set：整套替换（一步可撤销）；patch_range：目标区间内的无损关键帧数组" : "set：整套替换（一步可撤销）。每项 {time, position, look_at 或 forward, fov, roll, dof, focus, focus_distance, follow, ease}，格式同 list 的输出") + "\"},"
 						+ "\"name\":{\"type\":\"string\",\"description\":\"方案名（save_scheme、load_scheme、delete_scheme）\"},"
 						+ "\"forward\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"镜头朝向 [x,y,z]，可代替 look_at\"},"
 						+ "\"use_keyframes\":{\"type\":\"boolean\",\"description\":\"" + (camApi ? "同时打开或关闭镜头路径（扩展只读 list 禁用）" : "同时打开或关闭镜头路径") + "\"},"
@@ -116,10 +126,13 @@ namespace ReSekai
 						+ "\"position\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"相机位置 [x,y,z]\"},"
 						+ "\"look_at\":{\"type\":\"array\",\"items\":{\"type\":\"number\"},\"description\":\"看向的点 [x,y,z]\"},"
 						+ "\"fov\":{\"type\":\"number\"},\"roll\":{\"type\":\"number\"},"
+						+ "\"dof\":{\"type\":\"number\",\"description\":\"虚化（景深强度）0–100，0 为关闭\"},"
+						+ "\"focus\":{\"type\":\"integer\",\"description\":\"对焦：0 自动（看向或跟拍的角色，没有就取最靠近画面中央的），n 第几个角色，-1 手动（用 focus_distance）\"},"
+						+ "\"focus_distance\":{\"type\":\"number\",\"description\":\"手动对焦距离，米（0.5–50）；只给它就转为手动\"},"
 						+ "\"follow\":{\"type\":\"integer\",\"description\":\"跟随第几个角色，0 为不跟随\"},"
 						+ "\"ease\":{\"type\":\"string\",\"enum\":[\"smooth\",\"linear\",\"ease\",\"cut\"],\"description\":\"从上一个关键帧到这一个怎么走：平滑、匀速、缓入缓出、硬切\"}"
 						+ (camApi
-							? ",\"format\":{\"type\":\"string\",\"enum\":[\"lossless\",\"legacy\"],\"description\":\"list 扩展格式：lossless 返回原始单精度 position_m/rotation_xyzw/roll_deg/fov_y_deg/time_ms 与 version_token\"},"
+							? ",\"format\":{\"type\":\"string\",\"enum\":[\"lossless\",\"legacy\"],\"description\":\"list 扩展格式：lossless 返回原始单精度 position_m/rotation_xyzw/roll_deg/fov_y_deg/dof/focus/focus_distance_m/time_ms 与 version_token\"},"
 								+ "\"range_ms\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"相对" + span + "起点的左闭右开毫秒范围 [start_ms, end_ms)（list 过滤或 patch_range 目标区间）\"},"
 								+ "\"neighbors\":{\"type\":\"integer\",\"description\":\"list 配合 range_ms 时，左右各附带 0–8 个只读邻帧\"},"
 								+ "\"expected_version_token\":{\"type\":\"string\",\"description\":\"patch_range 乐观锁版本令牌（来自 status capture_context 或 list，dry_run:false 必填）\"},"
@@ -164,7 +177,7 @@ namespace ReSekai
 					Description = "无渲染固定步进导出角色 19 点最终世界坐标、表情与舞台事件 JSONL（与 record 互斥，立刻返回，用 action=status 查询进度、action=cancel 取消并恢复原状态）。" });
 				list.Add(new Tool { Name = "contact_sheet", Run = (r, c) => r.ContactSheet(c),
 					Schema = Schema("{\"times_ms\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"1–8 个相对" + span + "起点的非负整数毫秒时刻（0 到" + span + "结束，每行对应同一仿真帧）\"},"
-						+ "\"cameras\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"1–8 个临时机位（每列），每项支持 id/label 与三种写法之一：rotation_xyzw+position_m、look_at_m+position_m、或内联无损 keyframes（含可选 fov_y_deg/roll_deg/follow）\"},"
+						+ "\"cameras\":{\"type\":\"array\",\"items\":{\"type\":\"object\"},\"description\":\"1–8 个临时机位（每列），每项支持 id/label 与三种写法之一：rotation_xyzw+position_m、look_at_m+position_m、或内联无损 keyframes（含可选 fov_y_deg/roll_deg/dof/focus/focus_distance_m/follow）\"},"
 						+ "\"tile_width\":{\"type\":\"integer\",\"default\":480,\"description\":\"单格宽度（160–960 偶数，默认 480）\"},"
 						+ "\"aspect\":{\"type\":\"number\",\"default\":1.7777778,\"description\":\"单格宽高比（0.25–4.0，默认 16/9，且按 tile_width/aspect 推算出的高度须位于 90–960 之间；也可传 size_px:[w,h]）\"},"
 						+ "\"size_px\":{\"type\":\"array\",\"items\":{\"type\":\"integer\"},\"description\":\"可选直接指定单格 [宽,高]（优先于 tile_width/aspect）\"},"
@@ -218,7 +231,7 @@ namespace ReSekai
 					+ "\"ten_bit\":{\"type\":\"boolean\"},\"chroma444\":{\"type\":\"boolean\"},\"encoder_preset\":{\"type\":\"string\",\"enum\":[\"fast\",\"medium\",\"slow\",\"veryslow\"]},"
 					+ "\"png16\":{\"type\":\"boolean\",\"description\":\"PNG 序列存 16 位\"},"
 					+ "\"encoder_args\":{\"type\":\"string\",\"description\":\"附加编码参数（仅 record），ffmpeg 写法，例如 -maxrate 40M -bufsize 80M；接在其他设置之后，同一项以它为准。只接受调整编码器的选项，空字符串为清除\"},"
-					+ "\"frame_rate\":{\"type\":\"integer\",\"description\":\"观看帧率（仅 preview）：60 为游戏原版；另可选 30，以及不超过显示器刷新率的 120、144、165 和显示器本身的刷新率\"},"
+					+ "\"frame_rate\":{\"type\":\"integer\",\"description\":\"观看帧率（仅 preview）：60 为游戏原版；另可选 30、120（显示器刷新率不低于 120 Hz 时）和 -1（跟随显示器刷新率）\"},"
 					+ "\"hdr\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"MP4 的动态范围（仅 record）：0 SDR，1 HDR10，2 HLG，3 杜比视界（HLG 加杜比视界元数据，仅 macOS）\"},"
 					+ "\"hdr_peak\":{\"type\":\"integer\",\"description\":\"HDR 高光峰值，尼特（250–1000，界面提供 400、600、1000）；preview 与 record 各有一份，分别用于 HDR 显示和 HDR 视频\"},"
 					+ "\"hdr_display\":{\"type\":\"boolean\",\"description\":\"HDR 显示（实验，仅 preview）：显示器切到 HDR 输出，高光按 hdr_peak 扩展；需要支持 HDR 输出的版本和显示器\"},"
@@ -226,7 +239,7 @@ namespace ReSekai
 				Description = "查看或修改画质：观看用一套（要实时），录制用一套（不在乎速度）。不给参数只返回当前设置。" });
 			list.Add(new Tool { Name = "vr", Run = (r, c) => r.VR(c),
 				Schema = Schema("{\"mode\":{\"type\":\"string\",\"enum\":[\"off\",\"preview\",\"steamvr\"],\"description\":\"preview 在窗口里左右眼并排，steamvr 送到头显\"},"
-					+ "\"scale\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"清晰度：低、中、高、超高\"},"
+					+ "\"scale\":{\"type\":\"integer\",\"enum\":[0,1,2,3],\"description\":\"清晰度：低、中、高、最高\"},"
 					+ "\"smooth_turn\":{\"type\":\"boolean\",\"description\":\"右摇杆转身：true 连续转，false 每次 30°\"},"
 					+ "\"wait\":{\"type\":\"number\",\"default\":0,\"description\":\"开 steamvr 时最多等它启动好多少秒（0–30）\"},"
 					+ "\"action\":{\"type\":\"string\",\"enum\":[\"next_spot\",\"prev_spot\",\"recenter\",\"turn_left\",\"turn_right\"],\"description\":\"换观看位置、回到当前位置的起点、转身 30°\"},"
@@ -427,6 +440,7 @@ namespace ReSekai
 				["position"] = Vec(main.transform.position),
 				["forward"] = Vec(main.transform.forward),
 				["fov"] = Math.Round(main.fieldOfView, 1),
+				["dof"] = Math.Round(cam.Lens.Blur * 100f, 1), ["focus"] = cam.Lens.Focus, ["focus_distance"] = Math.Round(cam.FocusDistance, 2),
 				["follow"] = cam.LockOnCharacterIndex + 1,
 				["track"] = cam.TrackCharacterIndex + 1,
 				["keyframes"] = p.ReplayTimeline.Keyframes.Count,
@@ -465,16 +479,55 @@ namespace ReSekai
 				["counting_down"] = practice.CountingDown, ["countdown_kind"] = practice.CountingDown ? (practice.CountdownIsResume ? "resume" : "loop") : null,
 				["countdown_effect"] = practice.CountdownEffect != null, ["countdown_view"] = practice.CountdownDebug, ["resume_countdown"] = practice.ResumeCountdown,
 				["bookmarks"] = marks,
-				["member"] = practice.Member + 1, ["solo"] = practice.Solo,
+				["member"] = practice.Member + 1, ["solo"] = practice.Solo, ["cast"] = CastState(p, practice),
 				["stickers"] = practice.StickersShown, ["has_stickers"] = practice.HasStickers, ["effects"] = practice.EffectsShown,
 				["hidden_renderers"] = practice.HiddenCount,
 				["blur"] = practice.BlurShown, ["blur_removed"] = practice.BlurOut, ["blur_now"] = BlurList(practice.BlurNow),
-				["map"] = MapState(p, practice)
+				["map"] = MapState(p, practice), ["window"] = WindowState(p)
 			};
+		}
+
+		/// <summary>As the practice tool takes it: all, none, or the members drawn (from 1).</summary>
+		private static JToken CastState(IReSekaiPlayer p, ReSekaiPractice practice)
+		{
+			if (practice.Cast != ReSekaiPractice.CastView.Picked) return practice.Cast == ReSekaiPractice.CastView.None ? "none" : "all";
+			var members = new JArray();
+			for (int i = 0; i < p.CharacterCount; i++)
+			{
+				if (practice.IsMemberShown(i)) members.Add(i + 1);
+			}
+			return members;
+		}
+
+		/// <summary>The cast argument: null for all or none, else the members (0-based).</summary>
+		private static int[] CastMembers(JToken cast, int count)
+		{
+			if (cast.Type == JTokenType.String && ((string)cast == "all" || (string)cast == "none")) return null;
+			if (!(cast is JArray list)) throw new ArgumentException("cast 只能是 all、none 或成员序号的数组");
+			var members = new int[list.Count];
+			for (int i = 0; i < members.Length; i++)
+			{
+				if (list[i].Type != JTokenType.Integer || (int)list[i] < 1 || (int)list[i] > count) throw new ArgumentException($"cast 里的序号要在 1 到 {count} 之间");
+				members[i] = (int)list[i] - 1;
+			}
+			return members;
 		}
 
 		private static readonly string[] MapSizes = { "small", "medium", "large" };
 		private static readonly string[] MapSides = { "auto", "top", "bottom" };
+		private static readonly string[] WindowFramings = { "face", "half", "full" };
+
+		private static JObject WindowState(IReSekaiPlayer p)
+		{
+			ReSekaiSmallWindow window = ((Component)p).GetComponent<ReSekaiSmallWindow>();
+			return new JObject
+			{
+				["shown"] = ReSekaiSmallWindow.Shown, ["now"] = window.Now.ToString().ToLowerInvariant(),
+				["member"] = window.Chosen + 1, ["filming"] = window.Member + 1,
+				["framing"] = WindowFramings[(int)ReSekaiSmallWindow.Shot], ["size"] = MapSizes[ReSekaiSmallWindow.Size],
+				["facing"] = ReSekaiSmallWindow.Facing, ["alone"] = ReSekaiSmallWindow.Alone
+			};
+		}
 
 		/// <summary>
 		/// The stage map; a member's x is to the audience's right, y away from them, facing 0 straight at them, 90 to their
@@ -668,10 +721,11 @@ namespace ReSekai
 				if (track == 0 && a["track"] == null) throw new ArgumentException("没有在跟拍，先给 track（第几个角色）");
 				if (a["track_distance"] != null) trackDistance = Mathf.Clamp((float)a["track_distance"], ReSekaiFreeCamera.MinTrackDistance, ReSekaiFreeCamera.MaxTrackDistance);
 			}
+			ReSekaiLens? lens = HasLens(a) ? LensFrom(p, a, cam.Lens) : (ReSekaiLens?)null;
 			bool? useKeyframes = a["use_keyframes"] != null ? (bool)a["use_keyframes"] : (bool?)null;
 
 			// Placing the camera takes it over from the content's own camera (SekaiMV), starting from where that camera is.
-			if (preset != null || position.HasValue || lookAt.HasValue || fov.HasValue || roll.HasValue || follow.HasValue || tracks)
+			if (preset != null || position.HasValue || lookAt.HasValue || fov.HasValue || roll.HasValue || follow.HasValue || tracks || lens.HasValue)
 			{
 				p.UseOriginalCamera = false;
 			}
@@ -694,6 +748,7 @@ namespace ReSekai
 			}
 			if (fov.HasValue) cam.FieldOfView = fov.Value;
 			if (roll.HasValue) cam.Roll = roll.Value;
+			if (lens.HasValue) cam.Lens = lens.Value;
 			if (follow.HasValue)
 			{
 				cam.LockOnCharacterIndex = follow.Value - 1;
@@ -715,7 +770,7 @@ namespace ReSekai
 				moved = true;
 			}
 			if (useKeyframes.HasValue) p.ReplayTimeline.PathPlaybackEnabled = useKeyframes.Value;
-			else if (moved || fov.HasValue || roll.HasValue) p.ReplayTimeline.PathPlaybackEnabled = false;
+			else if (moved || fov.HasValue || roll.HasValue || lens.HasValue) p.ReplayTimeline.PathPlaybackEnabled = false;
 			for (int i = 0; i < 2; i++) yield return null;
 			c.Json(CameraState(p));
 		}
@@ -731,6 +786,7 @@ namespace ReSekai
 			// No member, no solo: member 0 alone ends it.
 			bool solo = (bool?)a["solo"] ?? (member > 0 && practice.Solo);
 			if (solo && member == 0) throw new ArgumentException("solo 需要先选 member");
+			int[] cast = a["cast"] != null ? CastMembers(a["cast"], p.CharacterCount) : null;
 			if (a["gap"] != null && (a["gap"].Type != JTokenType.Integer || Array.IndexOf(ReSekaiPractice.Gaps, (int)a["gap"]) < 0))
 			{
 				throw new ArgumentException("gap 只能是 0、1、2、3（整秒）");
@@ -739,6 +795,12 @@ namespace ReSekai
 			if (mapSize < 0) throw new ArgumentException("map_size 只能是 small、medium、large");
 			int mapSide = a["map_side"] != null ? Array.IndexOf(MapSides, (string)a["map_side"]) : (int)ReSekaiStageMap.AudienceSide;
 			if (mapSide < 0) throw new ArgumentException("map_side 只能是 auto、top、bottom");
+			int windowSize = a["window_size"] != null ? Array.IndexOf(MapSizes, (string)a["window_size"]) : ReSekaiSmallWindow.Size;
+			if (windowSize < 0) throw new ArgumentException("window_size 只能是 small、medium、large");
+			int windowFraming = a["window_framing"] != null ? Array.IndexOf(WindowFramings, (string)a["window_framing"]) : (int)ReSekaiSmallWindow.Shot;
+			if (windowFraming < 0) throw new ArgumentException("window_framing 只能是 face、half、full");
+			int windowMember = (int?)a["window_member"] ?? 0;
+			if (windowMember < 0 || windowMember > p.CharacterCount) throw new ArgumentException($"window_member 要在 0 到 {p.CharacterCount} 之间");
 			if ((bool?)a["resume"] == true && (!p.Clock.IsPaused || practice.CountingDown)) throw new InvalidOperationException("resume 要在暂停中、且没有在倒数时用");
 			if (a["mirror"] != null) practice.Mirror = (bool)a["mirror"];
 			if (a["gap"] != null) practice.GapSec = (int)a["gap"];
@@ -789,6 +851,11 @@ namespace ReSekai
 				}
 			}
 			if (a["member"] != null || a["solo"] != null) practice.SetMember(member - 1, solo);
+			if (a["cast"] != null)
+			{
+				if (cast != null) practice.SetCast(ReSekaiPractice.CastView.Picked, cast);
+				else practice.SetCast((string)a["cast"] == "none" ? ReSekaiPractice.CastView.None : ReSekaiPractice.CastView.All);
+			}
 			if (a["stickers"] != null) practice.StickersShown = (bool)a["stickers"];
 			if (a["effects"] != null) practice.EffectsShown = (bool)a["effects"];
 			if (a["blur"] != null) practice.BlurShown = (bool)a["blur"];
@@ -796,6 +863,12 @@ namespace ReSekai
 			if (a["map_camera"] != null) ReSekaiStageMap.CameraShown = (bool)a["map_camera"];
 			if (a["map_size"] != null) ReSekaiStageMap.Size = mapSize;
 			if (a["map_side"] != null) ReSekaiStageMap.AudienceSide = (ReSekaiStageMap.Side)mapSide;
+			if (a["window"] != null) ReSekaiSmallWindow.Shown = (bool)a["window"];
+			if (a["window_member"] != null) ((Component)p).GetComponent<ReSekaiSmallWindow>().Chosen = windowMember - 1;
+			if (a["window_framing"] != null) ReSekaiSmallWindow.Shot = (ReSekaiSmallWindow.Framing)windowFraming;
+			if (a["window_size"] != null) ReSekaiSmallWindow.Size = windowSize;
+			if (a["window_facing"] != null) ReSekaiSmallWindow.Facing = (bool)a["window_facing"];
+			if (a["window_alone"] != null) ReSekaiSmallWindow.Alone = (bool)a["window_alone"];
 			if ((bool?)a["resume"] == true) practice.StartResumeCountdown();
 			// The hiding is applied at the end of the next frame.
 			for (int i = 0; i < 3; i++) yield return null;
@@ -820,7 +893,27 @@ namespace ReSekai
 			return tl.Keyframes[index - 1];
 		}
 
-		private static bool HasPose(JObject a) => a["position"] != null || a["look_at"] != null || a["forward"] != null || a["fov"] != null || a["roll"] != null || a["follow"] != null;
+		private static bool HasPose(JObject a) => a["position"] != null || a["look_at"] != null || a["forward"] != null || a["fov"] != null || a["roll"] != null || a["follow"] != null || HasLens(a);
+
+		private static bool HasLens(JObject a) => a["dof"] != null || a["focus"] != null || a["focus_distance"] != null;
+
+		/// <summary>The lens with the given dof / focus / focus_distance applied; a distance alone focuses by hand.</summary>
+		private static ReSekaiLens LensFrom(IReSekaiPlayer p, JObject a, ReSekaiLens lens)
+		{
+			if (a["dof"] != null) lens.Blur = Mathf.Clamp((float)a["dof"], 0f, 100f) / 100f;
+			if (a["focus_distance"] != null)
+			{
+				lens.Distance = Mathf.Clamp((float)a["focus_distance"], ReSekaiLens.MinDistance, ReSekaiLens.MaxDistance);
+				lens.Focus = ReSekaiLens.Manual;
+			}
+			if (a["focus"] != null)
+			{
+				int focus = (int)a["focus"];
+				if (focus < ReSekaiLens.Manual || focus > p.CharacterCount) throw new ArgumentException($"focus 要在 -1 到 {p.CharacterCount} 之间");
+				lens.Focus = focus;
+			}
+			return lens;
+		}
 
 		/// <summary>The basis keyframe (or the current camera) with the given position / look_at / fov / roll / follow applied.</summary>
 		private static ReSekaiReplayTimeline.CameraKeyframe PoseFrom(IReSekaiPlayer p, JObject a, ReSekaiReplayTimeline.CameraKeyframe basis)
@@ -850,7 +943,7 @@ namespace ReSekai
 				if (f < 0 || f > maxCast) throw new ArgumentException($"follow 要在 0 到 {maxCast} 之间");
 				follow = f - 1;
 			}
-			return new ReSekaiReplayTimeline.CameraKeyframe { Position = pos, Rotation = rot, fov = fov, roll = roll, lockOnCharIndex = follow };
+			return new ReSekaiReplayTimeline.CameraKeyframe { Position = pos, Rotation = rot, fov = fov, roll = roll, lockOnCharIndex = follow, Lens = LensFrom(p, a, basis?.Lens ?? cam.Lens) };
 		}
 
 		private static JObject KeyframeList(IReSekaiPlayer p)
@@ -925,7 +1018,7 @@ namespace ReSekai
 							if (t < p.Clock.StartMs || t > p.Clock.EndMs) throw new ArgumentException($"time 超出{ReSekaiPlayerApp.Span}范围");
 							var pose = PoseFrom(p, a, null);
 							ReSekaiReplayTimeline.KeyEase? ease = a["ease"] != null ? ParseEase(a["ease"]) : (ReSekaiReplayTimeline.KeyEase?)null;
-							var k = tl.AddOrUpdateKeyframe(t, pose.Position, pose.Rotation, pose.fov, pose.roll, pose.lockOnCharIndex);
+							var k = tl.AddOrUpdateKeyframe(t, pose.Position, pose.Rotation, pose.fov, pose.roll, pose.lockOnCharIndex, pose.Lens);
 							if (ease.HasValue) tl.SetEase(k, ease.Value);
 							break;
 						}
@@ -1906,9 +1999,11 @@ namespace ReSekai
 				bool hdrDisplay = q.hdrDisplay;
 				float hdrBloom = q.hdrBloom;
 				string encoderArgs = q.encoderArgs;
+				bool png16 = q.png16;
 				JsonUtility.FromJsonOverwrite(JsonUtility.ToJson(ReSekaiRenderQuality.Preset(index, forRecording)), q);
 				q.hdrBloom = hdrBloom;
 				q.encoderArgs = encoderArgs;
+				q.png16 = png16;
 				q.frameRate = frameRate;
 				q.hdrDisplay = hdrDisplay;
 				q.hdr = hdr;
@@ -1926,7 +2021,7 @@ namespace ReSekai
 			{
 				int rate = (int)a["frame_rate"];
 				if (rate == 60) rate = 0;
-				if (!ReSekaiClock.FrameRateChoices().Contains(rate)) throw new ArgumentException("frame_rate 只能是 " + string.Join("、", ReSekaiClock.FrameRateChoices().Select(r => r == 0 ? 60 : r)));
+				if (!ReSekaiClock.FrameRateChoices().Contains(rate)) throw new ArgumentException("frame_rate 只能是 " + string.Join("、", ReSekaiClock.FrameRateChoices().Select(r => r == 0 ? "60" : r == ReSekaiClock.MatchDisplay ? "-1（跟随显示器）" : r.ToString())));
 				q.frameRate = rate;
 				changed = true;
 			}

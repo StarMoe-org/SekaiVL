@@ -45,37 +45,39 @@ namespace Sekai.Core.VirtualLive
 			MOTION = 1
 		}
 
+		private const string MotionFolder = "virtual_live/performer/motion/";
+
 		public static readonly global::System.Collections.Generic.List<string> lookAtDisableFaceList = new global::System.Collections.Generic.List<string>
 		{
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_normal_greeting_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_normal_shout_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_normal_thanks_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_normal_warmup_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_normal_watch_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cool_jump_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cool_sad_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cool_shakehead_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cool_shy_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cool_turn_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cute_mojimoji_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cute_sad_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cute_shakehead_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cute_shy_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cute_shy_02"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_cute_turn_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_cloth_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_sad_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_sad_02"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_shakehead_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_sigh_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_turn_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_turnaround_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_happy_wandahoi_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_adult_sad_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_adult_shakehead_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_adult_shy_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_adult_worried_01"),
-			global::Sekai.AssetBundleNames.GetVirtualLivePerformerMotionBundleName("w_pure_shakehead_01")
+			MotionFolder + "w_normal_greeting_01",
+			MotionFolder + "w_normal_shout_01",
+			MotionFolder + "w_normal_thanks_01",
+			MotionFolder + "w_normal_warmup_01",
+			MotionFolder + "w_normal_watch_01",
+			MotionFolder + "w_cool_jump_01",
+			MotionFolder + "w_cool_sad_01",
+			MotionFolder + "w_cool_shakehead_01",
+			MotionFolder + "w_cool_shy_01",
+			MotionFolder + "w_cool_turn_01",
+			MotionFolder + "w_cute_mojimoji_01",
+			MotionFolder + "w_cute_sad_01",
+			MotionFolder + "w_cute_shakehead_01",
+			MotionFolder + "w_cute_shy_01",
+			MotionFolder + "w_cute_shy_02",
+			MotionFolder + "w_cute_turn_01",
+			MotionFolder + "w_happy_cloth_01",
+			MotionFolder + "w_happy_sad_01",
+			MotionFolder + "w_happy_sad_02",
+			MotionFolder + "w_happy_shakehead_01",
+			MotionFolder + "w_happy_sigh_01",
+			MotionFolder + "w_happy_turn_01",
+			MotionFolder + "w_happy_turnaround_01",
+			MotionFolder + "w_happy_wandahoi_01",
+			MotionFolder + "w_adult_sad_01",
+			MotionFolder + "w_adult_shakehead_01",
+			MotionFolder + "w_adult_shy_01",
+			MotionFolder + "w_adult_worried_01",
+			MotionFolder + "w_pure_shakehead_01"
 		};
 
 		public static float LookDisableSpeedLate = 1.25f;
@@ -108,7 +110,7 @@ namespace Sekai.Core.VirtualLive
 				return;
 			}
 			global::Sekai.Core.Model.MotionController motionController = this.motionController;
-			bool flag = lookAtDisableFaceList.Contains(motionController.GetCurrentMotionBundleName(global::Sekai.Core.Model.MotionController.PLAYABLE_LAYER.MOTION));
+			bool flag = lookAtDisableFaceList.Contains(global::Sekai.AssetBundleNames.Plain(motionController.GetCurrentMotionBundleName(global::Sekai.Core.Model.MotionController.PLAYABLE_LAYER.MOTION)));
 			LOOK_AT_DISABLE_BIT_FLAG lOOK_AT_DISABLE_BIT_FLAG = lookAtDisableBitFlag;
 			lookAtDisableBitFlag = (LOOK_AT_DISABLE_BIT_FLAG)((byte)((flag ? 1 : 0) & 1) | ((uint)lOOK_AT_DISABLE_BIT_FLAG >> 1 << 1));
 			if ((int)((byte)((flag ? 1 : 0) & 1) | ((uint)lOOK_AT_DISABLE_BIT_FLAG >> 1 << 1)) >= 1)

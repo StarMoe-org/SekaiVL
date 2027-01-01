@@ -66,6 +66,8 @@ namespace ReSekai
 			aspectFitter = renderDisplay.gameObject.AddComponent<AspectRatioFitter>();
 			aspectFitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
 
+			captionPlate = CreateCaption("ReSekaiCaptionPlate", false);
+			captionLetters = CreateCaption("ReSekaiCaption", true);
 			fadeOverlay = CreateFullRect<Image>("ReSekaiFadeOverlay", renderDisplay.transform);
 			fadeOverlay.raycastTarget = false;
 			ApplyFade();
@@ -82,6 +84,118 @@ namespace ReSekai
 			rect.offsetMin = Vector2.zero;
 			rect.offsetMax = Vector2.zero;
 			return go.AddComponent<T>();
+		}
+
+		// ------------------------------------------------------------------ subtitles
+
+		private readonly ReSekaiCaption shownCaption = new ReSekaiCaption(), drawnCaption = new ReSekaiCaption();
+		private ReSekaiCaptionGraphic captionPlate, captionLetters;
+		private string captionWho, captionWords;
+
+		/// <summary>What the player's controls cover, in screen pixels from the right and from below: subtitles stay clear of it.</summary>
+		public Vector2 Covered { get; set; }
+
+		/// <summary>What is said now and by whom; null for nothing. In the picture under the stage fade, like all of the show.</summary>
+		public void SetCaption(string who, string words)
+		{
+			captionWho = who;
+			captionWords = string.IsNullOrEmpty(words) ? null : words;
+		}
+
+		private ReSekaiCaptionGraphic CreateCaption(string name, bool letters)
+		{
+			var go = new GameObject(name);
+			go.transform.SetParent(renderDisplay.transform, false);
+			var rect = go.AddComponent<RectTransform>();
+			rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0f);
+			rect.sizeDelta = Vector2.zero;
+			var made = go.AddComponent<ReSekaiCaptionGraphic>();
+			made.Caption = shownCaption;
+			made.Letters = letters;
+			made.raycastTarget = false;
+			made.enabled = false;
+			return made;
+		}
+
+		private const float CaptionSize = 0.042f, CaptionBottom = 0.055f, CaptionWidth = 0.86f;
+
+		private void OnFontMoved(Font font)
+		{
+			if (font == shownCaption.Font) captionStale = true;
+		}
+
+		private bool captionStale;
+
+		private void LateUpdate()
+		{
+			if (captionLetters == null) return;
+			// Not in VR, whose picture is both eyes; HDR output draws its own (DrawCaption).
+			bool shown = captionWords != null && overrideTexture == null && renderDisplay.enabled;
+			if (captionLetters.enabled != shown) captionLetters.enabled = captionPlate.enabled = shown;
+			if (!shown) return;
+			Rect picture = renderDisplay.rectTransform.rect;
+			PlaceCaption(shownCaption, picture.width, picture.height, new Vector2((Screen.width - picture.width) / 2f, (Screen.height - picture.height) / 2f), true, out Vector2 at, out bool changed);
+			if (changed || captionStale)
+			{
+				if (!changed) shownCaption.Build();
+				captionStale = false;
+				captionPlate.SetVerticesDirty();
+				captionLetters.SetAllDirty();
+			}
+			captionPlate.rectTransform.anchoredPosition = captionLetters.rectTransform.anchoredPosition = new Vector2(at.x - picture.width / 2f, at.y);
+		}
+
+		/// <summary>Where a caption stands in a picture of this size; on the screen beside and above what the controls cover, and never too small to read.</summary>
+		private void PlaceCaption(ReSekaiCaption caption, float width, float height, Vector2 margin, bool onScreen, out Vector2 at, out bool changed)
+		{
+			float size = height * CaptionSize, bottom = height * CaptionBottom, right = width;
+			if (onScreen)
+			{
+				size = Mathf.Max(size, 13f * ReSekaiGui.Scale);
+				bottom = Mathf.Max(bottom, Covered.y + 10f * ReSekaiGui.Scale - margin.y);
+				right = Mathf.Min(right, Screen.width - Covered.x - margin.x);
+				if (right < 240f * ReSekaiGui.Scale) right = width;
+			}
+			changed = caption.Set(captionWho, captionWords, Mathf.RoundToInt(size), Mathf.Round(right * CaptionWidth));
+			at = new Vector2(Mathf.Round(right / 2f), Mathf.Round(bottom));
+		}
+
+		/// <summary>
+		/// The picture with the subtitles in it, for a recording or a still: a copy to be released with
+		/// RenderTexture.ReleaseTemporary, or null while there are none.
+		/// </summary>
+		public RenderTexture WithCaption(RenderTexture picture)
+		{
+			if (captionWords == null || picture == null) return null;
+			RenderTextureDescriptor format = picture.descriptor;
+			format.msaaSamples = 1;
+			format.bindMS = false;
+			format.depthBufferBits = 0;
+			format.useMipMap = false;
+			format.autoGenerateMips = false;
+			RenderTexture copy = RenderTexture.GetTemporary(format);
+			copy.filterMode = picture.filterMode;
+			copy.wrapMode = TextureWrapMode.Clamp;
+			RenderTexture active = RenderTexture.active;
+			try
+			{
+				Graphics.Blit(picture, copy);
+				RenderTexture.active = copy;
+				DrawCaption(copy.width, copy.height, new Rect(0f, 0f, copy.width, copy.height), 1f, false);
+			}
+			finally
+			{
+				RenderTexture.active = active;
+			}
+			return copy;
+		}
+
+		/// <summary>Into the active target of this size, over the picture that stands in it (pixels from the lower left).</summary>
+		internal void DrawCaption(int width, int height, Rect picture, float alpha, bool onScreen)
+		{
+			if (captionWords == null) return;
+			PlaceCaption(drawnCaption, picture.width, picture.height, picture.position, onScreen, out Vector2 at, out _);
+			drawnCaption.Draw(width, height, picture.position + at, alpha);
 		}
 
 		private RenderTexture source;
@@ -172,10 +286,12 @@ namespace ReSekai
 		private void OnEnable()
 		{
 			if (display != null) StartResolve();
+			Font.textureRebuilt += OnFontMoved;
 		}
 
 		private void OnDisable()
 		{
+			Font.textureRebuilt -= OnFontMoved;
 			// Unity has already stopped the coroutine.
 			resolveLoop = null;
 		}

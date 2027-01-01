@@ -39,8 +39,8 @@ namespace ReSekai
 					Schema = Schema("{\"include\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"enum\":[\"capabilities\",\"capture_context\"]},\"description\":\"可选扩展：capabilities（契约版本与可用能力）、capture_context（版本令牌/坐标基底/完整相机/画幅/演员）\"}}"),
 					Description = "当前状态：在列表页还是演出里、播放时间、章节（每首歌和 MC 的起止秒数）、机位、角色名单（cast）、录制进度；可选 include 返回能力与拍摄上下文。" },
 				new Tool { Name = "list_lives", Run = (r, c) => r.ListLives(c),
-					Schema = Schema("{\"query\":{\"type\":\"string\",\"description\":\"名称或编号的一部分\"},\"limit\":{\"type\":\"integer\",\"default\":30}}"),
-					Description = "在列表页查找演出，返回编号、名称和节目单（JSON）。" },
+					Schema = Schema("{\"query\":{\"type\":\"string\",\"description\":\"演出名称、歌名或编号的一部分\"},\"limit\":{\"type\":\"integer\",\"default\":30}}"),
+					Description = "在列表页查找演出，返回编号、名称、收录的区服和节目单（JSON）；按歌名找到时另有 song。" },
 				new Tool { Name = "enter_live", Run = (r, c) => r.EnterLive(c),
 					Schema = Schema("{\"id\":{\"type\":\"integer\"},\"audience\":{\"type\":\"boolean\",\"default\":true,\"description\":\"加载观众席\"}}", "id"),
 					Description = "从列表页进入演出（缺资源会先下载）。立刻返回，用 status 看进度，screen 变成 live 且 phase 为 Ready 即可操作。" },
@@ -91,16 +91,19 @@ namespace ReSekai
 		{
 			string query = (string)c.Args["query"] ?? string.Empty;
 			int limit = Mathf.Clamp((int?)c.Args["limit"] ?? 30, 1, 200);
-			if (!VLBootDashboard.IsMasterLoaded) throw new InvalidOperationException("演出列表尚未加载，请在列表页稍候或先同步");
-			var found = VLBootDashboard.FindLives(query).ToList();
+			if (!VLBootDashboard.IsLoaded) throw new InvalidOperationException("演出列表尚未加载，请在列表页稍候或先同步");
+			var found = VLCatalog.Find(query).ToList();
 			var lives = new JArray();
-			foreach (var vl in found.Take(limit))
+			foreach (VLLive vl in found.Take(limit))
 			{
-				lives.Add(new JObject
+				VLCatalog.Matches(vl, query, out string song);
+				var entry = new JObject
 				{
-					["id"] = vl.id, ["name"] = vl.name,
+					["id"] = vl.Key, ["name"] = vl.Name, ["servers"] = new JArray(vl.Owners.Select(o => o.Key).ToArray()),
 					["setlist"] = new JArray(VLBootDashboard.DescribeSetlist(vl).Select(line => line.Replace(".  ", ". ")).Cast<object>().ToArray())
-				});
+				};
+				if (song != null) entry["song"] = song;
+				lives.Add(entry);
 			}
 			c.Json(new JObject { ["total"] = found.Count, ["shown"] = lives.Count, ["lives"] = lives });
 			yield break;

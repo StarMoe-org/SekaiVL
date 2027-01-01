@@ -31,6 +31,12 @@ namespace Sekai
 		public bool IsForceAfterEvent { get; set; }
 		public bool IncludeAudienceAvatars { get; set; } = true;
 
+		/// <summary>SekaiVL: the live as the page lists it (its number is not always the one in the tables played from).</summary>
+		public global::Sekai.VLPlayer.VLLive Listed { get; set; }
+
+		/// <summary>SekaiVL: what is said in the MCs, in the languages of the open servers; null without any.</summary>
+		public global::Sekai.VLPlayer.VLSubtitles Subtitles { get; set; }
+
 		public VirtualLiveBootData()
 		{
 			VirtualLiveSettingData = Resources.Load<VirtualLiveSetting>("VirtualLive/Config/VirtualLiveSetting");
