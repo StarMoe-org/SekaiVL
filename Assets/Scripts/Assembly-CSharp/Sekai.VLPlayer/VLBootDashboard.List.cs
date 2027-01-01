@@ -13,26 +13,44 @@ namespace Sekai.VLPlayer
 		// Survive the trip into a live and back, and are kept between runs.
 		private const string PrefOldestFirst = "LIST_OLDEST_FIRST", PrefType = "LIST_TYPE", PrefSearch = "LIST_SEARCH";
 		private const string PrefServer = "LIST_SERVER", PrefScope = "LIST_SCOPE", PrefUnit = "LIST_UNIT", PrefCharacters = "LIST_CHARACTERS";
-		private static string searchFilter = PlayerPrefs.GetString(PrefSearch, string.Empty);
+		private static bool listPrefsLoaded;
+		private static string searchFilter = string.Empty;
 		/// <summary>By start time; earliest first unless switched (the list's order before there was a switch).</summary>
-		private static bool oldestFirst = PlayerPrefs.GetInt(PrefOldestFirst, 1) == 1;
+		private static bool oldestFirst = true;
 		/// <summary>Not a kind of the master: the lives marked 收藏.</summary>
 		private const string TypeFavorites = "favorites";
 		/// <summary>The kind shown (null: all).</summary>
-		private static string typeFilter = NullIfEmpty(PlayerPrefs.GetString(PrefType, string.Empty));
+		private static string typeFilter;
 
 		/// <summary>区服 of the filter (its key), empty for all. Without effect while that one is not open, or only one is.</summary>
-		private static string serverFilter = PlayerPrefs.GetString(PrefServer, string.Empty);
+		private static string serverFilter = string.Empty;
 
 		private static readonly string[] ScopeLabels = { "全部", "共有", "特供" };
 		private const int ScopeShared = 1;
-		private static int scopeFilter = Mathf.Clamp(PlayerPrefs.GetInt(PrefScope, 0), 0, ScopeLabels.Length - 1);
+		private static int scopeFilter;
 
 		/// <summary>Index into <see cref="VLCatalog.UnitNames"/> + 1; 0 for all.</summary>
-		private static int unitFilter = Mathf.Clamp(PlayerPrefs.GetInt(PrefUnit, 0), 0, VLCatalog.UnitNames.Length);
+		private static int unitFilter;
 
 		/// <summary>All of these perform.</summary>
-		private static readonly HashSet<int> characterFilter = new HashSet<int>(PlayerPrefs.GetString(PrefCharacters, string.Empty).Split(',').Select(t => int.TryParse(t, out int id) ? id : 0).Where(id => id >= 1 && id <= 26));
+		private static readonly HashSet<int> characterFilter = new HashSet<int>();
+
+		private static void EnsureListPrefsLoaded()
+		{
+			if (listPrefsLoaded) return;
+			listPrefsLoaded = true;
+			searchFilter = PlayerPrefs.GetString(PrefSearch, string.Empty);
+			oldestFirst = PlayerPrefs.GetInt(PrefOldestFirst, 1) == 1;
+			typeFilter = NullIfEmpty(PlayerPrefs.GetString(PrefType, string.Empty));
+			serverFilter = PlayerPrefs.GetString(PrefServer, string.Empty);
+			scopeFilter = Mathf.Clamp(PlayerPrefs.GetInt(PrefScope, 0), 0, ScopeLabels.Length - 1);
+			unitFilter = Mathf.Clamp(PlayerPrefs.GetInt(PrefUnit, 0), 0, VLCatalog.UnitNames.Length);
+			characterFilter.Clear();
+			foreach (string token in PlayerPrefs.GetString(PrefCharacters, string.Empty).Split(','))
+			{
+				if (int.TryParse(token, out int id) && id >= 1 && id <= 26) characterFilter.Add(id);
+			}
+		}
 
 		private static Vector2 listScroll;
 
