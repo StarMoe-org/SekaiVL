@@ -73,6 +73,7 @@ namespace Sekai.VLPlayer
 
 		private void Awake()
 		{
+			EnsureListPrefsLoaded();
 			launcher = new ReSekaiLauncher(new ReSekaiLauncher.Host
 			{
 				Page = "演出",
